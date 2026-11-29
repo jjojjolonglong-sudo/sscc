@@ -98,7 +98,8 @@ button:disabled{opacity:.45;cursor:default}
 .swl{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:4px}
 .swr{display:grid;grid-template-columns:16px 22px 44px minmax(0,1fr) 100px;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-size:12px}
 .swr .sq{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);flex:0 0 auto}.swr .tpv{width:44px;height:44px;background:#f0f1ee;flex:0 0 auto}.swr .jd{flex:1}
-.swr input[type=checkbox]{margin:0;width:15px;height:15px}.swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
+.swr input[type=checkbox]{margin:0;width:15px;height:15px}.swl.gen{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.swr.g{grid-template-columns:16px 72px minmax(0,1fr);cursor:pointer}.swr.g .tpv{width:72px;height:72px}.swr .chs{display:flex;gap:3px;margin-bottom:3px}.swr .chs .sq{width:16px;height:16px}.swr.g .jd{display:flex;flex-direction:column}
+.swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
 .swr.ok .jd{color:var(--ac)}.swr.warn .jd{color:#9a6a1c}.swr.dup .jd,.swr.x .jd{color:var(--mut)}.swr.off{opacity:.42}
 .swbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 0;background:var(--bg);border-top:1px solid var(--ln);font-size:12.5px}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
@@ -419,6 +420,7 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<button class=lk data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보 ›</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
+   ${K(x)!='hair'&&swCAS(x)&&(x.parts||0)>1?`<b>스와치</b><span>${x.parts}개${x.status=='ok'||x.status=='new'?' · <button class=lk style="padding:0" data-a=swopen>스와치 정리 ›</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=lk style="padding:2px 0" data-a=swopen>스와치 정리 ›</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
@@ -432,9 +434,10 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
 
 /* ---------------- 스와치 정리 (헤어): swatch.js의 SW로 읽고 고쳐서 같은 자리에 다시 씀, 원본은 sscc_원본에 ---------------- */
-const SWS={};   /* 지금 연 파일의 분석·선택 상태 */
+const SWS={};
+const swCAS=x=>!['object','script','mod','bad'].includes(K(x))&&!['object','script','mod','bad'].includes(x.kind);   /* 지금 연 파일의 분석·선택 상태 */
 async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.root,['Mods',...a],false);return d.getFileHandle(nm)}
-async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{}});renderCards();
+async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{}});renderCards();
   try{const fh=await swFile(x);const f=await fh.getFile();SWS.buf=await f.arrayBuffer();SWS.mtime=f.lastModified;SWS.A=await SW.analyze(SWS.buf);
     SWS.keep=new Set(SWS.A.sw.map((s,i)=>i));SWS.busy=''}catch(e){SWS.err=e.message;SWS.busy=''}
   if(S.swOpen===id){renderCards();swPreviews()}}
@@ -446,7 +449,16 @@ const swJudge0=s=>s.err?['읽기 실패','bad']:s.ea&&!s.dup?(s.tagOK?['EA '+s.e
 const swJudge=(s,i)=>{if(SWS.assign.has(i)){const e=SW.EA_BY_TAG[SWS.assign.get(i)];return['→ EA '+e.ko+' (저장 때)','set']}return swJudge0(s)};
 function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S.swOpen),A=SWS.A;
   if(!x){S.swOpen=null;return renderCards()}
-  let h=`<div class=swp><div class=swh><button data-a=swclose>← 목록으로</button><b>${E(fname(x.path))}</b><span class=sp></span><span class=mut>헤어 스와치 정리</span></div>`;
+  let h=`<div class=swp><div class=swh><button data-a=swclose>← 목록으로</button><b>${E(fname(x.path))}</b><span class=sp></span><span class=mut>${SWS.hair?'헤어 스와치 정리':(KN[K(x)]||'CC')+' 스와치 정리'}</span></div>`;
+  if(!SWS.hair&&A&&!SWS.busy&&!SWS.err){const keep=SWS.keep,dropN=A.sw.length-keep.size;
+    h+=`<div class=swsum>스와치 ${A.sw.length}개 <span class=mut>— 남길 것만 체크하고 저장하면 나머지 스와치와 그것만 쓰던 텍스처·썸네일이 빠져요</span></div>
+    <div class=swsec>이 파일의 스와치<span class=sp></span><button data-a=swall>모두 남기기</button><button data-a=swinv>체크 뒤집기</button></div><div class="swl gen">`;
+    A.sw.forEach((s,i)=>{const cs=s.c?s.c.colors:[];h+=`<label class="swr g${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
+      <span class=pv><canvas class=tpv id=tp_${i} width=72 height=72></canvas></span>
+      <span class=jd><span class=chs>${cs.slice(0,4).map(c=>`<span class=sq style="background:${SW.hex(c)}"></span>`).join('')||'<span class=mut>색 없음</span>'}</span><span class=mut style="font-size:11px">${i+1}번${s.err?' · 읽기 실패':''}</span></span></label>`});
+    h+=`</div><div class=swbar><span class=sp></span><span class=mut>${A.sw.length} → ${keep.size}개${dropN?' · 뺌 '+dropN:''}</span><button class=pri data-a=swsave ${dropN&&keep.size?'':'disabled'}>저장</button></div>
+      <p class=mut style="font-size:11.5px;margin:8px 0 0">원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요.</p>`;
+    $('#cards').innerHTML=h+'</div>';return}
   if(SWS.busy)h+=`<p class=mut>${E(SWS.busy)}</p>`;else if(SWS.err)h+=`<p style="color:var(--bad)">못 읽었어요: ${E(SWS.err)}</p>`;
   else if(A){const HV0=swHave(),keep=SWS.keep,fillN=[...SWS.fill.keys()].length,dropN=A.sw.length-keep.size,fixN=SWS.fix?A.sw.filter((s,i)=>keep.has(i)&&s.ea&&!s.dup&&!s.tagOK&&!SWS.assign.has(i)).length:0,asN=[...SWS.assign.keys()].filter(i=>keep.has(i)).length;
     h+=`<div class=swsum>스와치 ${A.sw.length}개 · EA ${A.eaHave.size}/24${SWS.assign.size?` → 맞춘 뒤 ${HV0.size}/24`:''}${A.ext?' · <span title="이 헤어는 EA 게임 텍스처를 그대로 가져다 써서(텍스처 참조) 색이 정확하고 용량이 작아요">EA 텍스처 참조</span>':''}</div>
@@ -474,24 +486,29 @@ function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=
   if(x1<x0)return;const id=new ImageData(new Uint8ClampedArray(rgba),w,h),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(id,0,0);
   const ctx=cv.getContext('2d'),bw=x1-x0+1,bh=y1-y0+1,k=Math.min(cv.width/bw,cv.height/bh);ctx.clearRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(t,x0,y0,bw,bh,(cv.width-bw*k)/2,(cv.height-bh*k)/2,bw*k,bh*k)}
 async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
+  if(!SWS.hair){for(let i=0;i<A.sw.length;i++){if(S.swOpen!==id||SWS.A!==A)return;const cv=document.getElementById('tp_'+i);if(!cv)continue;let p=SWS.prev['t'+i];
+      if(p===undefined){p=null;try{const t=A.sw[i].thumb;if(t){const j=await SW.getData(A.P,t);if(j[0]==0xff&&j[1]==0xd8){const b=await decodeThumb(j);if(b)p={img:await createImageBitmap(b)}}}}catch(e){}
+        if(!p)try{p=await SW.texPreview(A,i,96)}catch(e){p=null}SWS.prev['t'+i]=p;await new Promise(r=>setTimeout(r,0))}
+      const c2=document.getElementById('tp_'+i);if(p&&p.img){const x=c2.getContext('2d'),k=Math.min(c2.width/p.img.width,c2.height/p.img.height);x.clearRect(0,0,c2.width,c2.height);x.drawImage(p.img,(c2.width-p.img.width*k)/2,(c2.height-p.img.height*k)/2,p.img.width*k,p.img.height*k)}else drawPv(c2,p)}
+    return}
   for(let i=0;i<A.sw.length;i++){if(S.swOpen!==id||SWS.A!==A)return;const cv=document.getElementById('tp_'+i);if(!cv)continue;let p=SWS.prev['t'+i];
     if(p===undefined){try{p=await SW.texPreview(A,i,64)}catch(e){p=null}SWS.prev['t'+i]=p;if(p&&A.sw[i].tlab===undefined){A.sw[i].tlab=SW.rgbaLab(p);A.sw[i].feat=SW.rgbaFeat(p)}await new Promise(r=>setTimeout(r,0))}drawPv(document.getElementById('tp_'+i),p)}
   if(!SWS.guess&&S.swOpen===id&&SWS.A===A){for(let i=0;i<A.sw.length;i++)if(A.sw[i].feat===undefined&&A.sw[i].diffE){let p=null;try{p=await SW.texPreview(A,i,64)}catch(e){}A.sw[i].feat=p?SW.rgbaFeat(p):null}
     const g=SW.assignFeat(A.sw.map(s=>s.feat||null));SWS.guess=g.map;SWS.off=g.off;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
 async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
-  const fill=[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src}));
-  const dupe=[...swHave()].filter(([t,a])=>a.length>1);if(dupe.length&&!confirm(`같은 EA 색으로 맞춘 스와치가 겹쳐요: ${dupe.map(([t,a])=>SW.EA_BY_TAG[t].ko+' '+a.length+'개').join(', ')}\n그래도 저장할까요?`))return;
-  if(!confirm(`이 헤어를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.\n(게임은 꺼 둔 상태에서 해 주세요)`))return;
+  const fill=SWS.hair?[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src})):[];if(!SWS.keep.size)return alert('하나는 남겨야 해요.');
+  const dupe=!SWS.hair?[]:[...swHave()].filter(([t,a])=>a.length>1);if(dupe.length&&!confirm(`같은 EA 색으로 맞춘 스와치가 겹쳐요: ${dupe.map(([t,a])=>SW.EA_BY_TAG[t].ko+' '+a.length+'개').join(', ')}\n그래도 저장할까요?`))return;
+  if(!confirm(`이 ${SWS.hair?'헤어':'CC'}를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.\n(게임은 꺼 둔 상태에서 해 주세요)`))return;
   SWS.busy='저장하는 중…';renderCards();
-  try{const r=await SW.rebuild(A,{drop,fixTags:SWS.fix,fill,assign:new Map([...SWS.assign].filter(([i])=>SWS.keep.has(i)))});const fh=await swFile(x);const cur=await fh.getFile();
+  try{const r=await SW.rebuild(A,{drop,fixTags:SWS.hair&&SWS.fix,fill,assign:new Map([...SWS.assign].filter(([i])=>SWS.keep.has(i)))});const fh=await swFile(x);const cur=await fh.getFile();
     if(cur.lastModified!==SWS.mtime)throw new Error('그사이 파일이 바뀌었어요. 다시 열어 주세요.');
     /* 원본 보관: 이미 있으면(처음 받은 상태) 그대로 둠 */
     const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
     if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(SWS.buf);await w.close()}
     const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
     const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
-    const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개 (EA ${c.swatch?c.swatch.ea:'?'}/24)`];
+    const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개${SWS.hair?` (EA ${c.swatch?c.swatch.ea:'?'}/24)`:''}`];
     if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
     ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
     await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])});
@@ -604,6 +621,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'swclose':S.swOpen=null;return renderCards();
   case'swea':swPick('ea');renderCards();return swPreviews();
   case'swall':swPick('all');renderCards();return swPreviews();
+  case'swinv':SWS.keep=new Set(SWS.A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews();
   case'swsave':return swSave();
   case'swas':{SWS.assign.set(+b.dataset.i,+k);SWS.keep.add(+b.dataset.i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   case'swrestore':return swRestore();
