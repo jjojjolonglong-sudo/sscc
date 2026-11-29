@@ -753,7 +753,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
           if(same.length)await Core.rest(`sscc_item?id=in.(${same.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:null})});
           if(diff.length)await Core.rest(`sscc_item?id=in.(${diff.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:v})})}
     }catch(err){alert('저장 실패: '+err.message)}
-    S.pend=[];S.prm=new Set();S.pkind='';S.psrc=null;return refreshAll()}
+    S.pend=[];S.prm=new Set();S.pkind='';S.psrc=null;S.sel.clear();S.last=null;S.pk=null;await refreshAll();selClasses();renderTool();renderDet();say(`${ids.length}개에 저장했어요 · 선택은 풀었어요`);return}
   case'untag':return rmTag([[...S.sel][0]],id);
   case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
     const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
