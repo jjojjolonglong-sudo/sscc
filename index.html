@@ -76,6 +76,7 @@ button:disabled{opacity:.45;cursor:default}
 .kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:10px 0;font-size:12px}
 .kv b{font-weight:400;color:var(--mut)}
 .kv span{word-break:break-all}
+.mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
 .fch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .chip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--ac);color:var(--ac);background:var(--acl);padding:1px 4px 1px 7px;font-size:12px}
@@ -330,18 +331,28 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
 function renderTool(){const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator?`<span class=fch>${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
-    <span id=selbar>${n>1?`<b>${n}개 선택</b><div class=pk data-pk=bulk><input placeholder="태그 달기 (엔터)" autocomplete=off></div><button data-a=bulkrm>태그 빼기…</button><div class=pk data-pk=crb style="width:150px"><input placeholder="제작자 지정 (엔터)" autocomplete=off></div><select id=bkfix><option value=''>종류 바꾸기…</option>${KINDS.map(([k,l])=>`<option value=${k}>${l}</option>`).join('')}</select>${v=='new'?'<button data-a=bulkok>확인 처리</button>':''}${v=='quarantine'?'<button data-a=bulkrestore>복원</button>':'<button data-a=bulkq>격리</button>'}<button data-a=selnone>선택 해제</button>`:v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
+    <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
 function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':'';
   const u=TH.get(thKey(x));
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 function renderCards(){const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
-  $('#cards').classList.toggle('multi',S.sel.size>1);
+  $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?'해당하는 CC가 없어요':'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
 function refreshCards(ids){ids.forEach(id=>{const el=document.querySelector(`.cd[data-id="${id}"]`),x=byId(id);if(el&&x){const t=document.createElement('div');t.innerHTML=card(x);const n=t.firstChild;el.replaceWith(n);IO&&IO.observe(n)}})}
-function selClasses(){document.querySelectorAll('#cards .cd').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));$('#cards').classList.toggle('multi',S.sel.size>1)}
-function renderDet(){const d=$('#det');if(S.sel.size!==1){d.innerHTML=S.sel.size>1?`<p><b>${S.sel.size}개 선택</b></p><p class=mut>가운데 위 줄에서 태그 달기·빼기, 격리를 한꺼번에 할 수 있어요.<br>Ctrl+클릭: 하나씩 더하기 · Shift+클릭: 범위</p>`:
-    `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· Ctrl+클릭으로 여러 개, Shift+클릭으로 범위 선택<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
+function selClasses(){document.querySelectorAll('#cards .cd').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));$('#cards').classList.toggle('multi',S.multi||S.sel.size>1)}
+/* 여러 개 골랐을 때 오른쪽: 한꺼번에 태그 달기·빼기, 종류·제작자, 확인 처리·격리 */
+function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={};its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+  const ts=Object.keys(cnt).filter(t=>TAGS[t]).sort((a,b)=>cnt[b]-cnt[a]||tpath(a).localeCompare(tpath(b),'ko')),q=its.filter(x=>x.status=='quarantine').length,nw=its.filter(x=>x.status=='new').length;
+  d.innerHTML=`<div class=dt>${ids.length}개 선택</div><div class=mstrip>${its.slice(0,24).map(x=>`<div class=ms data-id=${x.id}></div>`).join('')}${its.length>24?`<span class=mut>외 ${its.length-24}</span>`:''}</div>
+   <div class=dl>태그 한꺼번에 달기</div><div class=pk data-pk=bulk><input placeholder="타이핑 후 엔터 — 고른 CC 모두에 (없으면 새로)" autocomplete=off></div>
+   <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 고른 CC 모두에서 빼기)</span></div><div class=chips>${ts.map(t=>`<span class=chip title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>×</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
+   <div class=kv style="margin-top:14px"><b>종류</b><span><select id=bkfix class=ks><option value=''>바꾸기…</option>${KINDS.map(([k,l])=>`<option value=${k}>${l}</option>`).join('')}</select></span>
+   <b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
+   <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q?`<button data-a=bulkq>격리 (${its.length-q})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
+  d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
+function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(S.sel.size!==1){d.innerHTML=
+    `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
   d.innerHTML=`<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
    <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
@@ -373,6 +384,7 @@ function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=
   const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
   l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
   if(!l.innerHTML)l.remove()}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!(e.target.closest&&e.target.closest('input,textarea,select'))&&S.sel.size){S.sel.clear();selClasses();renderTool();renderDet()}});
 document.addEventListener('keydown',async e=>{const pk=e.target.closest&&e.target.closest('.pk');if(!pk)return;const l=pk.querySelector('.pkl');
   if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!l)return;e.preventDefault();const o=[...l.children],i=o.findIndex(x=>x.classList.contains('on'));o.forEach(x=>x.classList.remove('on'));const n=o[(i+(e.key=='ArrowDown'?1:-1)+o.length)%o.length];n.classList.add('on');n.scrollIntoView({block:'nearest'})}
   else if(e.key=='Enter'){e.preventDefault();const on=l&&l.querySelector('.on');await pkChoose(pk,on)}else if(e.key=='Escape'&&l)l.remove()});
@@ -441,20 +453,23 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
     await Core.rest(`sscc_tag?id=eq.${id}`,{method:'DELETE'});S.tags=S.tags.filter(t=>!D.has(t.id));S.it=S.it.filter(r=>!D.has(r.tag_id));D.forEach(t=>S.tf.delete(t));idx();break}
   case'pick':{const L=list().map(x=>x.id);
     if(e.shiftKey&&S.last){const i=L.indexOf(S.last),j=L.indexOf(id);if(i>=0&&j>=0){const[x,y]=i<j?[i,j]:[j,i];if(!e.ctrlKey&&!e.metaKey)S.sel.clear();L.slice(x,y+1).forEach(v=>S.sel.add(v))}}
-    else if(e.ctrlKey||e.metaKey||e.target.classList.contains('ck')){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.last=id}
+    else if(S.multi||e.ctrlKey||e.metaKey||e.target.classList.contains('ck')){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.last=id}
     else{S.sel.clear();S.sel.add(id);S.last=id}
     selClasses();renderTool();renderDet();if(innerWidth<=700&&S.sel.size==1)$('#main').className='m-det';return}
   case'selnone':S.sel.clear();selClasses();renderTool();return renderDet();
+  case'selall':list().forEach(x=>S.sel.add(x.id));selClasses();renderTool();return renderDet();
+  case'multi':S.multi=!S.multi;if(!S.multi&&S.sel.size>1){S.sel.clear();renderDet()}selClasses();return renderTool();
+  case'untagall':{const ids=[...S.sel].filter(i=>(TOF[i]||[]).includes(id));if(!confirm(`「${tpath(id)}」를 ${ids.length}개에서 뺄까요?`))return;return rmTag(ids,id)}
   case'untag':return rmTag([[...S.sel][0]],id);
   case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
     const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
   case'ok1':await patch([...S.sel][0],{status:'ok'});break;
-  case'bulkok':for(const i of S.sel)await patch(i,{status:'ok'});S.sel.clear();break;
+  case'bulkok':for(const i of S.sel)if(byId(i).status=='new')await patch(i,{status:'ok'});break;
   case'allok':{const L=S.items.filter(x=>x.status=='new');if(!confirm(`새 CC ${L.length}개를 모두 확인 처리할까요?`))return;await Core.rest('sscc_item?status=eq.new',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'ok'})});L.forEach(x=>x.status='ok');break}
   case'q1':return quarantine([...S.sel],false);
-  case'bulkq':if(!confirm(`${S.sel.size}개를 격리 폴더로 옮길까요? (게임이 안 읽게 돼요, 언제든 복원)`))return;return quarantine([...S.sel],false);
+  case'bulkq':{const ids=[...S.sel].filter(i=>byId(i).status!='quarantine');if(!confirm(`${ids.length}개를 격리 폴더로 옮길까요? (게임이 안 읽게 돼요, 언제든 복원)`))return;return quarantine(ids,false)}
   case'restore1':return quarantine([...S.sel],true);
-  case'bulkrestore':return quarantine([...S.sel],true);
+  case'bulkrestore':return quarantine([...S.sel].filter(i=>byId(i).status=='quarantine'),true);
   case'del1':return hardDelete([...S.sel][0]);
   case'forget1':{const i=[...S.sel][0];if(!confirm('목록에서 지울까요? (붙인 태그도 같이 지워져요)'))return;await Core.rest(`sscc_item?id=eq.${i}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=i);S.it=S.it.filter(r=>r.item_id!=i);idx();S.sel.clear();break}
   default:return}
