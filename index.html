@@ -467,7 +467,7 @@ async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
 async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
   const fill=[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src}));
-  if(!confirm(`이 헤어를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.`))return;
+  if(!confirm(`이 헤어를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.\n(게임은 꺼 둔 상태에서 해 주세요)`))return;
   SWS.busy='저장하는 중…';renderCards();
   try{const r=await SW.rebuild(A,{drop,fixTags:SWS.fix,fill});const fh=await swFile(x);const cur=await fh.getFile();
     if(cur.lastModified!==SWS.mtime)throw new Error('그사이 파일이 바뀌었어요. 다시 열어 주세요.');
