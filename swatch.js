@@ -247,5 +247,14 @@ function assignFeat(feats,none=8){const idx=feats.map((f,i)=>f?i:-1).filter(i=>i
     const o=EA.map((e,jj)=>({e,d:C[k][jj]})).filter(x=>x.e!==EA[j]).sort((a,b)=>a.d-b.d)[0];map.set(i,{ea:EA[j],d,alt:o&&o.d<d*1.25+.4?o.e:null})});
   return{map,off}}
 const rankFeat=(f,off)=>f?EA.map(e=>({ea:e,d:fdist(f,e,off||[0,0,0,0,0,0])})).sort((a,b)=>a.d-b.d):EA.map(e=>({ea:e,d:0}));
-G.SW={lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+/* 새 package 만들기: list=[{t,g,i:BigInt,data:Uint8Array(압축 전)}] */
+async function writePkg(list){const parts=[],idx=[];let off=96;
+  for(const x of list){const z=await deflate(x.data);parts.push(z);idx.push({t:x.t,g:x.g,i:x.i,off,fs:z.length,ms:x.data.length,cp:0x5a42});off+=z.length}
+  const ib=new Uint8Array(4+idx.length*32),iv=new DataView(ib.buffer);let p=4;
+  for(const x of idx){iv.setUint32(p,x.t,true);iv.setUint32(p+4,x.g,true);iv.setUint32(p+8,Number(x.i>>32n),true);iv.setUint32(p+12,Number(x.i&0xffffffffn),true);
+    iv.setUint32(p+16,x.off,true);iv.setUint32(p+20,(x.fs|0x80000000)>>>0,true);iv.setUint32(p+24,x.ms,true);iv.setUint16(p+28,x.cp,true);iv.setUint16(p+30,1,true);p+=32}
+  const hd=new Uint8Array(96),hv=new DataView(hd.buffer);hv.setUint32(0,0x46504244,true);hv.setUint32(4,2,true);hv.setUint32(8,1,true);
+  hv.setUint32(36,idx.length,true);hv.setUint32(44,ib.length,true);hv.setUint32(60,3,true);hv.setUint32(64,off,true);
+  const out=new Uint8Array(off+ib.length);out.set(hd,0);let q=96;for(const d of parts){out.set(d,q);q+=d.length}out.set(ib,q);return out}
+G.SW={writePkg,lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);

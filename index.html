@@ -105,6 +105,8 @@ button:disabled{opacity:.45;cursor:default}
 .zsw{display:flex;border-top:1px solid var(--ln)}.zsw button{flex:1;border:0;border-radius:0;font-size:12px;padding:4px}.zsw button+button{border-left:1px solid var(--ln)}.zsw button.on{background:var(--ac);color:#fff}
 .crr{display:flex;gap:4px}.crr input{flex:1;min-width:0}
 .tsub{font-size:10.5px;color:var(--mut);padding:10px 8px 3px 18px;letter-spacing:.02em}.tsub:first-child{padding-top:2px}
+.eaempty{grid-column:1/-1;max-width:560px;margin:40px auto;line-height:1.7;font-size:13px}.eaempty p{margin:8px 0}.eamore{grid-column:1/-1;text-align:center;padding:10px}
+.cd.ea.hid .th,.cd.ea.hid .nm,.cd.ea.hid .kd{opacity:.38}label.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ln);background:var(--card);padding:6px 12px;font-size:12.5px;cursor:pointer}label.btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
 .lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0}
 .swl.gen{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.swr.g{grid-template-columns:16px 72px minmax(0,1fr);cursor:pointer}.swr.g .tpv{width:72px;height:72px}.swr .chs{display:flex;gap:3px;margin-bottom:3px}.swr .chs .sq{width:16px;height:16px}.swr.g .jd{display:flex;flex-direction:column}
 .swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
@@ -253,8 +255,104 @@ function watchThumbs(){if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.
   thumbUrl(it).then(u=>{const th=e.target.querySelector('.th');if(th)th.innerHTML=(u?`<img src="${u}" alt="">`:'<span class=ph>그림 없음</span>')+swBadge(it)})}),{root:$('#grid'),rootMargin:'300px'});
   document.querySelectorAll('#cards .cd').forEach(c=>IO.observe(c))}
 
+/* ---------------- EA 기본 아이템 숨기기 (하이더) ----------------
+   게임 설치 폴더의 ClientFullBuild·ClientDeltaBuild·thumbnails를 이 PC에서만 읽어 EA CAS 목록을 만들고,
+   고른 아이템의 CASP를 복사해 'CAS에 보이기'(parmFlags 0x08)·'무작위 허용'(0x04)만 끈 package를 Mods/_sscc_EA숨김.package로 씀 */
+const EA={cat:null,hide:new Set(),built:null,casp:null,thumbs:null,busy:'',show:'all',lim:300};
+const EA_HIDER='_sscc_EA숨김.package';
+const EA_PACK=p=>p=='BG'?'기본 게임':p;
+const instKey=e=>e.ih.toString(16).padStart(8,'0')+e.il.toString(16).padStart(8,'0');
+async function eaLoad(){if(EA.loaded)return;EA.loaded=1;try{EA.cat=await idb.get('ea:cat')||null;EA.built=await idb.get('ea:built')||null}catch(e){}
+  try{EA.hide=new Set((await all('sscc_ea_hide','gkey')).map(r=>r.gkey))}catch(e){}}
+function decomp(raw,cp){if(cp===0x5a42)return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(b=>new Uint8Array(b));if(cp===0xffff)return Promise.resolve(refpack(raw));return Promise.resolve(raw)}
+/* 같은 파일의 자료를 여러 개 한꺼번에(가까운 것끼리 4MB씩 묶어) 읽기 */
+async function readBatch(list,onp){const by=new Map();for(const w of list){if(!by.has(w.f))by.set(w.f,[]);by.get(w.f).push(w)}const out=new Map();let n=0;
+  for(const[f,ws]of by){ws.sort((a,b)=>a.e.off-b.e.off);let i=0;
+    while(i<ws.length){const s0=ws[i].e.off;let j=i;while(j+1<ws.length&&ws[j+1].e.off+ws[j+1].e.fs-s0<4e6)j++;
+      const end=ws[j].e.off+ws[j].e.fs,buf=new Uint8Array(await f.slice(s0,end).arrayBuffer());
+      for(let k=i;k<=j;k++){const e=ws[k].e;try{out.set(ws[k].key,await decomp(buf.subarray(e.off-s0,e.off-s0+e.fs),e.cp))}catch(err){}n++}
+      if(onp)onp(n);i=j+1}}
+  return out}
+async function eaScan(fl){
+  const all0=[...fl],cut=p=>{const s=p.split('/'),i=s.findIndex(x=>/^(Data|Delta|Game)$/i.test(x)||/^(EP|GP|SP|FP)\d+$/i.test(x));return i<0?null:s.slice(i)};
+  let ver='';const ini=all0.find(f=>/(^|\/)Game\/Bin\/Default\.ini$/i.test(f.webkitRelativePath||''));if(ini){const t=await ini.text();ver=(t.match(/gameversion\s*=\s*([\d.]+)/i)||[])[1]||''}
+  const files=all0.filter(f=>/\.package$/i.test(f.name)).map(f=>({f,r:cut(f.webkitRelativePath||f.name)})).filter(x=>x.r);
+  const packs=new Set(files.filter(x=>x.r.length==2&&/^(EP|GP|SP|FP)\d+$/i.test(x.r[0])).map(x=>x.r[0].toUpperCase()));
+  const meta=[];
+  for(const{f,r}of files){const nm=r[r.length-1];let pack,delta=/delta/i.test(nm)?1:0;
+    if(r[0].toLowerCase()=='data'&&r.length==3&&r[1].toLowerCase()=='client')pack='BG';
+    else if(r[0].toLowerCase()=='delta'&&r.length==3){pack=r[1].toUpperCase();delta=1;if(pack!='BG'&&!packs.has(pack))continue}
+    else if(r.length==2&&packs.has(r[0].toUpperCase()))pack=r[0].toUpperCase();else continue;
+    const th=/^thumbnails/i.test(nm);if(!th&&!/^Client(Full|Delta)Build\d*\.package$/i.test(nm))continue;meta.push({f,pack,delta,th})}
+  if(!meta.some(m=>!m.th))throw new Error('게임 파일을 못 찾았어요. 「The Sims 4」 폴더(안에 Data·EP01 같은 폴더가 있는 곳)를 골라 주세요.');
+  const casp=new Map(),thumbs=new Map();let done=0;
+  for(const m of meta){say(`EA 목록 읽는 중… 파일 ${++done}/${meta.length}`);let es;try{es=await readIndex(m.f)}catch(e){continue}
+    for(const e of es){if(m.th){if(e.t!==0x3C1AF1F2)continue;const k=instKey(e),o=thumbs.get(k),sc=m.delta*10+(e.g==2?2:e.g==258?1:0);if(!o||sc>o.sc)thumbs.set(k,{f:m.f,e,sc})}
+      else if(e.t===T_CASP){const k=instKey(e),o=casp.get(k);if(!o||m.delta>o.delta)casp.set(k,{f:m.f,e,delta:m.delta,pack:m.pack,key:k})}}}
+  const L=[...casp.values()];const data=await readBatch(L,n=>{if(n%500==0)say(`EA 아이템 읽는 중… ${n}/${L.length}`)});
+  const G=new Map();
+  for(const w of L){const raw=data.get(w.key);if(!raw)continue;let c;try{c=SW.parseCASP(raw)}catch(e){continue}
+    if(!(c.pf&8))continue;if(c.species!=null&&c.species!==1)continue;
+    const nm=c.name||w.key,pre=nm.includes('_')?nm.replace(/_[^_]*$/,''):nm,gk=pre+'|'+(c.body||0);
+    let g=G.get(gk);if(!g){g={k:gk,n:pre,pk:w.pack,b:c.body||0,ag:0,c:[],ins:[]};G.set(gk,g)}
+    g.ins.push(w.key);g.ag|=c.ag||0;if(g.c.length<6&&c.colors&&c.colors[0]!=null)g.c.push(c.colors[0])}
+  const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
+  EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
+  say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
+function eaList(){if(!EA.cat)return[];const q=S.q.trim().toLowerCase(),am=S.age?AGEM[S.age]:0;
+  return EA.cat.groups.filter(g=>{if(S.kind&&kindOf(g.b)!=S.kind)return false;const ge=(g.ag>>12)&3,gs=ge==3?'u':ge==2?'f':ge==1?'m':'';
+    if(S.gender&&(S.gender=='u'?gs!='u':!(gs==S.gender||gs=='u')))return false;if(am&&!(g.ag&am))return false;
+    if(EA.show=='hid'&&!EA.hide.has(g.k))return false;if(EA.show=='vis'&&EA.hide.has(g.k))return false;
+    if(q&&!(g.n.toLowerCase().includes(q)||EA_PACK(g.pk).toLowerCase().includes(q)))return false;return true})}
+const eaPending=()=>{const b=new Set(EA.built?EA.built.keys:[]);let n=0;EA.hide.forEach(k=>{if(!b.has(k))n++});b.forEach(k=>{if(!EA.hide.has(k))n++});return n};
+function eaCard(g){const h=EA.hide.has(g.k);return`<div class="cd ea${h?' hid':''}" data-a=eapick data-k="${E(g.k)}" data-th="${g.ins[0]}">${h?'<span class="bdg q">숨김</span>':''}<div class=th><span class=ph>…</span></div><div class=nm>${E(g.n)}</div><div class=kd>${E([KN[kindOf(g.b)]||'',EA_PACK(g.pk),g.ins.length>1?g.ins.length+'색':''].filter(Boolean).join(' · '))}</div></div>`}
+async function renderEA(){await eaLoad();const g=$('#grid');g.classList.remove('swm');
+  if(!EA.cat){$('#cnt').textContent='';$('#cards').innerHTML=`<div class=eaempty><b>EA 기본 아이템 숨기기</b><p>게임에 기본으로 들어 있는 헤어·옷·액세서리 등을 골라 CAS에서 안 보이게 해요. 먼저 게임 설치 폴더를 한 번 읽어야 해요.</p>
+    <p class=mut>「게임 폴더 읽기」를 누르고 <b>C:\\Program Files\\EA Games\\The Sims 4</b> 폴더를 골라 주세요. 브라우저가 <b>"파일 ○개를 이 사이트에 업로드할까요?"</b>라고 묻는데, 실제로는 어디에도 올라가지 않고 이 PC 안에서만 읽어요. 몇 분 걸릴 수 있어요.</p>
+    <label class="btn pri">게임 폴더 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`;return}
+  const L=eaList(),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+  $('#cards').innerHTML=L.length?L.slice(0,EA.lim).map(eaCard).join('')+(L.length>EA.lim?`<div class=eamore><button data-a=eamore>더 보기 (${L.length-EA.lim}개 남음)</button></div>`:''):'<div class=empty>해당하는 EA 아이템이 없어요</div>';
+  g.scrollTop=S.top?0:st;S.top=0;eaThumbs()}
+let EAIO=null;
+function eaThumbs(){if(EAIO)EAIO.disconnect();EAIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;EAIO.unobserve(e.target);eaThumb(e.target)}),{root:$('#grid'),rootMargin:'300px'});document.querySelectorAll('#cards .cd.ea').forEach(c=>EAIO.observe(c))}
+const EATH=new Map();
+async function eaThumb(el){const k=el.dataset.th,th=el.querySelector('.th');let u=EATH.get(k);
+  if(u===undefined){let b=await idb.get('ea:th:'+k);
+    if(!b&&EA.thumbs&&EA.thumbs.has(k)){try{const w=EA.thumbs.get(k),r=await getRes(w.f,w.e);if(r[0]==0xff&&r[1]==0xd8)b=await decodeThumb(r);if(b)await idb.set('ea:th:'+k,b)}catch(e){}}
+    u=b?URL.createObjectURL(b):(EA.thumbs?'':null);if(u!==null)EATH.set(k,u)}
+  if(th)th.innerHTML=u?`<img src="${u}" alt="">`:`<span class=ph>${u===''?'그림 없음':'게임 폴더를 다시 읽으면 그림이 보여요'}</span>`}
+function renderEATool(){$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"><select id=eashow>${[['all','전체'],['hid','숨긴 것만'],['vis','보이는 것만']].map(([k,l])=>`<option value=${k} ${EA.show==k?'selected':''}>${l}</option>`).join('')}</select>
+  <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
+  ${EA.cat?'<button data-a=eaall data-k=1>보이는 것 모두 숨기기</button><button data-a=eaall data-k=0>보이는 것 모두 풀기</button>':''}`}
+function renderEADet(d){const c=EA.cat,b=EA.built,pend=eaPending();
+  d.innerHTML=`<div class=dt>EA 기본 아이템 숨기기</div>
+   <div class=kv>${c?`<b>읽은 목록</b><span>아이템 ${c.groups.length.toLocaleString()}개${c.ver?`<br><span class=mut style="font-size:11px">게임 ${E(c.ver)} · ${new Date(c.at).toLocaleDateString('ko-KR')} 읽음</span>`:''}</span>`:''}
+   <b>숨김</b><span>${EA.hide.size}개 고름</span>
+   <b>하이더</b><span>${b&&b.n?`${b.keys.length}개 아이템 (스와치 ${b.n}개) 적용됨<br><span class=mut style="font-size:11px">${new Date(b.at).toLocaleString('ko-KR')}${b.ver?' · 게임 '+E(b.ver):''}</span>`:'<span class=mut>아직 없음</span>'}${pend?`<br><span style="color:var(--new)">적용 안 된 변경 ${pend}개</span>`:''}</span></div>
+   <div class=bar style="flex-direction:column;align-items:stretch;gap:6px">
+    ${c?'':'<!--'}<button class=pri data-a=eabuild ${pend||(c&&b&&b.ver&&c.ver&&b.ver!=c.ver)?'':'disabled'}>Mods에 적용 (하이더 ${EA.hide.size?'만들기':'지우기'})</button>${c?'':'-->'}
+    <label class=btn>${c?'게임 폴더 다시 읽기':'게임 폴더 읽기'}<input type=file id=eadir webkitdirectory hidden></label></div>
+   <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">· 카드를 누르면 숨김/풀기가 바뀌어요(아이템의 모든 색이 함께). 고른 뒤 「Mods에 적용」을 눌러야 게임에 반영돼요.<br>
+   · 숨긴 아이템은 CAS에도 안 보이고 무작위(마을 심 옷 등)에도 안 쓰여요. 이미 입고 있는 심은 그대로예요.<br>· 하이더는 <b>Mods/${EA_HIDER}</b> 파일 하나예요. 지우면 모두 원래대로 보여요. CC 목록에는 안 나와요.<br>
+   · <b>게임 업데이트 뒤에는</b> 「게임 폴더 다시 읽기」 → 「Mods에 적용」을 한 번 해 주세요(EA가 아이템을 고친 경우 옛 사본이 남지 않게).<br>
+   · 적용은 게임을 끈 상태에서 해 주세요.</p>`}
+async function eaToggle(keys,on){const rows=[];for(const k of keys){const g=EA.cat.groups.find(x=>x.k==k);if(!g)continue;if(on&&!EA.hide.has(k)){EA.hide.add(k);rows.push({user_id:uid(),gkey:k,name:g.n,pack:g.pk,body:g.b})}if(!on&&EA.hide.has(k))EA.hide.delete(k)}
+  if(on&&rows.length)for(let a=0;a<rows.length;a+=500)await Core.rest('sscc_ea_hide?on_conflict=user_id,gkey',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows.slice(a,a+500))});
+  if(!on)for(let a=0;a<keys.length;a+=100)await Core.rest(`sscc_ea_hide?gkey=in.(${keys.slice(a,a+100).map(k=>'"'+k.replace(/"/g,'\\"')+'"').join(',')})`,{method:'DELETE'})}
+async function eaBuild(){if(!S.root)return alert('The Sims 4 문서 폴더 권한이 필요해요.');const c=EA.cat;if(!c)return;
+  const ins=[];for(const g of c.groups)if(EA.hide.has(g.k))ins.push(...g.ins);
+  const mods=await dirAt(S.root,['Mods'],true);
+  if(!ins.length){try{await mods.removeEntry(EA_HIDER)}catch(e){}EA.built={at:new Date().toISOString(),ver:c.ver,keys:[],n:0};await idb.set('ea:built',EA.built);say('하이더를 지웠어요 — EA 아이템이 모두 다시 보여요');return render()}
+  if(!EA.casp)return alert('이번에 앱을 연 뒤 게임 폴더를 아직 안 읽었어요.\n「게임 폴더 다시 읽기」를 먼저 눌러 주세요 (하이더는 지금 게임 파일에서 바로 복사해 만들어요).');
+  if(!confirm(`EA 아이템 ${EA.hide.size}개(스와치 ${ins.length}개)를 CAS에서 숨기는 하이더를 Mods에 쓸까요?\n(게임은 꺼 둔 상태에서)`))return;
+  const L=ins.map(k=>EA.casp.get(k)).filter(Boolean);const data=await readBatch(L,n=>say(`하이더 만드는 중… ${n}/${L.length}`));const res=[];
+  for(const w of L){const raw=data.get(w.key);if(!raw)continue;let cc;try{cc=SW.parseCASP(raw)}catch(e){continue}const o=new Uint8Array(raw);o[cc.pfPos]&=~0x0C;res.push({t:w.e.t,g:w.e.g,i:(BigInt(w.e.ih)<<32n)|BigInt(w.e.il),data:o})}
+  const bytes=await SW.writePkg(res);const fh=await mods.getFileHandle(EA_HIDER,{create:true}),wr=await fh.createWritable();await wr.write(bytes);await wr.close();
+  EA.built={at:new Date().toISOString(),ver:c.ver,keys:[...EA.hide],n:res.length};await idb.set('ea:built',EA.built);
+  say(`하이더 적용: EA 아이템 ${EA.hide.size}개 · 스와치 ${res.length}개 숨김 (${fmt(bytes.length)})`);render()}
+
 /* ---------------- 데이터 ---------------- */
-async function all(t,sel='*'){let o=[],off=0,j;do{j=await Core.rest(`${t}?select=${sel}&order=${t=='sscc_item_tag'?'item_id':t=='sscc_log'?'at':t=='sscc_kind'?'kind':'id'}&limit=1000&offset=${off}`);o=o.concat(j);off+=1000}while(j.length===1000);return o}
+async function all(t,sel='*'){let o=[],off=0,j;do{j=await Core.rest(`${t}?select=${sel}&order=${t=='sscc_item_tag'?'item_id':t=='sscc_log'?'at':t=='sscc_kind'?'kind':t=='sscc_ea_hide'?'gkey':'id'}&limit=1000&offset=${off}`);o=o.concat(j);off+=1000}while(j.length===1000);return o}
 async function load(){const[a,b,c,l,cr,ko]=await Promise.all([all('sscc_item'),all('sscc_tag'),all('sscc_item_tag','item_id,tag_id'),all('sscc_log','item_id,at,changes'),all('sscc_creator').catch(()=>[]),all('sscc_kind').catch(()=>[])]);S.items=a;S.tags=b;S.it=c;S.logs=l;S.creators=cr;S.kopt=ko;idx()}
 let CRI={};
 let IDX={},TAGS={},TOF={},KIDS={},LOG={},CRN={};
@@ -288,7 +386,7 @@ const fname=p=>p.split('/').pop().replace(/\.(package|ts4script)$/i,'');
 const folder=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 
 /* ---------------- 스캔: Mods 폴더 전체를 훑어 바뀐 파일만 읽기 ---------------- */
-async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)$/i.test(n))out.push({path:pre+n,h})}}
+async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)$/i.test(n)&&n!==EA_HIDER)out.push({path:pre+n,h})}}
 /* 한 번에 여러 줄 넣을 때는 모든 줄의 칸 이름이 같아야 해서, 없는 칸은 빈 값으로 채움 */
 const sameKeys=rows=>{const ks=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));return rows.map(r=>{const o={};ks.forEach(k=>o[k]=k in r?r[k]:null);return o})};
 async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
@@ -368,7 +466,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
+  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
     <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
@@ -382,7 +480,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
       return`<div class=sh>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${sh.map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
 `})()}`}
-function renderTool(){const n=S.sel.size,v=S.view;
+function renderTool(){if(S.view=='ea')return renderEATool();const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
@@ -391,7 +489,7 @@ function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
 const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
-function renderCards(){if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+function renderCards(){if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?(S.miss?(S.miss.m=='o'?'겹친 CC가 없어요':'빠진 CC가 없어요 — 모두 채웠어요'):'해당하는 CC가 없어요'):'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
@@ -446,7 +544,7 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
    <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q?`<button data-a=bulkq>격리 (${its.length-q})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
-function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
+function renderDet(){const d=$('#det');if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
@@ -673,7 +771,8 @@ async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)
   await Core.rest(`sscc_item?id=eq.${id}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=id);S.it=S.it.filter(r=>r.item_id!=id);idx();S.sel.clear();render()}
 
 /* ---------------- 클릭 ---------------- */
-document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.target.value;renderCards()}
+document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='eashow'){EA.show=e.target.value;S.top=1;renderCards()}
+  if(e.target.id=='eadir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eaScan(fl);EATH.clear();S.top=1;render()}catch(err){alert(err.message);say('')}return}
   if(e.target.id=='lkg'||e.target.id=='lkf'){const x=byId([...S.sel][0]),w=e.target.id=='lkg'?{g:e.target.checked}:{f:e.target.checked},lb=lockLabel(w);
     if(!confirm(`${lb} — 파일을 고쳐 저장할까요?\n원본은 sscc_원본에 보관해요. (게임은 꺼 둔 상태에서)`)){e.target.checked=!e.target.checked;return}return lockApply([x.id],w,lb)}
   if(e.target.id=='bkfix'){S.pkind=e.target.value;return renderDet()}
@@ -694,7 +793,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'logout':if(!confirm('로그아웃할까요? (모든 앱에서 로그아웃돼요)'))return;await Core.logout();return render();
   case'scan':return scan();
   case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){S.root=h;S.pending=null;render();if(!S.items.length)scan()}return}
-  case'view':S.view=k;S.sel.clear();S.top=1;break;
+  case'view':S.view=k;S.sel.clear();S.top=1;EA.lim=300;break;
+  case'eapick':{const on=!EA.hide.has(k);await eaToggle([k],on);b.classList.toggle('hid',on);const bd=b.querySelector('.bdg');if(on&&!bd)b.insertAdjacentHTML('afterbegin','<span class="bdg q">숨김</span>');if(!on&&bd)bd.remove();renderDet();renderSide();if(EA.show!='all')renderCards();return}
+  case'eamore':EA.lim+=600;return renderCards();
+  case'eaall':{const L=eaList().map(g=>g.k),on=k=='1';if(!L.length)return;if(!confirm(`보이는 ${L.length}개를 모두 ${on?'숨길':'풀'}까요?`))return;await eaToggle(L,on);return render()}
+  case'eabuild':return eaBuild();
   case'kind':if(S.tmulti||b.closest('.fch'))S.kind=S.kind==k?'':k;else{const same=S.kind==k&&!S.tf.size;S.tf.clear();S.miss=null;S.kind=same?'':k}S.top=1;break;
   case'gender':S.gender=k;S.top=1;break;
   case'age':S.age=k;S.top=1;break;
