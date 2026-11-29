@@ -98,7 +98,7 @@ button:disabled{opacity:.45;cursor:default}
 .swl{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:4px}
 .swr{display:grid;grid-template-columns:16px 22px 44px minmax(0,1fr) 100px;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-size:12px}
 .swr .sq{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);flex:0 0 auto}.swr .tpv{width:44px;height:44px;background:#f0f1ee;flex:0 0 auto}.swr .jd{flex:1}
-.swr input[type=checkbox]{margin:0;width:15px;height:15px}.swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
+.swr input[type=checkbox]{margin:0;width:15px;height:15px}.swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
 .swr.ok .jd{color:var(--ac)}.swr.warn .jd{color:#9a6a1c}.swr.dup .jd,.swr.x .jd{color:var(--mut)}.swr.off{opacity:.42}
 .swbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 0;background:var(--bg);border-top:1px solid var(--ln);font-size:12.5px}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
@@ -462,8 +462,8 @@ function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S
       const sug=g&&(!cur||cur.tag!==g.ea.tag||(!as&&!s.tagOK))&&as!==g.ea.tag?g.ea:null;
       h+=`<div class="swr ${c}${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
       <span class=sq style="background:${as?SW.hex(SW.EA_BY_TAG[as].argb):s.col!=null?SW.hex(s.col):'#fff'}" title="스와치 색 ${s.col!=null?SW.hex(s.col):''}"></span><canvas class=tpv id=tp_${i} width=44 height=44 title="실제 텍스처"></canvas>
-      <span class=jd>${E(j)}${sug?`<br><button class=sug data-a=swas data-i=${i} data-k=${sug.tag} title="실제 텍스처 색으로 추정했어요">추정 ${sug.ko} → 맞추기</button>`:''}</span>
-      <select class=swsel data-a=swsel data-i=${i} title="이 스와치를 EA 색으로 맞추기"><option value=''>${as?'맞춤 취소':'EA 색으로…'}</option>${(g?SW.guess(SW.texLabCached(A,i)).map(x=>x.ea):SW.EA).map(e=>`<option value=${e.tag}${as==e.tag?' selected':''}>${e.ko}</option>`).join('')}</select></div>`});
+      <span class=jd>${E(j)}${sug?`<br><button class=sug data-a=swas data-i=${i} data-k=${sug.tag} title="실제 텍스처 색으로 추정했어요">추정 ${sug.ko} → 맞추기</button>${g.alt?`<span class=alt> 또는 <button class=sug data-a=swas data-i=${i} data-k=${g.alt.tag} title="두 색이 비슷해서 헷갈려요">${g.alt.ko}</button></span>`:''}`:''}</span>
+      <select class=swsel data-a=swsel data-i=${i} title="이 스와치를 EA 색으로 맞추기"><option value=''>${as?'맞춤 취소':'EA 색으로…'}</option>${(s.feat?SW.rankFeat(s.feat,SWS.off).map(x=>x.ea):SW.EA).map(e=>`<option value=${e.tag}${as==e.tag?' selected':''}>${e.ko}</option>`).join('')}</select></div>`});
     h+=`</div><div class=swbar><label><input type=checkbox data-a=swfix ${SWS.fix?'checked':''}> 색 태그 바로잡기 (EA 색인데 태그가 틀리거나 없는 것)</label><span class=sp></span>
       <span class=mut>${A.sw.length} → ${keep.size+fillN}개${dropN?' · 뺌 '+dropN:''}${fillN?' · 채움 '+fillN:''}${asN?' · 색 맞춤 '+asN:''}${fixN?' · 태그 고침 '+fixN:''}</span>
       <button class=pri data-a=swsave ${dropN||fillN||fixN||asN?'':'disabled'}>저장</button></div>
@@ -475,9 +475,9 @@ function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=
   const ctx=cv.getContext('2d'),bw=x1-x0+1,bh=y1-y0+1,k=Math.min(cv.width/bw,cv.height/bh);ctx.clearRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(t,x0,y0,bw,bh,(cv.width-bw*k)/2,(cv.height-bh*k)/2,bw*k,bh*k)}
 async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
   for(let i=0;i<A.sw.length;i++){if(S.swOpen!==id||SWS.A!==A)return;const cv=document.getElementById('tp_'+i);if(!cv)continue;let p=SWS.prev['t'+i];
-    if(p===undefined){try{p=await SW.texPreview(A,i,64)}catch(e){p=null}SWS.prev['t'+i]=p;if(p&&A.sw[i].tlab===undefined)A.sw[i].tlab=SW.rgbaLab(p);await new Promise(r=>setTimeout(r,0))}drawPv(document.getElementById('tp_'+i),p)}
-  if(!SWS.guess&&S.swOpen===id&&SWS.A===A){for(let i=0;i<A.sw.length;i++)if(A.sw[i].tlab===undefined&&A.sw[i].diffE)await SW.texLab(A,i);
-    SWS.guess=SW.assignFit(A.sw.map(s=>s.tlab||null),1,16);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
+    if(p===undefined){try{p=await SW.texPreview(A,i,64)}catch(e){p=null}SWS.prev['t'+i]=p;if(p&&A.sw[i].tlab===undefined){A.sw[i].tlab=SW.rgbaLab(p);A.sw[i].feat=SW.rgbaFeat(p)}await new Promise(r=>setTimeout(r,0))}drawPv(document.getElementById('tp_'+i),p)}
+  if(!SWS.guess&&S.swOpen===id&&SWS.A===A){for(let i=0;i<A.sw.length;i++)if(A.sw[i].feat===undefined&&A.sw[i].diffE){let p=null;try{p=await SW.texPreview(A,i,64)}catch(e){}A.sw[i].feat=p?SW.rgbaFeat(p):null}
+    const g=SW.assignFeat(A.sw.map(s=>s.feat||null));SWS.guess=g.map;SWS.off=g.off;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
 async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
   const fill=[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src}));

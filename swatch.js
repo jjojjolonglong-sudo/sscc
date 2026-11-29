@@ -222,5 +222,22 @@ function assignFit(labs,wL=1,none=22,it=2){let cur=labs,m=assignAll(cur,wL,none)
 function assignAll(labs,wL=1,none=22){const idx=labs.map((L,i)=>L?i:-1).filter(i=>i>=0);if(!idx.length)return new Map();
   const C=idx.map(i=>{const g=EA.map(e=>{const t=e.tex,L=labs[i];return Math.hypot((L[0]-t[0])*wL,L[1]-t[1],L[2]-t[2])});return[...g,...idx.map(()=>none)]});
   const r=hungarian(C),out=new Map();idx.forEach((i,k)=>{const j=r[k];if(j>=0&&j<EA.length)out.set(i,{ea:EA[j],d:C[k][j]})});return out}
-G.SW={texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+/* ---- 2판 추정: 평균색만이 아니라 어두운 쪽(10%)·밝은 쪽(90%) 밝기, 밝은 쪽 노란기까지 봄 (블론드끼리 덜 헷갈리게)
+   EA 텍스처 399개(사용자 헤어 24개)에서 잰 가운데값, 특징마다 흩어짐(SD)으로 나눠서 비교 */
+const FEAT_SD=[4.56,2.25,2.66,5.73,4.63,2.46],FEAT_W=[1,1.5,1,.6,.6,.7];
+const EA_FEAT={NeutralBlack:[8.4,0.0,-0.0,4.7,12.3,0.5],Black:[6.2,0.6,-3.9,3.2,12.5,-1.8],DarkBrown:[10.6,6.1,6.2,5.9,16.1,10.2],WarmBrown:[19.5,8.9,7.3,14.1,25.5,10.2],Brown:[19.6,12.4,23.3,12.5,27.0,26.6],LightBrown:[24.9,6.6,12.7,17.7,32.9,14.2],Red:[20.8,38.0,23.9,13.1,30.2,30.0],Auburn:[22.1,30.7,25.4,15.3,27.9,31.3],Orange:[29.3,33.4,34.8,20.8,40.1,39.3],NeutralBlonde:[43.3,7.2,25.3,31.4,52.8,26.9],LightBlonde:[58.5,4.8,19.8,51.6,70.2,22.1],Blonde:[49.2,11.9,47.4,37.7,63.8,52.5],DirtyBlonde:[55.2,11.7,25.2,43.8,68.7,27.4],Platinum:[66.8,-0.6,23.5,53.9,77.3,26.2],WhiteBlonde:[63.3,2.2,8.3,55.4,75.9,9.9],White:[59.2,2.0,-7.5,48.4,73.8,-3.5],Gray:[44.3,-0.3,-0.3,32.3,58.4,1.9],BlackSaltAndPepper:[17.9,0.0,-3.1,10.5,24.4,-0.5],BrownSaltAndPepper:[22.8,6.1,15.1,16.1,31.0,18.1],PurplePastel:[49.2,30.8,-9.3,41.9,58.8,-3.8],HotPink:[48.9,59.0,8.3,42.6,56.8,11.6],DarkBlue:[24.9,16.2,-44.4,15.8,36.0,-35.3],Turquoise:[45.3,-23.1,-11.6,35.8,54.9,-9.4],Green:[36.0,-25.4,13.4,25.4,51.4,20.0]};
+EA.forEach(e=>e.feat=EA_FEAT[e.en]);
+function rgbaFeat(p){const L=[],a=[],b=[];for(let k=0;k<p.rgba.length;k+=4)if(p.rgba[k+3]>200){const q=lab([p.rgba[k],p.rgba[k+1],p.rgba[k+2]]);L.push(q[0]);a.push(q[1]);b.push(q[2])}
+  if(L.length<20)return null;const m=x=>x.reduce((s,v)=>s+v,0)/x.length,pc=(x,q)=>{const y=Float64Array.from(x).sort();return y[Math.floor(q*(y.length-1))]};return[m(L),m(a),m(b),pc(L,.1),pc(L,.9),pc(b,.9)]}
+const fdist=(f,e,off)=>{let s=0;for(let j=0;j<6;j++){const d=(f[j]-off[j]-e.feat[j])*FEAT_W[j]/FEAT_SD[j];s+=d*d}return Math.sqrt(s)};
+/* 파일 전체로 한 EA 색 = 한 스와치 배정, 파일별 쏠림(off) 2번 보정 → {map: Map(i→{ea,d,alt}), off} ; alt = 거의 비슷하게 가까운 두 번째 후보 */
+function assignFeat(feats,none=8){const idx=feats.map((f,i)=>f?i:-1).filter(i=>i>=0);let off=[0,0,0,0,0,0],r=null,C=null;if(!idx.length)return{map:new Map(),off};
+  for(let it=0;it<3;it++){C=idx.map(i=>[...EA.map(e=>fdist(feats[i],e,off)),...idx.map(()=>none)]);r=hungarian(C);
+    const pr=idx.map((i,k)=>[i,r[k]]).filter(([i,j])=>j>=0&&j<EA.length);if(pr.length<4||it==2)break;
+    off=[0,1,2,3,4,5].map(j=>pr.reduce((s,[i,jj])=>s+(feats[i][j]-EA[jj].feat[j]),0)/pr.length)}
+  const map=new Map();idx.forEach((i,k)=>{const j=r[k];if(j<0||j>=EA.length)return;const d=C[k][j];
+    const o=EA.map((e,jj)=>({e,d:C[k][jj]})).filter(x=>x.e!==EA[j]).sort((a,b)=>a.d-b.d)[0];map.set(i,{ea:EA[j],d,alt:o&&o.d<d*1.25+.4?o.e:null})});
+  return{map,off}}
+const rankFeat=(f,off)=>f?EA.map(e=>({ea:e,d:fdist(f,e,off||[0,0,0,0,0,0])})).sort((a,b)=>a.d-b.d):EA.map(e=>({ea:e,d:0}));
+G.SW={rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);
