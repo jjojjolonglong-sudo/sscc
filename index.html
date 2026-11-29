@@ -276,6 +276,8 @@ const folder=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 
 /* ---------------- 스캔: Mods 폴더 전체를 훑어 바뀐 파일만 읽기 ---------------- */
 async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)$/i.test(n))out.push({path:pre+n,h})}}
+/* 한 번에 여러 줄 넣을 때는 모든 줄의 칸 이름이 같아야 해서, 없는 칸은 빈 값으로 채움 */
+const sameKeys=rows=>{const ks=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));return rows.map(r=>{const o={};ks.forEach(k=>o[k]=k in r?r[k]:null);return o})};
 async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
   try{say('파일 목록을 읽는 중…');const mods=await S.root.getDirectoryHandle('Mods');const files=[];await walk(mods,'',files,0);
     const qf=[];try{const q=await S.root.getDirectoryHandle(QDIR);await walk(q,'',qf,0)}catch(e){}
@@ -296,7 +298,7 @@ async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
       if(k>=0){const u=up.splice(k,1)[0];await patch(g.id,{path:u.path,mtime:u.mtime,status:g.status=='quarantine'?'ok':g.status});continue}
       if(g.status!='quarantine')await patch(g.id,{status:'missing'})}
     for(let a=0;a<up.length;a+=200){say(`저장 중… ${Math.min(a+200,up.length)}/${up.length}`);
-      await Core.rest('sscc_item?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(up.slice(a,a+200))})}
+      await Core.rest('sscc_item?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(sameKeys(up.slice(a,a+200)))})}
     if(logs.length)await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(logs)});
     await load();prog(0,0);const nn=up.filter(u=>u.status=='new').length;
     say(`스캔 끝 · 파일 ${files.length}개${up.length?' · 새로 읽음 '+up.length:''}${nn?' · 새 CC '+nn:''}${logs.length?' · 바뀐 파일 '+logs.length:''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`);
