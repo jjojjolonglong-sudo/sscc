@@ -49,6 +49,7 @@ button:disabled{opacity:.45;cursor:default}
 @media(hover:hover){.tg:hover{background:#eceee9}.tg:hover .ta{display:flex}.tg:hover .n{display:none}}
 .tg.on{background:var(--acl);color:var(--ac);font-weight:700}
 .tg.drop{outline:2px solid var(--ac);outline-offset:-2px}
+.tg.kr{font-weight:600}.tg.kr .tn{font-size:13px}
 /* 가운데: 도구 줄(고정) + 카드 */
 #tool{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #tool input[type=search]{width:220px}
@@ -218,9 +219,9 @@ async function all(t,sel='*'){let o=[],off=0,j;do{j=await Core.rest(`${t}?select
 async function load(){const[a,b,c,l]=await Promise.all([all('sscc_item'),all('sscc_tag'),all('sscc_item_tag','item_id,tag_id'),all('sscc_log','item_id,at,changes')]);S.items=a;S.tags=b;S.it=c;S.logs=l;idx()}
 let IDX={},TAGS={},TOF={},KIDS={},LOG={};
 function idx(){IDX=Object.fromEntries(S.items.map(x=>[x.id,x]));LOG={};(S.logs||[]).forEach(r=>(LOG[r.item_id]=LOG[r.item_id]||[]).push(r));for(const k in LOG)LOG[k].sort((a,b)=>b.at.localeCompare(a.at));TAGS=Object.fromEntries(S.tags.map(t=>[t.id,t]));TOF={};S.it.forEach(r=>(TOF[r.item_id]=TOF[r.item_id]||[]).push(r.tag_id));
-  KIDS={};S.tags.forEach(t=>(KIDS[t.parent_id||'']=KIDS[t.parent_id||'']||[]).push(t));for(const k in KIDS)KIDS[k].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'ko'))}
+  KIDS={};S.tags.forEach(t=>{const k=t.parent_id||('k:'+(t.kind||''));(KIDS[k]=KIDS[k]||[]).push(t)});   /* 맨 윗가지 태그는 'k:종류'(공통은 'k:') 아래 */for(const k in KIDS)KIDS[k].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'ko'))}
 const byId=id=>IDX[id];
-const tpath=id=>{const a=[];let t=TAGS[id],g=0;while(t&&g++<10){a.unshift(t.name);t=TAGS[t.parent_id]}return a.join(' › ')};
+const tpath=id=>{const a=[];let t=TAGS[id],g=0,k=t&&t.kind;while(t&&g++<10){a.unshift(t.name);t=TAGS[t.parent_id]}if(k&&KN[k])a.unshift(KN[k]);return a.join(' › ')};
 const desc=id=>{const o=new Set([id]),st=[id];while(st.length){const x=st.pop();(KIDS[x]||[]).forEach(k=>{if(!o.has(k.id)){o.add(k.id);st.push(k.id)}})}return o};
 const fname=p=>p.split('/').pop().replace(/\.(package|ts4script)$/i,'');
 const folder=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
@@ -296,15 +297,16 @@ function render(){
   $('#scanb').disabled=S.scanning;$('#scanb').textContent=S.scanning?'스캔 중…':'스캔';
   renderSide();renderTool();renderCards();renderDet()}
 function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==k?' on':''}" data-a=view data-k=${k}>${dot&&n?'<span class=dot></span>':''}${l}<span class=n>${n}</span></div>`;
-  const kv=(k,l,n)=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k="${k}">${l}<span class=n>${n}</span></div>`;
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tag==t.id?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${has&&op?tree(t.id,dep+1):''}`}).join('');
   $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
-    <div class=sh>종류${S.kind?'<span class=sp></span><button class=ib data-a=kind data-k="" style="font-size:11px">전체</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>kv(k,l,C.kind[k])).join('')}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
-    <div class=sh>태그<span class=sp></span>${S.tag?'<button class=ib data-a=tag data-id="" style="font-size:11px">해제</button>':''}<button class=ib data-a=tadd data-id="" title="새 태그" style="font-size:14px">＋</button></div>
-    <div id=tree data-drop="">${tree('',0)||'<div class="mut" style="padding:4px 14px">＋로 태그를 만들어요. 태그를 끌어 다른 태그 위에 놓으면 그 아래로 들어가요.</div>'}</div>`}
+    <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tag?'<button class=ib data-a=clr style="font-size:11px">전체</button>':''}</div>
+    <div id=tree>${[...KINDS.filter(([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length),['','공통']].map(([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk);
+      return`<div class="tg kr${k&&S.kind==k&&!S.tag?' on':''}" ${k?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}</span><span class=n>${k?C.kind[k]||0:''}</span>
+        <span class=ta><button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${has&&op?tree(kk,1):''}`}).join('')}</div>
+    <div class=mut style="padding:6px 14px;font-size:11.5px;line-height:1.5">종류(헤어·상의…)는 자동이에요. 그 아래 ＋로 태그를 만들고, 태그를 끌어 다른 가지 위에 놓으면 옮겨져요. 여러 종류에 쓰는 태그는 '공통'에.</div>`}
 function renderTool(){const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span><span class=sp></span>
@@ -337,25 +339,33 @@ function renderDet(){const d=$('#det');if(S.sel.size!==1){d.innerHTML=S.sel.size
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
 
 /* ---------------- 태그 고르기 칸 ---------------- */
+const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
 const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
 document.addEventListener('input',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
 document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
-function pkList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › ');let L=allPaths().filter(x=>!q||x.p.toLowerCase().includes(q)).slice(0,40);
+/* 지금 고른 CC의 종류: 하나면 그 종류, 여러 개가 다 같은 종류면 그 종류, 섞이면 공통 */
+function ctxKind(pk){const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel],ks=[...new Set(ids.map(i=>byId(i)&&K(byId(i))))];return ks.length==1&&KN[ks[0]]&&!['object','script','mod','bad'].includes(ks[0])?ks[0]:''}
+function pkList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › '),ck=ctxKind(pk),rk=t=>t.kind==ck&&ck?0:!t.kind?1:2;
+  let L=allPaths().filter(x=>!q||x.p.toLowerCase().includes(q)).sort((a,b)=>rk(TAGS[a.id])-rk(TAGS[b.id])||a.p.localeCompare(b.p,'ko')).slice(0,40);
   let l=pk.querySelector('.pkl');if(!l){l=document.createElement('div');l.className='pkl';pk.appendChild(l)}
   const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
-  l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(v.replace(/\s*>\s*/g,' › '))}」</div>`:'');
+  l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
   if(!l.innerHTML)l.remove()}
 document.addEventListener('keydown',async e=>{const pk=e.target.closest&&e.target.closest('.pk');if(!pk)return;const l=pk.querySelector('.pkl');
   if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!l)return;e.preventDefault();const o=[...l.children],i=o.findIndex(x=>x.classList.contains('on'));o.forEach(x=>x.classList.remove('on'));const n=o[(i+(e.key=='ArrowDown'?1:-1)+o.length)%o.length];n.classList.add('on');n.scrollIntoView({block:'nearest'})}
   else if(e.key=='Enter'){e.preventDefault();const on=l&&l.querySelector('.on');await pkChoose(pk,on)}else if(e.key=='Escape'&&l)l.remove()});
 document.addEventListener('mousedown',async e=>{const o=e.target.closest('.pkl>div');if(!o)return;e.preventDefault();await pkChoose(o.closest('.pk'),o)});
 async function pkChoose(pk,on){const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
-  if(!id){if(!v)return;id=await ensurePath(v)}if(!id)return;inp.value='';const l=pk.querySelector('.pkl');l&&l.remove();
+  if(!id){if(!v)return;id=await ensurePath(v,ctxKind(pk))}if(!id)return;inp.value='';const l=pk.querySelector('.pkl');l&&l.remove();
   const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel];await addTag(ids,id);const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus()}
-async function ensurePath(v){const parts=v.split(/\s*[>›]\s*/).map(s=>s.trim()).filter(Boolean);let pid=null;
-  for(const n of parts){let t=S.tags.find(t=>(t.parent_id||null)==pid&&t.name.toLowerCase()==n.toLowerCase());
-    if(!t){const r=await Core.rest('sscc_tag',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({user_id:uid(),name:n,parent_id:pid,sort:(KIDS[pid||'']||[]).length})});t=r[0];S.tags.push(t);idx()}
+/* '길이>롱'을 kind 가지(또는 공통) 아래에 차례로 만들기. 첫 칸이 종류 이름('헤어')이나 '공통'이면 그 가지로 */
+async function ensurePath(v,kind,pid0){const parts=v.split(/\s*[>›]\s*/).map(s=>s.trim()).filter(Boolean);let pid=pid0||null;kind=kind||'';
+  if(!pid&&parts.length){const f=parts[0].toLowerCase(),k=KINDS.find(([,l])=>l.toLowerCase()==f);if(k){kind=k[0];parts.shift()}else if(f=='공통'){kind='';parts.shift()}}
+  if(pid)kind=TAGS[pid].kind||'';
+  S.open.add('k:'+kind);
+  for(const n of parts){let t=S.tags.find(t=>(t.parent_id||null)==pid&&(pid||(t.kind||'')==kind)&&t.name.toLowerCase()==n.toLowerCase());
+    if(!t){const key=pid||'k:'+kind;const r=await Core.rest('sscc_tag',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({user_id:uid(),name:n,parent_id:pid,kind:kind||null,sort:(KIDS[key]||[]).length})});t=r[0];S.tags.push(t);idx()}
     if(pid)S.open.add(pid);pid=t.id}
   saveOpen();return pid}
 async function addTag(ids,tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));if(!rows.length)return;
@@ -391,11 +401,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'scan':return scan();
   case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){S.root=h;S.pending=null;render();if(!S.items.length)scan()}return}
   case'view':S.view=k;S.sel.clear();S.top=1;break;
-  case'kind':S.kind=S.kind==k?'':k;S.top=1;break;
+  case'kind':S.kind=S.kind==k&&!S.tag?'':k;S.tag='';S.top=1;break;
   case'gender':S.gender=k;S.top=1;break;
   case'fold':e.stopPropagation();S.open.has(id)?S.open.delete(id):S.open.add(id);saveOpen();return renderSide();
   case'tag':S.tag=S.tag==id?'':id;S.top=1;break;
-  case'tadd':{e.stopPropagation();const n=prompt(id?`「${tpath(id)}」 아래에 만들 태그 이름`:'새 태그 이름 (헤어>길이>롱 처럼 쓰면 계층으로)');if(!n||!n.trim())return;await ensurePath((id?tpath(id).replace(/ › /g,'>')+'>':'')+n.trim());if(id)S.open.add(id),saveOpen();return renderSide()}
+  case'clr':S.kind='';S.tag='';S.top=1;break;
+  case'tadd':{e.stopPropagation();const kr=b.dataset.kr,where=id?tpath(id):(kr?KN[kr]:'공통');const n=prompt(`「${where}」 아래에 만들 태그 이름 (길이>롱 처럼 쓰면 계층으로)`);if(!n||!n.trim())return;
+    await ensurePath(n.trim(),id?TAGS[id].kind||'':kr,id||null);S.open.add(id||'k:'+(kr||''));saveOpen();return renderSide()}
   case'tren':{e.stopPropagation();const t=TAGS[id],n=prompt('새 이름',t.name);if(!n||!n.trim()||n.trim()==t.name)return;await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({name:n.trim()})});t.name=n.trim();idx();renderSide();return renderDet()}
   case'tdel':{e.stopPropagation();const D=desc(id),n=S.it.filter(r=>D.has(r.tag_id)).length;if(!confirm(`태그 「${tpath(id)}」${D.size>1?`와 하위 태그 ${D.size-1}개`:''}를 지울까요?${n?`\n붙어 있던 ${n}곳에서 빠져요(CC 파일은 그대로).`:''}`))return;
     await Core.rest(`sscc_tag?id=eq.${id}`,{method:'DELETE'});S.tags=S.tags.filter(t=>!D.has(t.id));S.it=S.it.filter(r=>!D.has(r.tag_id));if(D.has(S.tag))S.tag='';idx();break}
@@ -421,10 +433,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   render()}catch(x){alert(x.message)}});
 /* 태그 끌어 놓기: 다른 태그 위 = 그 아래로, 빈 곳 = 맨 위 단계로 */
 document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.tg');if(t){e.dataTransfer.setData('text/sscc-tag',t.dataset.id);e.dataTransfer.effectAllowed='move'}});
-document.addEventListener('dragover',e=>{const t=e.target.closest&&(e.target.closest('.tg')||e.target.closest('#tree'));if(t&&e.dataTransfer.types.includes('text/sscc-tag')){e.preventDefault();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(t.classList.contains('tg'))t.classList.add('drop')}});
+document.addEventListener('dragover',e=>{const t=e.target.closest&&e.target.closest('.tg');if(t&&e.dataTransfer.types.includes('text/sscc-tag')){e.preventDefault();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));t.classList.add('drop')}});
 document.addEventListener('drop',async e=>{const id=e.dataTransfer.getData('text/sscc-tag');if(!id)return;e.preventDefault();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
-  const t=e.target.closest('.tg'),to=t?t.dataset.id:null;if(to==id||(to&&desc(id).has(to)))return;
-  await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({parent_id:to})});TAGS[id].parent_id=to;if(to)S.open.add(to),saveOpen();idx();renderSide()});
+  const t=e.target.closest('.tg');if(!t)return;const isK=t.classList.contains('kr'),to=isK?null:t.dataset.id,kind=isK?(t.dataset.kr||null):(TAGS[to].kind||null);
+  if(to==id||(to&&desc(id).has(to)))return;
+  await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({parent_id:to,sort:(KIDS[to||'k:'+(kind||'')]||[]).length})});TAGS[id].parent_id=to;
+  const D=[...desc(id)];await Core.rest(`sscc_tag?id=in.(${D.join(',')})`,{method:'PATCH',body:JSON.stringify({kind})});D.forEach(x=>TAGS[x].kind=kind);   /* 하위 태그도 같은 가지로 */
+  S.open.add(to||'k:'+(kind||''));saveOpen();idx();renderSide()});
 
 /* ---------------- 시작 화면들 ---------------- */
 function loginView(){$('#app').innerHTML=`<form class=lg id=lf><h2>sscc</h2><input id=em type=email placeholder="이메일" autocomplete=username><input id=pw type=password placeholder="비밀번호" autocomplete=current-password><button class=pri>로그인</button><p id=lm class=mut></p></form>`;
