@@ -76,6 +76,7 @@ button:disabled{opacity:.45;cursor:default}
 .kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:10px 0;font-size:12px}
 .kv b{font-weight:400;color:var(--mut)}
 .kv span{word-break:break-all}
+.chip.pend{border-style:dashed;background:#fff}.chip.off{text-decoration:line-through;opacity:.5}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
 .fch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
@@ -342,11 +343,13 @@ function renderCards(){const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').text
 function refreshCards(ids){ids.forEach(id=>{const el=document.querySelector(`.cd[data-id="${id}"]`),x=byId(id);if(el&&x){const t=document.createElement('div');t.innerHTML=card(x);const n=t.firstChild;el.replaceWith(n);IO&&IO.observe(n)}})}
 function selClasses(){document.querySelectorAll('#cards .cd').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));$('#cards').classList.toggle('multi',S.multi||S.sel.size>1)}
 /* 여러 개 골랐을 때 오른쪽: 한꺼번에 태그 달기·빼기, 종류·제작자, 확인 처리·격리 */
-function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={};its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={},key=ids.slice().sort().join();if(S.pk!==key){S.pk=key;S.pend=[];S.prm=new Set()}its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
   const ts=Object.keys(cnt).filter(t=>TAGS[t]).sort((a,b)=>cnt[b]-cnt[a]||tpath(a).localeCompare(tpath(b),'ko')),q=its.filter(x=>x.status=='quarantine').length,nw=its.filter(x=>x.status=='new').length;
   d.innerHTML=`<div class=dt>${ids.length}개 선택</div><div class=mstrip>${its.slice(0,24).map(x=>`<div class=ms data-id=${x.id}></div>`).join('')}${its.length>24?`<span class=mut>외 ${its.length-24}</span>`:''}</div>
    <div class=dl>태그 한꺼번에 달기</div><div class=pk data-pk=bulk><input placeholder="타이핑 후 엔터 — 고른 CC 모두에 (없으면 새로)" autocomplete=off></div>
-   <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 고른 CC 모두에서 빼기)</span></div><div class=chips>${ts.map(t=>`<span class=chip title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>×</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
+   ${S.pend.length?`<div class=chips style="margin-top:6px">${S.pend.map((p,i)=>`<span class="chip pend" title="${E(p.id?tpath(p.id):p.v)}">＋ ${E(p.id?TAGS[p.id].name:p.v.split(/\s*[>›]\s*/).pop())}${p.id?'':'<span class=mut style="font-size:10.5px;margin-left:3px">새 태그</span>'}<button data-a=pendrm data-i=${i}>×</button></span>`).join('')}</div>`:''}
+   <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 빼기, 다시 누르면 취소)</span></div><div class=chips>${ts.map(t=>`<span class="chip${S.prm.has(t)?' off':''}" title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>${S.prm.has(t)?'↺':'×'}</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
+   ${S.pend.length||S.prm.size?`<div class=bar style="margin-top:10px"><button class=pri data-a=tagsave>태그 저장 (${S.pend.length?'더하기 '+S.pend.length:''}${S.pend.length&&S.prm.size?' · ':''}${S.prm.size?'빼기 '+S.prm.size:''})</button><button data-a=tagcancel>취소</button></div>`:''}
    <div class=kv style="margin-top:14px"><b>종류</b><span><select id=bkfix class=ks><option value=''>바꾸기…</option>${KINDS.map(([k,l])=>`<option value=${k}>${l}</option>`).join('')}</select></span>
    <b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q?`<button data-a=bulkq>격리 (${its.length-q})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
@@ -395,6 +398,8 @@ function crList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCa
 async function setCreator(ids,name){for(const i of ids){const x=byId(i),auto=(()=>{const y={...x,creator_fix:null};return creatorOf(y)})();await patch(i,{creator_fix:!name||name==auto?null:name})}idx();renderSide();renderDet();refreshCards(ids)}
 async function pkChoose(pk,on){if(pk.dataset.pk.startsWith('cr')){const v=(on&&on.dataset.cr)||pk.querySelector('input').value.trim();const l=pk.querySelector('.pkl');l&&l.remove();
     await setCreator(pk.dataset.pk=='cr'?[[...S.sel][0]]:[...S.sel],v);if(pk.dataset.pk=='crb')pk.querySelector('input').value='';return}const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
+  if(pk.dataset.pk=='bulk'){if(!id&&!v)return;if(!id){const ex=S.tags.find(t=>tpath(t.id)==v||(!/[>›]/.test(v)&&t.name==v&&(t.kind||'')==ctxKind(pk)));if(ex)id=ex.id}
+    if(!S.pend.some(p=>id?p.id==id:p.v==v))S.pend.push(id?{id}:{v,kind:ctxKind(pk)});if(id)S.prm.delete(id);inp.value='';renderDet();const ni=document.querySelector('.pk[data-pk="bulk"] input');ni&&ni.focus();return}
   if(!id){if(!v)return;id=await ensurePath(v,ctxKind(pk))}if(!id)return;inp.value='';const l=pk.querySelector('.pkl');l&&l.remove();
   const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel];await addTag(ids,id);const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus()}
 /* '길이>롱'을 kind 가지(또는 공통) 아래에 차례로 만들기. 첫 칸이 종류 이름('헤어')이나 '공통'이면 그 가지로 */
@@ -410,6 +415,8 @@ async function addTag(ids,tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(t
   await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});
   S.it.push(...rows.map(r=>({item_id:r.item_id,tag_id:r.tag_id})));idx();renderSide();renderDet();refreshCards(ids);renderToolCount()}
 async function rmTag(ids,tid){await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});S.it=S.it.filter(r=>!(r.tag_id==tid&&ids.includes(r.item_id)));idx();renderSide();renderDet();refreshCards(ids)}
+/* 서버에서 다시 받아 화면 전체를 새로 그림(스크롤·고른 것은 그대로) */
+async function refreshAll(){const g=$('#grid'),sc=g?g.scrollTop:0;await load();S.sel=new Set([...S.sel].filter(i=>IDX[i]));renderSide();renderTool();renderCards();renderDet();const g2=$('#grid');if(g2)g2.scrollTop=sc}
 function renderToolCount(){const c=$('#cnt');if(c)c.textContent=list().length+'개'}
 const saveOpen=()=>localStorage.setItem('sscc:open',JSON.stringify([...S.open]));
 
@@ -459,7 +466,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'selnone':S.sel.clear();selClasses();renderTool();return renderDet();
   case'selall':list().forEach(x=>S.sel.add(x.id));selClasses();renderTool();return renderDet();
   case'multi':S.multi=!S.multi;if(!S.multi&&S.sel.size>1){S.sel.clear();renderDet()}selClasses();return renderTool();
-  case'untagall':{const ids=[...S.sel].filter(i=>(TOF[i]||[]).includes(id));if(!confirm(`「${tpath(id)}」를 ${ids.length}개에서 뺄까요?`))return;return rmTag(ids,id)}
+  case'untagall':S.prm.has(id)?S.prm.delete(id):S.prm.add(id);return renderDet();
+  case'pendrm':S.pend.splice(+b.dataset.i,1);return renderDet();
+  case'tagcancel':S.pend=[];S.prm=new Set();return renderDet();
+  case'tagsave':{const ids=[...S.sel];b.disabled=true;b.textContent='저장하는 중…';
+    try{for(const p of S.pend){const tid=p.id||await ensurePath(p.v,p.kind);if(tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));
+          if(rows.length){await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});S.it.push(...rows.map(r=>({item_id:r.item_id,tag_id:r.tag_id})));idx()}}}
+        for(const tid of S.prm)await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});
+    }catch(err){alert('저장 실패: '+err.message)}
+    S.pend=[];S.prm=new Set();return refreshAll()}
   case'untag':return rmTag([[...S.sel][0]],id);
   case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
     const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
