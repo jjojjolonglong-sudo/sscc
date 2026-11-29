@@ -130,11 +130,13 @@ function recolorRLE2(d,f){const info=rle2Info(d);if(!info)return null;const o=ne
 /* 텍스처의 평균 Lab (불투명한 곳만) */
 function rgbaLab(p){let L=0,a=0,b=0,n=0;for(let k=0;k<p.rgba.length;k+=4)if(p.rgba[k+3]>200){const q=lab([p.rgba[k],p.rgba[k+1],p.rgba[k+2]]);L+=q[0];a+=q[1];b+=q[2];n++}return n?[L/n,a/n,b/n]:null}
 async function texLab(A,i){const s=A.sw[i];if(s.tlab!==undefined)return s.tlab;const p=await texPreview(A,i,64);s.tlab=p?rgbaLab(p):null;return s.tlab}
+/* 색 태그가 한 가지 값뿐이면 그 값 (같은 값이 여러 번 들어 있어도 하나로 봄), 여러 색이 섞였으면 null */
+const oneTag=c=>{const u=[...new Set(c.hairTags.map(t=>t.v))];return u.length===1?u[0]:null};
 /* ---------- 분석 ---------- */
 async function analyze(buf){const P=readPkg(buf);const have=new Map(P.es.map(e=>[key(e.t,e.g,e.i),e]));const sw=[];
   for(const e of P.es){if(e.t!==T.CASP)continue;let c;try{c=parseCASP(await getData(P,e))}catch(er){sw.push({e,err:er.message});continue}
     const dt=c.tgi[c.diffuse],de=dt&&dt.t?have.get(key(dt.t,dt.g,dt.i)):null;
-    const col=c.colors[0]??null,byC=col!=null?eaByColor(col):null,tag=c.hairTags.length===1?c.hairTags[0].v:null,byT=tag!=null?EA_BY_TAG[tag]:null;
+    const col=c.colors[0]??null,byC=col!=null?eaByColor(col):null,tag=oneTag(c),byT=tag!=null?EA_BY_TAG[tag]:null;
     sw.push({e,c,col,ea:byC,tagEA:byT,tagOK:!!(byC&&byT&&byC.tag===byT.tag),diffuse:dt,diffE:de,ext:!!(dt&&dt.t===T.RLE2&&!de),thumb:P.es.find(x=>(x.t===T.THUMB||x.t===T.THUMB2)&&x.i===e.i)||null})}
   /* 같은 EA 색이 둘 이상이면 첫 번째(태그까지 맞는 것 우선)만 EA로 */
   const seen=new Map();for(const s of sw.filter(s=>s.ea).sort((a,b)=>(b.tagOK-a.tagOK))){if(seen.has(s.ea.tag))s.dup=true;else seen.set(s.ea.tag,s)}
@@ -146,15 +148,19 @@ async function quick(file){const h=new DataView(await file.slice(0,96).arrayBuff
   const fake=new Uint8Array(96+isz);fake.set(new Uint8Array(await file.slice(0,96).arrayBuffer()),0);fake.set(new Uint8Array(ib),96);const fv=new DataView(fake.buffer);fv.setUint32(64,96,true);fv.setUint32(40,96,true);
   const P=readPkg(fake.buffer),have=new Set(P.es.map(e=>key(e.t,e.g,e.i)));const A={sw:[],eaHave:new Map(),ext:false};
   for(const e of P.es){if(e.t!==T.CASP)continue;let c;try{const raw=new Uint8Array(await file.slice(e.off,e.off+e.fs).arrayBuffer());c=parseCASP(e.cp===0x5a42?await inflate(raw):e.cp===0xffff?refpack(raw):raw)}catch(er){A.sw.push({err:1});continue}
-    const dt=c.tgi[c.diffuse],col=c.colors[0]??null,byC=col!=null?eaByColor(col):null,tag=c.hairTags.length===1?c.hairTags[0].v:null,byT=tag!=null?EA_BY_TAG[tag]:null;
+    const dt=c.tgi[c.diffuse],col=c.colors[0]??null,byC=col!=null?eaByColor(col):null,tag=oneTag(c),byT=tag!=null?EA_BY_TAG[tag]:null;
     if(dt&&dt.t===T.RLE2&&!have.has(key(dt.t,dt.g,dt.i)))A.ext=true;A.sw.push({c,ea:byC,tagOK:!!(byC&&byT&&byC.tag===byT.tag)})}
   for(const s of A.sw.filter(s=>s.ea).sort((a,b)=>b.tagOK-a.tagOK)){if(A.eaHave.has(s.ea.tag))s.dup=true;else A.eaHave.set(s.ea.tag,s)}
   return summary(A)}
-const summary=A=>({n:A.sw.length,ea:A.eaHave.size,x:A.sw.filter(s=>!s.ea||s.dup).length,bt:A.sw.filter(s=>s.ea&&!s.dup&&!s.tagOK).length,ref:A.ext?1:0});
+const summary=A=>({v:2,n:A.sw.length,ea:A.eaHave.size,x:A.sw.filter(s=>!s.ea||s.dup).length,bt:A.sw.filter(s=>s.ea&&!s.dup&&!s.tagOK).length,ref:A.ext?1:0});
 
 /* ---------- 고쳐 쓰기 ---------- */
 function setTag(b,c,val){/* 색 태그를 val 하나로: 있으면 값만, 없으면 끼워 넣음 */const d=new DataView(b.buffer,b.byteOffset,b.byteLength);
-  const h=c.hairTags;if(h.length){for(const t of h){if(c.ver>=37)d.setUint32(t.pos+2,val,true);else d.setUint16(t.pos+2,val,true)}return b}
+  const h=c.hairTags;if(h.length){const t0=h[0];if(c.ver>=37)d.setUint32(t0.pos+2,val,true);else d.setUint16(t0.pos+2,val,true);if(h.length===1)return b;
+    /* 색 태그가 여러 개(제작자가 모든 색을 다 달아 둔 경우)면 첫 번째만 남기고 나머지는 지움 */
+    const rm=new Set(h.slice(1).map(t=>t.pos)),sz=c.tagSize,o=new Uint8Array(b.length-sz*rm.size);let q=0;
+    for(let p=0;p<b.length;){if(rm.has(p)){p+=sz;continue}o[q++]=b[p++]}
+    const v=new DataView(o.buffer);v.setUint32(c.tagCountPos,v.getUint32(c.tagCountPos,true)-rm.size,true);v.setUint32(4,v.getUint32(4,true)-sz*rm.size,true);return o}
   const ins=new Uint8Array(c.tagSize),iv=new DataView(ins.buffer);iv.setUint16(0,HAIRCOLOR_CAT,true);if(c.ver>=37)iv.setUint32(2,val,true);else iv.setUint16(2,val,true);
   const at=c.tagCountPos+4,o=new Uint8Array(b.length+ins.length);o.set(b.subarray(0,at));o.set(ins,at);o.set(b.subarray(at),at+ins.length);
   const v=new DataView(o.buffer);v.setUint32(c.tagCountPos,v.getUint32(c.tagCountPos,true)+1,true);v.setUint32(4,v.getUint32(4,true)+ins.length,true);return o}

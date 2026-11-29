@@ -287,7 +287,7 @@ async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
     let i=0;
     for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
       const fl=await f.h.getFile(),old=byPath[f.path];
-      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&!old.swatch&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
+      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&(!old.swatch||old.swatch.v!==2)&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
       if(old&&!retry&&old.size==fl.size&&old.mtime==fl.lastModified&&old.status!='missing'&&old.status!='quarantine')continue;
       const c=await classify(fl,f.path);
       if(old&&(old.size!=fl.size||old.mtime!=fl.lastModified)){const ch=diff(old,c,fl.size);if(ch.length)logs.push({user_id:uid(),item_id:old.id,changes:ch})}
