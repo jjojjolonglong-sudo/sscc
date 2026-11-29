@@ -98,7 +98,11 @@ button:disabled{opacity:.45;cursor:default}
 .swl{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:4px}
 .swr{display:grid;grid-template-columns:16px 22px 44px minmax(0,1fr) 100px;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-size:12px}
 .swr .sq{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);flex:0 0 auto}.swr .tpv{width:44px;height:44px;background:#f0f1ee;flex:0 0 auto}.swr .jd{flex:1}
-.swr input[type=checkbox]{margin:0;width:15px;height:15px}.lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0}
+.swr input[type=checkbox]{margin:0;width:15px;height:15px}.tpv[data-a],.fpv[data-a]{cursor:zoom-in}.tpv.zon,.fpv.zon{outline:2px solid var(--ac);outline-offset:1px}
+.zbox{border:1px solid var(--ln)}.zh{display:flex;align-items:center;gap:4px;padding:4px;border-bottom:1px solid var(--ln);font-size:12px}.zh .zt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zh .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--ln)}
+.zh button{padding:0 7px;min-width:24px}.zimg{position:relative;aspect-ratio:1;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px}.zimg canvas{display:block;position:absolute;inset:0}.zmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px}
+.zsw{display:flex;border-top:1px solid var(--ln)}.zsw button{flex:1;border:0;border-radius:0;font-size:12px;padding:4px}.zsw button+button{border-left:1px solid var(--ln)}.zsw button.on{background:var(--ac);color:#fff}
+.lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0}
 .swl.gen{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.swr.g{grid-template-columns:16px 72px minmax(0,1fr);cursor:pointer}.swr.g .tpv{width:72px;height:72px}.swr .chs{display:flex;gap:3px;margin-bottom:3px}.swr .chs .sq{width:16px;height:16px}.swr.g .jd{display:flex;flex-direction:column}
 .swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
 .swr.ok .jd{color:var(--ac)}.swr.warn .jd{color:#9a6a1c}.swr.dup .jd,.swr.x .jd{color:var(--mut)}.swr.off{opacity:.42}
@@ -433,14 +437,16 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
    ${LOG[x.id]?`<div class=dl>변경 내역</div><div class=lg2>${LOG[x.id].map(l=>`<div><b>${new Date(l.at).toLocaleDateString('ko-KR')}</b>${l.changes.map(c=>`<div>· ${E(c)}</div>`).join('')}</div>`).join('')}</div>`:''}
    <div class=dl>메모</div><textarea id=memo placeholder="출처, 크리에이터, 메모…">${E(x.memo||'')}</textarea>
    <div class=bar>${x.status=='new'?'<button class=pri data-a=ok1>확인 처리</button>':''}
-    ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>`;
+    ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>
+   ${S.swOpen===x.id&&SWS.A?swZoomBox():''}`;
+  if(S.swOpen===x.id&&SWS.zoom)swZoomDraw();
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
 
 /* ---------------- 스와치 정리 (헤어): swatch.js의 SW로 읽고 고쳐서 같은 자리에 다시 씀, 원본은 sscc_원본에 ---------------- */
 const SWS={};
 const swCAS=x=>!['object','script','mod','bad'].includes(K(x))&&!['object','script','mod','bad'].includes(x.kind);   /* 지금 연 파일의 분석·선택 상태 */
 async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.root,['Mods',...a],false);return d.getFileHandle(nm)}
-async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{}});renderCards();
+async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{},zoom:null});renderCards();
   try{const fh=await swFile(x);const f=await fh.getFile();SWS.buf=await f.arrayBuffer();SWS.mtime=f.lastModified;SWS.A=await SW.analyze(SWS.buf);
     SWS.keep=new Set(SWS.A.sw.map((s,i)=>i));SWS.busy=''}catch(e){SWS.err=e.message;SWS.busy=''}
   if(S.swOpen===id){renderCards();swPreviews()}}
@@ -457,7 +463,7 @@ function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S
     h+=`<div class=swsum>스와치 ${A.sw.length}개 <span class=mut>— 남길 것만 체크하고 저장하면 나머지 스와치와 그것만 쓰던 텍스처·썸네일이 빠져요</span></div>
     <div class=swsec>이 파일의 스와치<span class=sp></span><button data-a=swall>모두 남기기</button><button data-a=swinv>체크 뒤집기</button></div><div class="swl gen">`;
     A.sw.forEach((s,i)=>{const cs=s.c?s.c.colors:[];h+=`<label class="swr g${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
-      <span class=pv><canvas class=tpv id=tp_${i} width=72 height=72></canvas></span>
+      <span class=pv><canvas class="tpv${swZon('t'+i)}" id=tp_${i} width=72 height=72 data-a=swz data-k=t${i} title="누르면 오른쪽 아래에 크게"></canvas></span>
       <span class=jd><span class=chs>${cs.slice(0,4).map(c=>`<span class=sq style="background:${SW.hex(c)}"></span>`).join('')||'<span class=mut>색 없음</span>'}</span><span class=mut style="font-size:11px">${i+1}번${s.err?' · 읽기 실패':''}</span></span></label>`});
     h+=`</div><div class=swbar><span class=sp></span><span class=mut>${A.sw.length} → ${keep.size}개${dropN?' · 뺌 '+dropN:''}</span><button class=pri data-a=swsave ${dropN&&keep.size?'':'disabled'}>저장</button></div>
       <p class=mut style="font-size:11.5px;margin:8px 0 0">원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요.</p>`;
@@ -471,12 +477,12 @@ function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S
     for(const ea of SW.EA){const hv=HV.get(ea.tag),s0=A.eaHave.get(ea.tag),s=hv?A.sw[hv[0]]:(s0&&!SWS.assign.has(A.sw.indexOf(s0))?s0:null),kept=!!hv,fl=SWS.fill.has(ea.tag);
       h+=`<div class="eac${s?(kept?' have':' gone'):fl?' fill':' miss'}${hv&&hv.length>1?' dupe':''}" ${hv&&hv.length>1?'title="이 색으로 맞춘 스와치가 둘 이상이에요"':''}><span class=sq style="background:${SW.hex(ea.argb)}"></span><span class=en>${ea.ko}</span>
         ${s?(kept?`<span class=st>${hv.length>1?'겹침 '+hv.length:'있음'}</span>`:'<span class=st>뺄 예정</span>'):A.sw.some(z=>z.diffE)?`<label class=st><input type=checkbox data-a=swfill data-k=${ea.tag} ${fl?'checked':''}> 채우기</label>`:'<span class=st>없음</span>'}
-        ${fl?`<canvas class=fpv id=fp_${ea.tag} width=44 height=44></canvas>`:''}</div>`}
+        ${fl?`<canvas class="fpv${swZon('f'+ea.tag)}" id=fp_${ea.tag} width=44 height=44 data-a=swz data-k=f${ea.tag} title="채운 모습 — 누르면 오른쪽 아래에 크게"></canvas>`:''}</div>`}
     h+=`</div><div class=swsec>이 파일의 스와치 <span class=mut>— 체크한 것만 남겨요 · 태그가 엉망이면 '추정 → 맞추기'나 오른쪽 칸으로 한 줄씩 EA 색을 정해요</span><span class=sp></span><button data-a=swea>EA 24색만 남기기</button><button data-a=swall>모두 남기기</button></div><div class=swl>`;
     A.sw.forEach((s,i)=>{const[j,c]=swJudge(s,i),g=SWS.guess&&SWS.guess.get(i),cur=swEA(i),as=SWS.assign.get(i);
       const sug=g&&(!cur||cur.tag!==g.ea.tag||(!as&&!s.tagOK))&&as!==g.ea.tag?g.ea:null;
       h+=`<div class="swr ${c}${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
-      <span class=sq style="background:${as?SW.hex(SW.EA_BY_TAG[as].argb):s.col!=null?SW.hex(s.col):'#fff'}" title="스와치 색 ${s.col!=null?SW.hex(s.col):''}"></span><canvas class=tpv id=tp_${i} width=44 height=44 title="실제 텍스처"></canvas>
+      <span class=sq style="background:${as?SW.hex(SW.EA_BY_TAG[as].argb):s.col!=null?SW.hex(s.col):'#fff'}" title="스와치 색 ${s.col!=null?SW.hex(s.col):''}"></span><canvas class="tpv${swZon('t'+i)}" id=tp_${i} width=44 height=44 data-a=swz data-k=t${i} title="실제 텍스처 — 누르면 오른쪽 아래에 크게"></canvas>
       <span class=jd>${E(j)}${sug?`<br><button class=sug data-a=swas data-i=${i} data-k=${sug.tag} title="실제 텍스처 색으로 추정했어요">추정 ${sug.ko} → 맞추기</button>${g.alt?`<span class=alt> 또는 <button class=sug data-a=swas data-i=${i} data-k=${g.alt.tag} title="두 색이 비슷해서 헷갈려요">${g.alt.ko}</button></span>`:''}`:''}</span>
       <select class=swsel data-a=swsel data-i=${i} title="이 스와치를 EA 색으로 맞추기"><option value=''>${as?'맞춤 취소':'EA 색으로…'}</option>${(s.feat?SW.rankFeat(s.feat,SWS.off).map(x=>x.ea):SW.EA).map(e=>`<option value=${e.tag}${as==e.tag?' selected':''}>${e.ko}</option>`).join('')}</select></div>`});
     h+=`</div><div class=swbar><label><input type=checkbox data-a=swfix ${SWS.fix?'checked':''}> 색 태그 바로잡기 (EA 색인데 태그가 틀리거나 없는 것)</label><span class=sp></span>
@@ -484,6 +490,27 @@ function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S
       <button class=pri data-a=swsave ${dropN||fillN||fixN||asN?'':'disabled'}>저장</button></div>
       <p class=mut style="font-size:11.5px;margin:8px 0 0">저장하면 원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요. 채우기는 기존 스와치 텍스처를 다시 칠한 것이라 리본·장식 색도 같이 바뀔 수 있어요.</p>`}
   $('#cards').innerHTML=h+'</div>'}
+/* 크게 보기: 스와치 정리 화면에서 텍스처를 누르면 상세 맨 아래에 */
+const swZon=k=>SWS.zoom===k?' zon':'';
+function swZoomList(){const A=SWS.A;if(!A)return[];const L=A.sw.map((s,i)=>'t'+i);if(SWS.hair)for(const t of SWS.fill.keys())L.push('f'+t);return L}
+function swZoomBox(){const k=SWS.zoom;if(!k)return`<div class=dl>크게 보기</div><p class=mut style="font-size:12px;margin:0">가운데 스와치 목록에서 텍스처 그림을 누르면 여기에 크게 보여요.</p>`;
+  const A=SWS.A,L=swZoomList(),n=L.indexOf(k);let t='';
+  if(k[0]=='t'){const i=+k.slice(1),s=A.sw[i];if(!s)return'';const as=SWS.assign.get(i);t=`${i+1}번 스와치${SWS.hair?' · '+E(swJudge(s,i)[0]):''}<span class=sq style="background:${as?SW.hex(SW.EA_BY_TAG[as].argb):s.col!=null?SW.hex(s.col):(s.c&&s.c.colors[0]!=null?SW.hex(s.c.colors[0]):'#fff')}" title="스와치 칸 색"></span>${SWS.keep&&!SWS.keep.has(i)?' <span class=mut>(뺄 예정)</span>':''}`}
+  else{const e=SW.EA_BY_TAG[+k.slice(1)];t=`채우기 미리보기 · ${e?e.ko:''}<span class=sq style="background:${e?SW.hex(e.argb):'#fff'}"></span>`}
+  return`<div class=dl>크게 보기</div><div class=zbox id=zbox><div class=zh><button data-a=swzs data-k=-1 ${n<=0?'disabled':''} title="앞 (←)">‹</button><span class=zt>${t}</span><button data-a=swzs data-k=1 ${n>=L.length-1?'disabled':''} title="다음 (→)">›</button><button data-a=swzx title="닫기">×</button></div>
+    <div class=zimg><canvas id=zcv></canvas><span class="mut zmsg" id=zmsg>불러오는 중…</span></div>${!SWS.hair&&k[0]=='t'?`<div class=zsw><button class="${SWS.zsrc!='th'?'on':''}" data-a=swzsrc data-k=tx>텍스처</button><button class="${SWS.zsrc=='th'?'on':''}" data-a=swzsrc data-k=th>썸네일</button></div>`:''}</div>`}
+async function swZoomData(k){const A=SWS.A,key='z'+k+(SWS.zsrc=='th'?'th':'');if(SWS.prev[key]!==undefined)return SWS.prev[key];let p=null;
+  try{if(k[0]=='f'){const tag=+k.slice(1);p=await SW.fillPreview(A,SWS.fill.get(tag),SW.EA_BY_TAG[tag],512)}
+    else{const i=+k.slice(1),s=A.sw[i];
+      if(!SWS.hair&&SWS.zsrc=='th'||!s.diffE){const t=s.thumb;if(t){const j=await SW.getData(A.P,t);if(j[0]==0xff&&j[1]==0xd8){const b=await decodeThumb(j);if(b)p={img:await createImageBitmap(b)}}}}
+      if(!p&&SWS.zsrc!='th')p=await SW.texPreview(A,i,512)}}catch(e){p=null}
+  return SWS.prev[key]=p}
+async function swZoomDraw(){const k=SWS.zoom,id=S.swOpen,p=await swZoomData(k);if(SWS.zoom!==k||S.swOpen!==id)return;const cv=$('#zcv'),m=$('#zmsg');if(!cv)return;
+  const W=cv.parentNode.clientWidth,r=devicePixelRatio||1;cv.style.width=W+'px';cv.style.height=W+'px';cv.width=W*r;cv.height=W*r;
+  if(!p){if(m)m.textContent='텍스처가 없어요 (EA 텍스처를 가져다 쓰는 스와치는 파일 안에 그림이 없어요)';return}if(m)m.remove();
+  if(p.img){const x=cv.getContext('2d'),q=Math.min(cv.width/p.img.width,cv.height/p.img.height);x.imageSmoothingQuality='high';x.drawImage(p.img,(cv.width-p.img.width*q)/2,(cv.height-p.img.height*q)/2,p.img.width*q,p.img.height*q)}else drawPv(cv,p)}
+function swZoomSet(k){SWS.zoom=k;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));const c=document.querySelector(`#cards [data-k="${k}"]`);if(c)c.classList.add('zon');
+  const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y;const z=$('#zbox');if(z){const zr=z.getBoundingClientRect(),dr=d.getBoundingClientRect();if(zr.bottom>dr.bottom||zr.top<dr.top)d.scrollTop+=zr.bottom-dr.bottom+14}}
 /* 텍스처 미리보기는 하나씩 천천히 (화면이 멈추지 않게) */
 function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rgba[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<x0)return;const id=new ImageData(new Uint8ClampedArray(rgba),w,h),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(id,0,0);
@@ -554,7 +581,10 @@ function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=
   l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
   if(!l.innerHTML)l.remove()}
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):null;renderDet();return}if(e.key=='Enter'&&(e.target.id=='crsu'||e.target.id=='crsl')){const b=document.querySelector('[data-a=crsadd]');b&&b.click();return}if(e.key=='Enter'&&e.target.id=='src'){e.target.blur();return}});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!(e.target.closest&&e.target.closest('input,textarea,select'))&&S.sel.size){S.sel.clear();selClasses();renderTool();renderDet()}});
+document.addEventListener('keydown',e=>{const inp=e.target.closest&&e.target.closest('input,textarea,select');
+  if(S.swOpen&&SWS.zoom&&!inp){if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();const L=swZoomList(),n=L.indexOf(SWS.zoom)+(e.key=='ArrowLeft'?-1:1);if(L[n])swZoomSet(L[n]);return}
+    if(e.key=='Escape'){SWS.zoom=null;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));renderDet();return}}
+  if(e.key=='Escape'&&!inp&&S.sel.size){S.sel.clear();selClasses();renderTool();renderDet()}});
 document.addEventListener('keydown',async e=>{const pk=e.target.closest&&e.target.closest('.pk');if(!pk)return;const l=pk.querySelector('.pkl');
   if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!l)return;e.preventDefault();const o=[...l.children],i=o.findIndex(x=>x.classList.contains('on'));o.forEach(x=>x.classList.remove('on'));const n=o[(i+(e.key=='ArrowDown'?1:-1)+o.length)%o.length];n.classList.add('on');n.scrollIntoView({block:'nearest'})}
   else if(e.key=='Enter'){e.preventDefault();const on=l&&l.querySelector('.on');await pkChoose(pk,on)}else if(e.key=='Escape'&&l)l.remove()});
@@ -644,6 +674,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'swsave':return swSave();
   case'swas':{SWS.assign.set(+b.dataset.i,+k);SWS.keep.add(+b.dataset.i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   case'swrestore':return swRestore();
+  case'swz':e.preventDefault();return swZoomSet(k);
+  case'swzs':{const L=swZoomList(),n=L.indexOf(SWS.zoom)+(+k);if(L[n])swZoomSet(L[n]);return}
+  case'swzx':SWS.zoom=null;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));return renderDet();
+  case'swzsrc':SWS.zsrc=k;return swZoomSet(SWS.zoom);
   case'lkfree':{const x=byId([...S.sel][0]);if(!confirm('이 CC의 반대 성별·반대 체형 금지를 풀까요?\n파일을 고쳐 저장하고, 원본은 sscc_원본에 보관해요. (게임은 꺼 둔 상태에서)'))return;return lockApply([x.id],{g:false,f:false},lockLabel({g:false,f:false}))}
   case'lkfreeall':{const ids=[...S.sel].filter(i=>{const x=byId(i);return x&&swCAS(x)&&x.lock>0});if(!confirm(`${ids.length}개의 반대 성별·반대 체형 금지를 풀까요?\n파일마다 고쳐 저장하고, 원본은 sscc_원본에 보관해요. (게임은 꺼 둔 상태에서)`))return;return lockApply(ids,{g:false,f:false},lockLabel({g:false,f:false}))}
   case'crsadd':{const u=($('#crsu').value||'').trim(),l=($('#crsl').value||'').trim();if(!u)return $('#crsu').focus();const url=/^https?:/i.test(u)?u:'https://'+u;const c=CRI[S.creator]||{sites:[]};await saveCreator(S.creator,{sites:[...(c.sites||[]),{label:l,url}]});return renderDet()}
