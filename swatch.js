@@ -161,8 +161,12 @@ function setTag(b,c,val){/* 색 태그를 val 하나로: 있으면 값만, 없�
 function rnd64(){const a=new Uint32Array(2);(G.crypto||require('crypto').webcrypto).getRandomValues(a);return(BigInt((a[0]|0x80000000)>>>0)<<32n)|BigInt(a[1]>>>0)}
 /* plan: {drop:Set(swatch index), fixTags:true, fill:[{ea, src:swatch index}]} → 새 .package 바이트 + 기록 */
 async function rebuild(A,plan){const P=A.P,keep=A.sw.filter((s,i)=>!plan.drop.has(i)),drop=A.sw.filter((s,i)=>plan.drop.has(i));
-  const repl=new Map(),add=[],log={drop:drop.map(s=>name(s)),fixed:[],filled:[]};
-  if(plan.fixTags)for(const s of keep)if(s.c&&s.ea&&!s.dup&&!s.tagOK){repl.set(key(s.e.t,s.e.g,s.e.i),setTag(new Uint8Array(await getData(P,s.e)),s.c,s.ea.tag));log.fixed.push(s.ea.ko)}
+  const repl=new Map(),add=[],log={drop:drop.map(s=>name(s)),fixed:[],filled:[],matched:[]};const asg=plan.assign||new Map();
+  /* 텍스처를 보고 사용자가 고른 EA 색으로: 스와치 칸 색과 색 태그를 그 EA 색으로 */
+  for(const[i,tag]of asg){const s=A.sw[i],ea=EA_BY_TAG[tag];if(!s||!s.c||!ea||plan.drop.has(i))continue;
+    let b=new Uint8Array(await getData(P,s.e));if(s.c.colors.length)new DataView(b.buffer,b.byteOffset,b.byteLength).setUint32(s.c.colPos+1,ea.argb,true);b=setTag(b,s.c,ea.tag);
+    repl.set(key(s.e.t,s.e.g,s.e.i),b);log.matched.push((s.col!=null?hex(s.col):'?')+' → '+ea.ko)}
+  if(plan.fixTags)for(const s of keep)if(s.c&&s.ea&&!s.dup&&!s.tagOK&&!asg.has(A.sw.indexOf(s))){repl.set(key(s.e.t,s.e.g,s.e.i),setTag(new Uint8Array(await getData(P,s.e)),s.c,s.ea.tag));log.fixed.push(s.ea.ko)}
   for(const f of plan.fill||[]){const s=A.sw[f.src];if(!s||!s.c||!s.diffE)continue;
     const S0=await texLab(A,f.src);if(!S0)continue;const tex=await getData(P,s.diffE),nt=recolorRLE2(tex,mapper(S0,f.ea.tex));if(!nt)continue;
     const ti=rnd64(),ci=rnd64();add.push({t:T.RLE2,g:s.diffE.g,i:ti,data:nt});
@@ -196,5 +200,21 @@ async function pickSource(A,ea){const T0=ea.tex;let best=null,bd=1e9;
 async function fillPreview(A,src,ea,maxW=96){const s=A.sw[src];const S0=await texLab(A,src);if(!S0)return null;const tex=await getData(A.P,s.diffE);const nt=recolorRLE2(tex,mapper(S0,ea.tex));return rle2Preview(nt,maxW)}
 async function texPreview(A,i,maxW=96){const s=A.sw[i];if(!s||!s.diffE||s.diffE.t!==T.RLE2)return null;return rle2Preview(await getData(A.P,s.diffE),maxW)}
 
-G.SW={texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+/* 실제 텍스처 색(평균 Lab)으로 어느 EA 색인지 추정: 가까운 순 [{ea,d}] */
+function guess(L,wL=1.3){if(!L)return[];return EA.map(e=>{const t=e.tex;return{ea:e,d:Math.hypot((L[0]-t[0])*wL,L[1]-t[1],L[2]-t[2])}}).sort((a,b)=>a.d-b.d)}
+/* 파일 전체로 맞춰 보기: 한 EA 색은 한 스와치에만 (헝가리안 최소 비용 배정, 안 맞는 건 '없음' 칸) → Map(스와치 번호 → {ea,d}) */
+function hungarian(C){const n=C.length,m=C[0].length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(m+1).fill(0),p=new Array(m+1).fill(0),way=new Array(m+1).fill(0);
+  for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=new Array(m+1).fill(INF),used=new Array(m+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let d=INF,j1=0;for(let j=1;j<=m;j++)if(!used[j]){const cur=C[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0}if(minv[j]<d){d=minv[j];j1=j}}
+      for(let j=0;j<=m;j++){if(used[j]){u[p[j]]+=d;v[j]-=d}else minv[j]-=d}j0=j1}while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+  const r=new Array(n).fill(-1);for(let j=1;j<=m;j++)if(p[j])r[p[j]-1]=j-1;return r}
+/* 파일마다 텍스처 밝기·색 쏠림이 달라서: 한 번 맞춘 뒤 맞춘 짝들의 평균 차이만큼 보정해 다시 맞춤 */
+function assignFit(labs,wL=1,none=22,it=2){let cur=labs,m=assignAll(cur,wL,none);
+  for(let k=0;k<it;k++){const pr=[...m].filter(([i,g])=>g.d<none);if(pr.length<4)break;const off=[0,1,2].map(j=>pr.reduce((s,[i,g])=>s+(labs[i][j]-g.ea.tex[j]),0)/pr.length);
+    cur=labs.map(L=>L&&[L[0]-off[0],L[1]-off[1],L[2]-off[2]]);m=assignAll(cur,wL,none)}return m}
+function assignAll(labs,wL=1,none=22){const idx=labs.map((L,i)=>L?i:-1).filter(i=>i>=0);if(!idx.length)return new Map();
+  const C=idx.map(i=>{const g=EA.map(e=>{const t=e.tex,L=labs[i];return Math.hypot((L[0]-t[0])*wL,L[1]-t[1],L[2]-t[2])});return[...g,...idx.map(()=>none)]});
+  const r=hungarian(C),out=new Map();idx.forEach((i,k)=>{const j=r[k];if(j>=0&&j<EA.length)out.set(i,{ea:EA[j],d:C[k][j]})});return out}
+G.SW={texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);
