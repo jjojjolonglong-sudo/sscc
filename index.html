@@ -1,1 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sscc 심즈 CC</title>
+<script src="https://jjojjolonglong-sudo.github.io/mnmn/fonts.v1.js" data-app="sscc"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f3f4f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="sscc">
+<script src="https://jjojjolonglong-sudo.github.io/mnmn/config.js"></script>
+<script src="https://jjojjolonglong-sudo.github.io/mnmn/core.v1.js" data-app="sscc"></script>
+<script src="https://jjojjolonglong-sudo.github.io/mnmn/media.js"></script>
+<style>
+:root{--bg:#f3f4f1;--card:#fff;--fg:#24272b;--mut:#8b8f94;--ln:#dcded9;--ac:#2f7d5e;--acl:#e3f0e9;--new:#e8a33d;--bad:#b8443a;--side:230px;--det:330px;--hd:46px}
+[hidden]{display:none!important}
+*{box-sizing:border-box;border-radius:0}
+html,body{overscroll-behavior:none;height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);padding:5px 9px;min-width:0}
+button{cursor:pointer;white-space:nowrap;line-height:1.3}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--fg);color:#fff;border-color:var(--fg)}
+.danger{color:var(--bad);border-color:var(--bad)}
+.ib{border:0;background:none;padding:4px 6px;font-size:15px;color:var(--mut)}
+@media(hover:hover){.ib:hover{color:var(--fg)}}
+.mut{color:var(--mut)}
+/* 틀: 위 줄 고정, 아래는 왼쪽(분류·태그) | 가운데(그리드) | 오른쪽(상세) 세 칸이 각자 스크롤 */
+#hd{height:var(--hd);display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-bottom:1px solid var(--ln);background:var(--card)}
+#hd .logo{font-weight:800;letter-spacing:.04em;font-size:16px}
+#hd .sp{flex:1}
+#scanmsg{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{display:grid;grid-template-columns:var(--side) 1fr var(--det);height:calc(100% - var(--hd))}
+#side,#grid,#det{overflow:auto;min-height:0}
+#side{border-right:1px solid var(--ln);padding:8px 0 70px}
+#det{border-left:1px solid var(--ln);background:var(--card);padding:14px 14px 40px}
+.sh{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;padding:12px 14px 4px;display:flex;align-items:center}
+.sh .sp{flex:1}
+.nv{display:flex;align-items:center;gap:6px;padding:4px 14px;cursor:pointer;user-select:none}
+.nv .n{margin-left:auto;color:var(--mut);font-size:12px}
+.nv.on{background:var(--acl);color:var(--ac);font-weight:700}
+.nv.on .n{color:var(--ac)}
+@media(hover:hover){.nv:hover{background:#eceee9}.nv.on:hover{background:var(--acl)}}
+.nv .dot{width:7px;height:7px;background:var(--new);flex:none}
+.tg{display:flex;align-items:center;padding:3px 8px 3px 0;cursor:pointer;user-select:none}
+.tg .tw{width:16px;flex:none;text-align:center;color:var(--mut);font-size:10px}
+.tg .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg .n{margin-left:auto;color:var(--mut);font-size:12px;padding-left:6px}
+.tg .ta{display:none;margin-left:4px}
+.tg .ta button{border:0;background:none;padding:0 3px;color:var(--mut);font-size:12px}
+@media(hover:hover){.tg:hover{background:#eceee9}.tg:hover .ta{display:flex}.tg:hover .n{display:none}}
+.tg.on{background:var(--acl);color:var(--ac);font-weight:700}
+.tg.drop{outline:2px solid var(--ac);outline-offset:-2px}
+/* 가운데: 도구 줄(고정) + 카드 */
+#tool{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#tool input[type=search]{width:220px}
+#tool .sp{flex:1}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:12px}
+.cd{background:var(--card);border:1px solid var(--ln);cursor:pointer;user-select:none;position:relative}
+.cd .th{aspect-ratio:1;background:#eef0ec;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cd .th img{width:100%;height:100%;object-fit:contain;display:block}
+.cd .th .ph{color:#b5b9b3;font-size:11px}
+.cd .nm{padding:4px 6px 0;font-size:11.5px;line-height:1.3;height:34px;overflow:hidden;word-break:break-all}
+.cd .kd{padding:0 6px 5px;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd.sel{outline:2px solid var(--ac);outline-offset:-1px}
+.cd .bdg{position:absolute;top:4px;left:4px;font-size:10px;padding:0 4px;background:var(--new);color:#fff;font-weight:700}
+.cd .bdg.q{background:var(--mut)}.cd .bdg.m{background:var(--bad)}
+.cd .ck{position:absolute;top:4px;right:4px;width:16px;height:16px;border:1px solid var(--ln);background:#fff;display:none}
+.cd.sel .ck,#cards.multi .cd .ck{display:block}
+.cd.sel .ck{background:var(--ac);border-color:var(--ac)}
+.cd.sel .ck::after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.empty{padding:40px 20px;color:var(--mut);text-align:center}
+/* 오른쪽 상세 */
+.dth{background:#eef0ec;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.dth img{width:100%;height:100%;object-fit:contain}
+.dt{font-weight:700;font-size:14px;word-break:break-all}
+.kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:10px 0;font-size:12px}
+.kv b{font-weight:400;color:var(--mut)}
+.kv span{word-break:break-all}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--ac);color:var(--ac);background:var(--acl);padding:1px 4px 1px 7px;font-size:12px}
+.chip button{border:0;background:none;padding:0 2px;color:var(--ac);font-size:13px;line-height:1}
+.dl{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:16px 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+textarea{width:100%;resize:vertical;min-height:54px}
+/* 태그 고르기 칸: 타이핑하면 걸러진 목록, ↑↓ 엔터, 없으면 엔터로 새 태그 ('부모>자식'으로 계층 한 번에) */
+.pk{position:relative}
+.pk input{width:100%}
+.pkl{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid var(--ln);max-height:240px;overflow:auto;box-shadow:0 4px 14px #0002}
+.pkl div{padding:4px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkl div.on{background:var(--acl);color:var(--ac)}
+.pkl .nw{color:var(--ac)}
+#selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#selbar .pk{width:200px}
+/* 진행 막대 */
+#prog{position:fixed;left:0;top:var(--hd);height:2px;background:var(--ac);z-index:50;transition:width .2s}
+/* 로그인 */
+.lg{max-width:300px;margin:18vh auto;display:flex;flex-direction:column;gap:8px}
+.lg h2{margin:0 0 6px}
+.gate{max-width:460px;margin:12vh auto;padding:20px;background:var(--card);border:1px solid var(--ln)}
+.gate h3{margin:0 0 8px}
+dialog{border:1px solid var(--ln);padding:16px;width:min(420px,92vw)}
+dialog::backdrop{background:#0005}
+@media(max-width:900px){:root{--det:280px;--side:190px}}
+@media(max-width:700px){#main{grid-template-columns:1fr}#side,#det{display:none}#main.m-side #side,#main.m-det #det{display:block}#main.m-side #grid,#main.m-det #grid{display:none}#tool input[type=search]{width:100%}}
+</style></head><body>
+<div id="app"></div>
+<div id="prog" hidden></div>
+<script>
+'use strict';
+/* =========================================================================
+   sscc — 심즈4 CC 관리 (PC 크롬·엣지)
+   - Mods 폴더: mnmn '원본 폴더' 탭의 'smsm 심즈4 게임 폴더'(The Sims 4 폴더)를 같이 써요 (Media.folder.own('smsm-s4'))
+   - 파일 속(.package)을 직접 읽어 종류·성별·연령·썸네일을 자동으로 뽑아요
+   - 태그·상태는 Supabase(sscc_item / sscc_tag / sscc_item_tag), 썸네일은 이 PC 브라우저(IndexedDB)에만
+   - 격리: 'The Sims 4/sscc_격리/'로 옮김(게임이 안 읽음) → 복원 또는 완전 삭제
+   ========================================================================= */
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QDIR='sscc_격리';
+const S={items:[],tags:[],it:[],view:'all',kind:'',gender:'',tag:'',q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
+const uid=()=>Core.ses()&&Core.ses().user.id;
+const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
+const say=t=>{const m=$('#scanmsg');if(m)m.textContent=t||''};
+const prog=(a,b)=>{const p=$('#prog');if(!b){p.hidden=true;return}p.hidden=false;p.style.width=(100*a/b)+'%'};
 
+/* ---------------- 종류 (CASP body type 번호 → 이름) ---------------- */
+const BODY={1:'모자',2:'헤어',3:'머리',4:'얼굴',5:'전신',6:'상의',7:'하의',8:'신발',10:'귀걸이',11:'안경',12:'목걸이',13:'장갑',14:'팔찌',15:'팔찌',16:'피어싱',17:'피어싱',18:'피어싱',19:'피어싱',20:'피어싱',21:'피어싱',22:'반지',23:'반지',24:'반지',25:'반지',26:'반지',27:'반지',29:'립',30:'아이섀도',31:'아이라이너',32:'블러셔',33:'페이스페인트',34:'눈썹',35:'눈',36:'양말',37:'마스카라'};
+const KINDS=[['hair','헤어'],['top','상의'],['bottom','하의'],['full','전신'],['shoes','신발'],['hat','모자'],['acc','액세서리'],['makeup','메이크업'],['skin','피부·눈·타투'],['socks','양말·스타킹'],['cas','기타 CAS'],['object','오브젝트'],['script','스크립트'],['mod','모드·튜닝'],['bad','읽기 실패']];
+const KN=Object.fromEntries(KINDS);
+function kindOf(b){if(b==2)return'hair';if(b==6)return'top';if(b==7)return'bottom';if(b==5)return'full';if(b==8)return'shoes';if(b==1)return'hat';if(b>=9&&b<=28)return'acc';if((b>=29&&b<=34)||b==37)return'makeup';if(b==36)return'socks';if(b==35||b>=38)return'skin';return'cas'}
+const AGES=[[0x80,'영아'],[2,'유아'],[4,'어린이'],[8,'청소년'],[0x10,'청년'],[0x20,'중년'],[0x40,'노년']];
+const ageTxt=a=>{if(!a)return'';const L=AGES.filter(([b])=>a&b).map(x=>x[1]);return (a&0x78)==0x78&&!(a&6)?'청소년~노년':L.join('·')};
+const gTxt=g=>g=='f'?'여':g=='m'?'남':g=='u'?'공용':'';
+
+/* ---------------- .package 읽기 (DBPF 2.x) ---------------- */
+async function readIndex(file){
+  const h=new DataView(await file.slice(0,96).arrayBuffer());
+  if(h.byteLength<96||h.getUint32(0,true)!==0x46504244)throw new Error('DBPF 아님');
+  const cnt=h.getUint32(36,true);let ip=h.getUint32(64,true)||h.getUint32(40,true);const isz=h.getUint32(44,true);
+  const d=new DataView(await file.slice(ip,ip+isz).arrayBuffer());let p=0;const fl=d.getUint32(p,true);p+=4;const cst={};
+  for(let i=0;i<8;i++)if(fl>>i&1){cst[i]=d.getUint32(p,true);p+=4}
+  const es=[];
+  for(let n=0;n<cnt;n++){const f=[];for(let i=0;i<8;i++){if(i in cst)f.push(cst[i]);else{f.push(d.getUint32(p,true));p+=4}}
+    es.push({t:f[0]>>>0,g:f[1]>>>0,ih:f[2]>>>0,il:f[3]>>>0,off:f[4]>>>0,fs:(f[5]&0x7fffffff)>>>0,ms:f[6]>>>0,cp:f[7]&0xffff})}
+  return es}
+function refpack(b){const big=b[0]&0x80,n=big?4:3;let size=0;for(let i=0;i<n;i++)size=size*256+b[2+i];
+  const o=new Uint8Array(size);let p=2+n,q=0;
+  while(p<b.length){const c0=b[p];let pl,cl=0,off=0;
+    if(c0<0x80){const c1=b[p+1];p+=2;pl=c0&3;cl=((c0>>2)&7)+3;off=((c0&0x60)<<3)+c1+1}
+    else if(c0<0xc0){const c1=b[p+1],c2=b[p+2];p+=3;pl=c1>>6;cl=(c0&0x3f)+4;off=((c1&0x3f)<<8)+c2+1}
+    else if(c0<0xe0){const c1=b[p+1],c2=b[p+2],c3=b[p+3];p+=4;pl=c0&3;cl=((c0&0x0c)<<6)+c3+5;off=((c0&0x10)<<12)+(c1<<8)+c2+1}
+    else if(c0<0xfc){p+=1;pl=((c0&0x1f)<<2)+4}
+    else{p+=1;pl=c0&3;for(let i=0;i<pl;i++)o[q++]=b[p++];break}
+    for(let i=0;i<pl;i++)o[q++]=b[p++];
+    for(let i=0;i<cl;i++){o[q]=o[q-off];q++}}
+  return o}
+async function getRes(file,e){const raw=new Uint8Array(await file.slice(e.off,e.off+e.fs).arrayBuffer());
+  if(e.cp===0x5a42){const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'));return new Uint8Array(await new Response(s).arrayBuffer())}
+  if(e.cp===0xffff)return refpack(raw);return raw}
+/* CASP(옷·헤어 등 CAS 파츠): 이름, 태그, 종류(body type), 연령·성별 */
+function parseCASP(b){const d=new DataView(b.buffer,b.byteOffset,b.byteLength),v=d.getUint32(0,true);let p=12,n=0,s=0;
+  for(;;){const c=b[p++];n|=(c&127)<<s;s+=7;if(c<128)break}
+  let name='';for(let i=0;i+1<n;i+=2)name+=String.fromCharCode(b[p+i]<<8|b[p+i+1]);const ne=p+n;
+  for(const off of[54,50,46,42,38,34,30]){let q=ne+off;if(q+4>b.length)continue;const c=d.getUint32(q,true);if(c>600)continue;q+=4;let ok=true;
+    for(let i=0;i<c;i++){if(q+6>b.length){ok=false;break}if(d.getUint16(q,true)>0x800||d.getUint32(q+2,true)>0xFFFFF){ok=false;break}q+=6}
+    if(!ok)continue;q+=12;if(v>=43)q+=4;q+=1;if(q+12>b.length)continue;
+    const body=d.getUint32(q,true),ag=d.getUint32(q+8,true);
+    if(body<=200&&(ag&0xff)&&((ag>>12)&3))return{name,body,ag}}
+  return{name,body:0,ag:0}}
+const T_CASP=0x034AEECB,T_COBJ=0x319E4F1D,T_CTH=0x3C1AF1F2,T_OTH=0x3C2A8647;
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
+async function classify(file,path){
+  const o={kind:'mod',body:null,gender:null,ages:null,name:null,parts:0,ihash:null};
+  if(/\.ts4script$/i.test(path)){o.kind='script';return o}
+  let es;try{es=await readIndex(file)}catch(e){o.kind='bad';return o}
+  const ks=es.map(e=>e.t.toString(16)+e.g.toString(16)+e.ih.toString(16)+e.il.toString(16)).sort();o.ihash=fnv(ks.join('|'))+'-'+es.length;
+  const ca=es.filter(e=>e.t===T_CASP);o.parts=ca.length;
+  if(ca.length){try{const c=parseCASP(await getRes(file,ca[0]));o.name=c.name||null;o.body=c.body||null;o.kind=c.body?kindOf(c.body):'cas';
+      const g=(c.ag>>12)&3;o.gender=g==3?'u':g==2?'f':g==1?'m':null;o.ages=c.ag&0xff||null}catch(e){o.kind='cas'}}
+  else if(es.some(e=>e.t===T_COBJ)){o.kind='object';o.parts=es.filter(e=>e.t===T_COBJ).length}
+  return o}
+
+/* ---------------- 썸네일: 파일 속 JPEG(+ALFA 마스크) → 이 PC의 IndexedDB ---------------- */
+const idb={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((ok,no)=>{const r=indexedDB.open('sscc',1);r.onupgradeneeded=()=>r.result.createObjectStore('th');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});return this.db},
+  async get(k){const db=await this.open();return new Promise(ok=>{const r=db.transaction('th').objectStore('th').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})},
+  async set(k,v){const db=await this.open();return new Promise(ok=>{const t=db.transaction('th','readwrite');t.objectStore('th').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>ok()})}};
+const TH=new Map();   // 화면에 쓴 주소 캐시: 키 → objectURL(또는 '' = 그림 없음)
+const thKey=it=>it.path+'|'+it.size+'|'+it.mtime;
+async function decodeThumb(j){
+  let png=null;for(let i=2;i<Math.min(j.length-8,600);i++)if(j[i]==65&&j[i+1]==76&&j[i+2]==70&&j[i+3]==65){const m=((j[i+4]<<24)>>>0)+(j[i+5]<<16)+(j[i+6]<<8)+j[i+7];if(m>0&&m<j.length)png=j.subarray(i+8,i+8+m);break}
+  const im=await createImageBitmap(new Blob([j],{type:'image/jpeg'})),W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);
+  if(png)try{const am=await createImageBitmap(new Blob([png],{type:'image/png'})),c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.drawImage(am,0,0,W,H);
+    const A=x2.getImageData(0,0,W,H).data,P=x.getImageData(0,0,W,H);for(let i=0;i<A.length;i+=4)P.data[i+3]=A[i];x.putImageData(P,0,0)}catch(e){}
+  const sz=200,o=document.createElement('canvas');o.width=sz;o.height=sz;const k=Math.min(sz/W,sz/H);o.getContext('2d').drawImage(c,(sz-W*k)/2,(sz-H*k)/2,W*k,H*k);
+  return await new Promise(r=>o.toBlob(r,'image/webp',.86))}
+async function fileOf(it){const parts=(it.status=='quarantine'?QDIR+'/':'Mods/')+it.path;let d=S.root;const a=parts.split('/');for(let i=0;i<a.length-1;i++)d=await d.getDirectoryHandle(a[i]);return(await d.getFileHandle(a[a.length-1])).getFile()}
+const thQ=[];let thRun=0;
+function thumbUrl(it){const k=thKey(it);if(TH.has(k))return Promise.resolve(TH.get(k));
+  return new Promise(res=>{thQ.push({it,k,res});pump()})}
+function pump(){while(thRun<4&&thQ.length){const j=thQ.shift();thRun++;(async()=>{let u='';try{
+    let b=await idb.get(j.k);
+    if(b===undefined||b===null){b='';if(S.root&&j.it.kind!='script'&&j.it.kind!='bad'){const f=await fileOf(j.it);const es=await readIndex(f);
+        const t=es.filter(e=>e.t===T_CTH).sort((a,b)=>a.g-b.g)[0]||es.filter(e=>e.t===T_OTH).sort((a,b)=>b.fs-a.fs)[0];
+        if(t){const r=await getRes(f,t);if(r[0]==0xff&&r[1]==0xd8)b=await decodeThumb(r)||''}}
+      await idb.set(j.k,b)}
+    u=b?URL.createObjectURL(b):''}catch(e){u=''}
+    TH.set(j.k,u);j.res(u)})().finally(()=>{thRun--;pump()})}}
+let IO=null;
+function watchThumbs(){if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;IO.unobserve(e.target);const it=byId(e.target.dataset.id);if(!it)return;
+  thumbUrl(it).then(u=>{const th=e.target.querySelector('.th');if(th)th.innerHTML=u?`<img src="${u}" alt="">`:'<span class=ph>그림 없음</span>'})}),{root:$('#grid'),rootMargin:'300px'});
+  document.querySelectorAll('#cards .cd').forEach(c=>IO.observe(c))}
+
+/* ---------------- 데이터 ---------------- */
+async function all(t,sel='*'){let o=[],off=0,j;do{j=await Core.rest(`${t}?select=${sel}&order=${t=='sscc_item_tag'?'item_id':'id'}&limit=1000&offset=${off}`);o=o.concat(j);off+=1000}while(j.length===1000);return o}
+async function load(){const[a,b,c]=await Promise.all([all('sscc_item'),all('sscc_tag'),all('sscc_item_tag','item_id,tag_id')]);S.items=a;S.tags=b;S.it=c;idx()}
+let IDX={},TAGS={},TOF={},KIDS={};
+function idx(){IDX=Object.fromEntries(S.items.map(x=>[x.id,x]));TAGS=Object.fromEntries(S.tags.map(t=>[t.id,t]));TOF={};S.it.forEach(r=>(TOF[r.item_id]=TOF[r.item_id]||[]).push(r.tag_id));
+  KIDS={};S.tags.forEach(t=>(KIDS[t.parent_id||'']=KIDS[t.parent_id||'']||[]).push(t));for(const k in KIDS)KIDS[k].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'ko'))}
+const byId=id=>IDX[id];
+const tpath=id=>{const a=[];let t=TAGS[id],g=0;while(t&&g++<10){a.unshift(t.name);t=TAGS[t.parent_id]}return a.join(' › ')};
+const desc=id=>{const o=new Set([id]),st=[id];while(st.length){const x=st.pop();(KIDS[x]||[]).forEach(k=>{if(!o.has(k.id)){o.add(k.id);st.push(k.id)}})}return o};
+const fname=p=>p.split('/').pop().replace(/\.(package|ts4script)$/i,'');
+const folder=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+
+/* ---------------- 스캔: Mods 폴더 전체를 훑어 바뀐 파일만 읽기 ---------------- */
+async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)$/i.test(n))out.push({path:pre+n,h})}}
+async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
+  try{say('파일 목록을 읽는 중…');const mods=await S.root.getDirectoryHandle('Mods');const files=[];await walk(mods,'',files,0);
+    const qf=[];try{const q=await S.root.getDirectoryHandle(QDIR);await walk(q,'',qf,0)}catch(e){}
+    const qset=new Set(qf.map(f=>f.path));
+    const byPath=Object.fromEntries(S.items.map(x=>[x.path,x])),first=!S.items.length,now=new Set(files.map(f=>f.path)),up=[];
+    let i=0;
+    for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
+      const fl=await f.h.getFile(),old=byPath[f.path];
+      if(old&&old.size==fl.size&&old.mtime==fl.lastModified&&old.status!='missing'&&old.status!='quarantine')continue;
+      const c=await classify(fl,f.path);
+      up.push({user_id:uid(),path:f.path,size:fl.size,mtime:fl.lastModified,...c,status:old?(old.status=='new'?'new':'ok'):(first?'ok':'new'),updated_at:new Date().toISOString()})}
+    /* 사라진 파일: 격리 폴더에 있으면 격리, 이름만 바뀐 것(같은 내용)이면 옮겨 붙이기, 아니면 '사라짐' */
+    const gone=S.items.filter(x=>!now.has(x.path)&&x.status!='missing');
+    for(const g of gone){if(qset.has(g.path)){if(g.status!='quarantine')await patch(g.id,{status:'quarantine'});continue}
+      const k=up.findIndex(u=>!byPath[u.path]&&u.ihash&&u.ihash==g.ihash&&u.size==g.size);
+      if(k>=0){const u=up.splice(k,1)[0];await patch(g.id,{path:u.path,mtime:u.mtime,status:g.status=='quarantine'?'ok':g.status});continue}
+      if(g.status!='quarantine')await patch(g.id,{status:'missing'})}
+    for(let a=0;a<up.length;a+=200){say(`저장 중… ${Math.min(a+200,up.length)}/${up.length}`);
+      await Core.rest('sscc_item?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(up.slice(a,a+200))})}
+    await load();prog(0,0);const nn=up.filter(u=>u.status=='new').length;
+    say(`스캔 끝 · 파일 ${files.length}개${up.length?' · 새로 읽음 '+up.length:''}${nn?' · 새 CC '+nn:''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`);
+    localStorage.setItem('sscc:scan',Date.now())}
+  catch(e){prog(0,0);say('스캔 실패: '+e.message)}
+  S.scanning=false;render()}
+async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
+
+/* ---------------- 거르기 ---------------- */
+function counts(){const c={all:0,new:0,untag:0,dup:0,quarantine:0,missing:0,kind:{},gender:{},tag:{}};const dupH={};
+  S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
+  S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
+    c.all++;if(x.status=='new')c.new++;if(!(TOF[x.id]||[]).length)c.untag++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
+    c.kind[x.kind]=(c.kind[x.kind]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;
+    const up=new Set();(TOF[x.id]||[]).forEach(t=>{let y=TAGS[t],g=0;while(y&&g++<10){up.add(y.id);y=TAGS[y.parent_id]}});up.forEach(t=>c.tag[t]=(c.tag[t]||0)+1)});   /* 위 태그 숫자 = 하위 태그까지 합친 CC 수 */
+  c.dupH=dupH;return c}
+function list(){const C=counts();let L=S.items;const v=S.view;
+  if(v=='quarantine')L=L.filter(x=>x.status=='quarantine');else if(v=='missing')L=L.filter(x=>x.status=='missing');
+  else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1)}
+  if(S.kind)L=L.filter(x=>x.kind==S.kind);
+  if(S.gender)L=L.filter(x=>S.gender=='u'?x.gender=='u':x.gender==S.gender||x.gender=='u');
+  if(S.tag){const D=desc(S.tag);L=L.filter(x=>(TOF[x.id]||[]).some(t=>D.has(t)))}
+  if(S.q){const q=S.q.toLowerCase();L=L.filter(x=>(x.path+' '+(x.name||'')+' '+(x.memo||'')+' '+(TOF[x.id]||[]).map(t=>TAGS[t]&&TAGS[t].name).join(' ')).toLowerCase().includes(q))}
+  const so={new:(a,b)=>(b.first_seen||'').localeCompare(a.first_seen||'')||(b.mtime||0)-(a.mtime||0),date:(a,b)=>(b.mtime||0)-(a.mtime||0),name:(a,b)=>fname(a.path).localeCompare(fname(b.path),'ko'),size:(a,b)=>(b.size||0)-(a.size||0)}[S.sort];
+  if(v=='dup')L=[...L].sort((a,b)=>a.ihash.localeCompare(b.ihash)||so(a,b));else L=[...L].sort(so);return L}
+
+/* ---------------- 화면 ---------------- */
+function render(){
+  if(!Core.ses())return loginView();
+  if(!S.root)return gateView();
+  if(!$('#main')){$('#app').innerHTML=`<div id=hd><span class=logo>sscc</span><button id=scanb class=pri data-a=scan>스캔</button><span id=scanmsg></span><span class=sp></span>
+    <button class=ib data-a=install id=instb title="앱 설치" hidden>⤓</button><button class=ib data-a=reload title="새로고침">↻</button><button class=ib data-a=logout title="로그아웃">⎋</button></div>
+    <div id=main><nav id=side></nav><section id=grid><div id=tool></div><div id=cards></div></section><aside id=det></aside></div>`;instBtn()}
+  $('#scanb').disabled=S.scanning;$('#scanb').textContent=S.scanning?'스캔 중…':'스캔';
+  renderSide();renderTool();renderCards();renderDet()}
+function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==k?' on':''}" data-a=view data-k=${k}>${dot&&n?'<span class=dot></span>':''}${l}<span class=n>${n}</span></div>`;
+  const kv=(k,l,n)=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k="${k}">${l}<span class=n>${n}</span></div>`;
+  const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
+    return`<div class="tg${S.tag==t.id?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}</span><span class=n>${C.tag[t.id]||''}</span>
+      <span class=ta><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${has&&op?tree(t.id,dep+1):''}`}).join('');
+  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
+    <div class=sh>종류${S.kind?'<span class=sp></span><button class=ib data-a=kind data-k="" style="font-size:11px">전체</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>kv(k,l,C.kind[k])).join('')}
+    <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
+    <div class=sh>태그<span class=sp></span>${S.tag?'<button class=ib data-a=tag data-id="" style="font-size:11px">해제</button>':''}<button class=ib data-a=tadd data-id="" title="새 태그" style="font-size:14px">＋</button></div>
+    <div id=tree data-drop="">${tree('',0)||'<div class="mut" style="padding:4px 14px">＋로 태그를 만들어요. 태그를 끌어 다른 태그 위에 놓으면 그 아래로 들어가요.</div>'}</div>`}
+function renderTool(){const n=S.sel.size,v=S.view;
+  $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
+    <span class=mut id=cnt></span><span class=sp></span>
+    <span id=selbar>${n>1?`<b>${n}개 선택</b><div class=pk data-pk=bulk><input placeholder="태그 달기 (엔터)" autocomplete=off></div><button data-a=bulkrm>태그 빼기…</button>${v=='new'?'<button data-a=bulkok>확인 처리</button>':''}${v=='quarantine'?'<button data-a=bulkrestore>복원</button>':'<button data-a=bulkq>격리</button>'}<button data-a=selnone>선택 해제</button>`:v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
+function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':'';
+  const u=TH.get(thKey(x));
+  return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[x.kind]||x.kind,gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
+function renderCards(){const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+  $('#cards').classList.toggle('multi',S.sel.size>1);
+  $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?'해당하는 CC가 없어요':'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
+  g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
+function refreshCards(ids){ids.forEach(id=>{const el=document.querySelector(`.cd[data-id="${id}"]`),x=byId(id);if(el&&x){const t=document.createElement('div');t.innerHTML=card(x);const n=t.firstChild;el.replaceWith(n);IO&&IO.observe(n)}})}
+function selClasses(){document.querySelectorAll('#cards .cd').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));$('#cards').classList.toggle('multi',S.sel.size>1)}
+function renderDet(){const d=$('#det');if(S.sel.size!==1){d.innerHTML=S.sel.size>1?`<p><b>${S.sel.size}개 선택</b></p><p class=mut>가운데 위 줄에서 태그 달기·빼기, 격리를 한꺼번에 할 수 있어요.<br>Ctrl+클릭: 하나씩 더하기 · Shift+클릭: 범위</p>`:
+    `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· Ctrl+클릭으로 여러 개, Shift+클릭으로 범위 선택<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
+  const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
+  d.innerHTML=`<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
+   <div class=kv><b>종류</b><span>${E(KN[x.kind]||x.kind)}${x.body&&x.kind!='hair'&&BODY[x.body]&&BODY[x.body]!=KN[x.kind]?' · '+BODY[x.body]:''}${x.body&&!BODY[x.body]&&x.kind!='object'?' (#'+x.body+')':''}</span>
+   ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
+   ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
+   <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}</span>
+   <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
+   ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
+   <div class=dl>태그</div><div class=chips>${tg.map(t=>`<span class=chip title="${E(tpath(t))}">${E(TAGS[t]?TAGS[t].name:'?')}<button data-a=untag data-id=${t} title="빼기">×</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
+   <div class=pk data-pk=one><input placeholder="태그 달기 — 타이핑 후 엔터 (없으면 새로)" autocomplete=off></div>
+   <div class=dl>메모</div><textarea id=memo placeholder="출처, 크리에이터, 메모…">${E(x.memo||'')}</textarea>
+   <div class=bar>${x.status=='new'?'<button class=pri data-a=ok1>확인 처리</button>':''}
+    ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>`;
+  thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
+
+/* ---------------- 태그 고르기 칸 ---------------- */
+const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
+document.addEventListener('input',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
+document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
+document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
+function pkList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › ');let L=allPaths().filter(x=>!q||x.p.toLowerCase().includes(q)).slice(0,40);
+  let l=pk.querySelector('.pkl');if(!l){l=document.createElement('div');l.className='pkl';pk.appendChild(l)}
+  const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
+  l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(v.replace(/\s*>\s*/g,' › '))}」</div>`:'');
+  if(!l.innerHTML)l.remove()}
+document.addEventListener('keydown',async e=>{const pk=e.target.closest&&e.target.closest('.pk');if(!pk)return;const l=pk.querySelector('.pkl');
+  if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!l)return;e.preventDefault();const o=[...l.children],i=o.findIndex(x=>x.classList.contains('on'));o.forEach(x=>x.classList.remove('on'));const n=o[(i+(e.key=='ArrowDown'?1:-1)+o.length)%o.length];n.classList.add('on');n.scrollIntoView({block:'nearest'})}
+  else if(e.key=='Enter'){e.preventDefault();const on=l&&l.querySelector('.on');await pkChoose(pk,on)}else if(e.key=='Escape'&&l)l.remove()});
+document.addEventListener('mousedown',async e=>{const o=e.target.closest('.pkl>div');if(!o)return;e.preventDefault();await pkChoose(o.closest('.pk'),o)});
+async function pkChoose(pk,on){const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
+  if(!id){if(!v)return;id=await ensurePath(v)}if(!id)return;inp.value='';const l=pk.querySelector('.pkl');l&&l.remove();
+  const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel];await addTag(ids,id);const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus()}
+async function ensurePath(v){const parts=v.split(/\s*[>›]\s*/).map(s=>s.trim()).filter(Boolean);let pid=null;
+  for(const n of parts){let t=S.tags.find(t=>(t.parent_id||null)==pid&&t.name.toLowerCase()==n.toLowerCase());
+    if(!t){const r=await Core.rest('sscc_tag',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({user_id:uid(),name:n,parent_id:pid,sort:(KIDS[pid||'']||[]).length})});t=r[0];S.tags.push(t);idx()}
+    if(pid)S.open.add(pid);pid=t.id}
+  saveOpen();return pid}
+async function addTag(ids,tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));if(!rows.length)return;
+  await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});
+  S.it.push(...rows.map(r=>({item_id:r.item_id,tag_id:r.tag_id})));idx();renderSide();renderDet();refreshCards(ids);renderToolCount()}
+async function rmTag(ids,tid){await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});S.it=S.it.filter(r=>!(r.tag_id==tid&&ids.includes(r.item_id)));idx();renderSide();renderDet();refreshCards(ids)}
+function renderToolCount(){const c=$('#cnt');if(c)c.textContent=list().length+'개'}
+const saveOpen=()=>localStorage.setItem('sscc:open',JSON.stringify([...S.open]));
+
+/* ---------------- 파일 옮기기 (격리·복원·삭제) ---------------- */
+async function dirAt(root,parts,create){let d=root;for(const p of parts)d=await d.getDirectoryHandle(p,{create});return d}
+async function moveFile(it,toQ){const a=it.path.split('/'),nm=a.pop();
+  const sd=await dirAt(S.root,[toQ?'Mods':QDIR,...a],false),dd=await dirAt(S.root,[toQ?QDIR:'Mods',...a],true),fh=await sd.getFileHandle(nm);
+  if(typeof fh.move==='function'){try{await fh.move(dd);return}catch(e){}}
+  const f=await fh.getFile(),nh=await dd.getFileHandle(nm,{create:true}),w=await nh.createWritable();await w.write(f);await w.close();await sd.removeEntry(nm)}
+async function needWrite(){if(await S.root.queryPermission({mode:'readwrite'})==='granted')return true;return(await S.root.requestPermission({mode:'readwrite'}))==='granted'}
+async function quarantine(ids,back){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');let ok=0,bad=[];
+  for(const id of ids){const it=byId(id);try{await moveFile(it,!back);await patch(id,{status:back?'ok':'quarantine'});ok++}catch(e){bad.push(fname(it.path)+': '+e.message)}}
+  S.sel.clear();say(`${back?'복원':'격리'} ${ok}개`+(bad.length?` · 실패 ${bad.length}`:''));if(bad.length)alert(bad.join('\n'));render()}
+async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)}」을(를) 완전히 지울까요?\n휴지통으로 가지 않고 바로 지워져서 되돌릴 수 없어요.`))return;
+  if(!(await needWrite()))return;try{const a=it.path.split('/'),nm=a.pop();await(await dirAt(S.root,[QDIR,...a],false)).removeEntry(nm)}catch(e){if(!confirm('파일을 못 지웠어요('+e.message+'). 목록에서만 지울까요?'))return}
+  await Core.rest(`sscc_item?id=eq.${id}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=id);S.it=S.it.filter(r=>r.item_id!=id);idx();S.sel.clear();render()}
+
+/* ---------------- 클릭 ---------------- */
+document.addEventListener('change',e=>{if(e.target.id=='so'){S.sort=e.target.value;renderCards()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;
+ try{switch(a){
+  case'reload':return location.reload();
+  case'install':return doInstall();
+  case'logout':if(!confirm('로그아웃할까요? (모든 앱에서 로그아웃돼요)'))return;await Core.logout();return render();
+  case'scan':return scan();
+  case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){S.root=h;S.pending=null;render();if(!S.items.length)scan()}return}
+  case'view':S.view=k;S.sel.clear();S.top=1;break;
+  case'kind':S.kind=S.kind==k?'':k;S.top=1;break;
+  case'gender':S.gender=k;S.top=1;break;
+  case'fold':e.stopPropagation();S.open.has(id)?S.open.delete(id):S.open.add(id);saveOpen();return renderSide();
+  case'tag':S.tag=S.tag==id?'':id;S.top=1;break;
+  case'tadd':{e.stopPropagation();const n=prompt(id?`「${tpath(id)}」 아래에 만들 태그 이름`:'새 태그 이름 (헤어>길이>롱 처럼 쓰면 계층으로)');if(!n||!n.trim())return;await ensurePath((id?tpath(id).replace(/ › /g,'>')+'>':'')+n.trim());if(id)S.open.add(id),saveOpen();return renderSide()}
+  case'tren':{e.stopPropagation();const t=TAGS[id],n=prompt('새 이름',t.name);if(!n||!n.trim()||n.trim()==t.name)return;await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({name:n.trim()})});t.name=n.trim();idx();renderSide();return renderDet()}
+  case'tdel':{e.stopPropagation();const D=desc(id),n=S.it.filter(r=>D.has(r.tag_id)).length;if(!confirm(`태그 「${tpath(id)}」${D.size>1?`와 하위 태그 ${D.size-1}개`:''}를 지울까요?${n?`\n붙어 있던 ${n}곳에서 빠져요(CC 파일은 그대로).`:''}`))return;
+    await Core.rest(`sscc_tag?id=eq.${id}`,{method:'DELETE'});S.tags=S.tags.filter(t=>!D.has(t.id));S.it=S.it.filter(r=>!D.has(r.tag_id));if(D.has(S.tag))S.tag='';idx();break}
+  case'pick':{const L=list().map(x=>x.id);
+    if(e.shiftKey&&S.last){const i=L.indexOf(S.last),j=L.indexOf(id);if(i>=0&&j>=0){const[x,y]=i<j?[i,j]:[j,i];if(!e.ctrlKey&&!e.metaKey)S.sel.clear();L.slice(x,y+1).forEach(v=>S.sel.add(v))}}
+    else if(e.ctrlKey||e.metaKey||e.target.classList.contains('ck')){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.last=id}
+    else{S.sel.clear();S.sel.add(id);S.last=id}
+    selClasses();renderTool();renderDet();if(innerWidth<=700&&S.sel.size==1)$('#main').className='m-det';return}
+  case'selnone':S.sel.clear();selClasses();renderTool();return renderDet();
+  case'untag':return rmTag([[...S.sel][0]],id);
+  case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
+    const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
+  case'ok1':await patch([...S.sel][0],{status:'ok'});break;
+  case'bulkok':for(const i of S.sel)await patch(i,{status:'ok'});S.sel.clear();break;
+  case'allok':{const L=S.items.filter(x=>x.status=='new');if(!confirm(`새 CC ${L.length}개를 모두 확인 처리할까요?`))return;await Core.rest('sscc_item?status=eq.new',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'ok'})});L.forEach(x=>x.status='ok');break}
+  case'q1':return quarantine([...S.sel],false);
+  case'bulkq':if(!confirm(`${S.sel.size}개를 격리 폴더로 옮길까요? (게임이 안 읽게 돼요, 언제든 복원)`))return;return quarantine([...S.sel],false);
+  case'restore1':return quarantine([...S.sel],true);
+  case'bulkrestore':return quarantine([...S.sel],true);
+  case'del1':return hardDelete([...S.sel][0]);
+  case'forget1':{const i=[...S.sel][0];if(!confirm('목록에서 지울까요? (붙인 태그도 같이 지워져요)'))return;await Core.rest(`sscc_item?id=eq.${i}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=i);S.it=S.it.filter(r=>r.item_id!=i);idx();S.sel.clear();break}
+  default:return}
+  render()}catch(x){alert(x.message)}});
+/* 태그 끌어 놓기: 다른 태그 위 = 그 아래로, 빈 곳 = 맨 위 단계로 */
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.tg');if(t){e.dataTransfer.setData('text/sscc-tag',t.dataset.id);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const t=e.target.closest&&(e.target.closest('.tg')||e.target.closest('#tree'));if(t&&e.dataTransfer.types.includes('text/sscc-tag')){e.preventDefault();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(t.classList.contains('tg'))t.classList.add('drop')}});
+document.addEventListener('drop',async e=>{const id=e.dataTransfer.getData('text/sscc-tag');if(!id)return;e.preventDefault();document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  const t=e.target.closest('.tg'),to=t?t.dataset.id:null;if(to==id||(to&&desc(id).has(to)))return;
+  await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({parent_id:to})});TAGS[id].parent_id=to;if(to)S.open.add(to),saveOpen();idx();renderSide()});
+
+/* ---------------- 시작 화면들 ---------------- */
+function loginView(){$('#app').innerHTML=`<form class=lg id=lf><h2>sscc</h2><input id=em type=email placeholder="이메일" autocomplete=username><input id=pw type=password placeholder="비밀번호" autocomplete=current-password><button class=pri>로그인</button><p id=lm class=mut></p></form>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();try{await Core.login($('#em').value.trim(),$('#pw').value);boot()}catch(x){$('#lm').textContent=x.message}}}
+function gateView(msg){$('#app').innerHTML=`<div class=gate><h3>sscc 심즈 CC 관리</h3>${msg||''}</div>`}
+async function boot(){
+  if(!window.Core)return gateView('<p>공용 파일(core.v1.js)을 못 불러왔어요. 새로고침해 주세요.</p>');
+  if(!Core.ses())return loginView();
+  if(!window.showDirectoryPicker||!window.Media)return gateView('<p>PC의 크롬이나 엣지에서 열어 주세요. (폴더를 직접 읽는 기능이 필요해요)</p>');
+  let h=null;try{h=await Promise.race([Media.folder.own('smsm-s4'),new Promise(r=>setTimeout(()=>r(null),5000))])}catch(e){}
+  if(!h)return gateView(`<p>Mods 폴더를 아직 몰라요.</p><p class=mut>mnmn › '원본 폴더' 탭 › <b>smsm 심즈4 게임 폴더</b>에서 「폴더 지정」을 누르고 <b>문서 › Electronic Arts › The Sims 4</b> 폴더를 골라 주세요. 그다음 이 화면을 새로고침하면 돼요.</p><p><a href="https://jjojjolonglong-sudo.github.io/mnmn/" target=_blank>mnmn 열기 ↗</a> <button data-a=reload>새로고침</button></p>`);
+  try{await h.getDirectoryHandle('Mods')}catch(e){if(e.name!=='NotAllowedError'&&e.name!=='SecurityError')return gateView(`<p>지정된 폴더 「${E(h.name)}」 안에 Mods 폴더가 없어요.</p><p class=mut>mnmn에서 <b>The Sims 4</b> 폴더(Mods·saves·Tray가 들어 있는 폴더)를 다시 지정해 주세요.</p>`)}
+  try{await load()}catch(e){return gateView('<p>데이터를 못 불러왔어요: '+E(e.message)+'</p><button data-a=reload>새로고침</button>')}
+  const p=await Promise.race([h.queryPermission({mode:'readwrite'}),new Promise(r=>setTimeout(()=>r('timeout'),5000))]);
+  if(p!=='granted'){S.pending=h;return gateView(p=='timeout'?'<p>폴더가 응답하지 않아요. 잠시 뒤 새로고침해 주세요.</p>':`<p>「${E(h.name)}」 폴더를 읽고 정리하려면 허용이 필요해요.</p><button class=pri data-a=perm>폴더 허용</button>`)}
+  S.root=h;render();
+  const last=+localStorage.getItem('sscc:scan')||0;if(!S.items.length||Date.now()-last>36e5)scan()}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+var DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e;instBtn()});
+const SA=matchMedia('(display-mode: standalone)').matches;
+function instBtn(){const b=$('#instb');if(b)b.hidden=SA}
+async function doInstall(){if(DP){DP.prompt();await DP.userChoice.catch(()=>{});DP=null;return}
+  let inst=false;try{inst=navigator.getInstalledRelatedApps&&(await navigator.getInstalledRelatedApps()).length>0}catch(e){}
+  alert(inst?'이미 설치돼 있어요. 앱을 지우고 다시 열면 설치 버튼이 생겨요.':'주소창 오른쪽의 설치 아이콘을 눌러 주세요. (아이폰은 공유 → 홈 화면에 추가)')}
+boot();
+</script>
+</body></html>
