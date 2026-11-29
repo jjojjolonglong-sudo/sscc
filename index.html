@@ -343,15 +343,16 @@ function renderCards(){const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').text
 function refreshCards(ids){ids.forEach(id=>{const el=document.querySelector(`.cd[data-id="${id}"]`),x=byId(id);if(el&&x){const t=document.createElement('div');t.innerHTML=card(x);const n=t.firstChild;el.replaceWith(n);IO&&IO.observe(n)}})}
 function selClasses(){document.querySelectorAll('#cards .cd').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));$('#cards').classList.toggle('multi',S.multi||S.sel.size>1)}
 /* 여러 개 골랐을 때 오른쪽: 한꺼번에 태그 달기·빼기, 종류·제작자, 확인 처리·격리 */
-function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={},key=ids.slice().sort().join();if(S.pk!==key){S.pk=key;S.pend=[];S.prm=new Set()}its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={},key=ids.slice().sort().join();if(S.pk!==key){S.pk=key;S.pend=[];S.prm=new Set();S.pkind=''}its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
   const ts=Object.keys(cnt).filter(t=>TAGS[t]).sort((a,b)=>cnt[b]-cnt[a]||tpath(a).localeCompare(tpath(b),'ko')),q=its.filter(x=>x.status=='quarantine').length,nw=its.filter(x=>x.status=='new').length;
   d.innerHTML=`<div class=dt>${ids.length}개 선택</div><div class=mstrip>${its.slice(0,24).map(x=>`<div class=ms data-id=${x.id}></div>`).join('')}${its.length>24?`<span class=mut>외 ${its.length-24}</span>`:''}</div>
    <div class=dl>태그 한꺼번에 달기</div><div class=pk data-pk=bulk><input placeholder="타이핑 후 엔터 — 고른 CC 모두에 (없으면 새로)" autocomplete=off></div>
    ${S.pend.length?`<div class=chips style="margin-top:6px">${S.pend.map((p,i)=>`<span class="chip pend" title="${E(p.id?tpath(p.id):p.v)}">＋ ${E(p.id?TAGS[p.id].name:p.v.split(/\s*[>›]\s*/).pop())}${p.id?'':'<span class=mut style="font-size:10.5px;margin-left:3px">새 태그</span>'}<button data-a=pendrm data-i=${i}>×</button></span>`).join('')}</div>`:''}
    <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 빼기, 다시 누르면 취소)</span></div><div class=chips>${ts.map(t=>`<span class="chip${S.prm.has(t)?' off':''}" title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>${S.prm.has(t)?'↺':'×'}</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
-   ${S.pend.length||S.prm.size?`<div class=bar style="margin-top:10px"><button class=pri data-a=tagsave>태그 저장 (${S.pend.length?'더하기 '+S.pend.length:''}${S.pend.length&&S.prm.size?' · ':''}${S.prm.size?'빼기 '+S.prm.size:''})</button><button data-a=tagcancel>취소</button></div>`:''}
-   <div class=kv style="margin-top:14px"><b>종류</b><span><select id=bkfix class=ks><option value=''>바꾸기…</option>${KINDS.map(([k,l])=>`<option value=${k}>${l}</option>`).join('')}</select></span>
-   <b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
+   <div class=dl>종류 <span style="font-weight:400">(지금: ${(()=>{const c={};its.forEach(x=>{const l=(KINDS.find(k=>k[0]==K(x))||[,K(x)||'?'])[1];c[l]=(c[l]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([l,n])=>E(l)+' '+n).join(' · ')})()})</span></div>
+   <select id=bkfix class=ks style="${S.pkind?'border-style:dashed;border-color:var(--ac)':''}"><option value=''>그대로</option>${KINDS.map(([k,l])=>`<option value=${k}${S.pkind==k?' selected':''}>${l}(으)로 바꾸기</option>`).join('')}</select>
+   ${S.pend.length||S.prm.size||S.pkind?`<div class=bar style="margin-top:10px"><button class=pri data-a=tagsave>저장 (${[S.pend.length?'태그 더하기 '+S.pend.length:'',S.prm.size?'태그 빼기 '+S.prm.size:'',S.pkind?'종류 바꾸기':''].filter(Boolean).join(' · ')})</button><button data-a=tagcancel>취소</button></div>`:''}
+   <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q?`<button data-a=bulkq>격리 (${its.length-q})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
 function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(S.sel.size!==1){d.innerHTML=
@@ -436,7 +437,8 @@ async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)
 
 /* ---------------- 클릭 ---------------- */
 document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.target.value;renderCards()}
-  if(e.target.id=='kfix'||e.target.id=='bkfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
+  if(e.target.id=='bkfix'){S.pkind=e.target.value;return renderDet()}
+  if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}renderSide();renderDet();refreshCards(ids);if(e.target.id=='bkfix')e.target.value=''}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;
  try{switch(a){
@@ -468,13 +470,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'multi':S.multi=!S.multi;if(!S.multi&&S.sel.size>1){S.sel.clear();renderDet()}selClasses();return renderTool();
   case'untagall':S.prm.has(id)?S.prm.delete(id):S.prm.add(id);return renderDet();
   case'pendrm':S.pend.splice(+b.dataset.i,1);return renderDet();
-  case'tagcancel':S.pend=[];S.prm=new Set();return renderDet();
+  case'tagcancel':S.pend=[];S.prm=new Set();S.pkind='';return renderDet();
   case'tagsave':{const ids=[...S.sel];b.disabled=true;b.textContent='저장하는 중…';
-    try{for(const p of S.pend){const tid=p.id||await ensurePath(p.v,p.kind);if(tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));
+    try{for(const p of S.pend){const tid=p.id||await ensurePath(p.v,S.pkind||p.kind);if(tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));
           if(rows.length){await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});S.it.push(...rows.map(r=>({item_id:r.item_id,tag_id:r.tag_id})));idx()}}}
         for(const tid of S.prm)await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});
+        if(S.pkind){const v=S.pkind,same=ids.filter(i=>byId(i).kind==v),diff=ids.filter(i=>byId(i).kind!=v);
+          if(same.length)await Core.rest(`sscc_item?id=in.(${same.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:null})});
+          if(diff.length)await Core.rest(`sscc_item?id=in.(${diff.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:v})})}
     }catch(err){alert('저장 실패: '+err.message)}
-    S.pend=[];S.prm=new Set();return refreshAll()}
+    S.pend=[];S.prm=new Set();S.pkind='';return refreshAll()}
   case'untag':return rmTag([[...S.sel][0]],id);
   case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
     const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
