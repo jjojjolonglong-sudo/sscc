@@ -152,7 +152,7 @@ dialog::backdrop{background:#0005}
    ========================================================================= */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QDIR='sscc_격리',ODIR='sscc_원본';
-const S={tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
+const S={tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',age:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
 const uid=()=>Core.ses()&&Core.ses().user.id;
 const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
 const say=t=>{const m=$('#scanmsg');if(m)m.textContent=t||''};
@@ -164,6 +164,7 @@ const KINDS=[['hair','헤어'],['top','상의'],['bottom','하의'],['full','전
 const KN=Object.fromEntries(KINDS);
 const K=x=>x.kind_fix||x.kind;   /* 직접 고친 종류가 있으면 그것 */
 function kindOf(b){if(b==2)return'hair';if(b==6)return'top';if(b==7)return'bottom';if(b==5)return'full';if(b==8)return'shoes';if(b==1)return'hat';if(b>=9&&b<=28)return'acc';if((b>=29&&b<=34)||b==37)return'makeup';if(b==36)return'socks';if(b==35||b>=38)return'skin';return'cas'}
+const AGEG=[['inf','영아',0x81],['tod','유아',2],['chi','어린이',4],['tya','청소년~노년',0x78]],AGEM=Object.fromEntries(AGEG.map(g=>[g[0],g[2]]));
 const AGES=[[0x80,'영아'],[2,'유아'],[4,'어린이'],[8,'청소년'],[0x10,'청년'],[0x20,'중년'],[0x40,'노년']];
 const ageTxt=a=>{if(!a)return'';const L=AGES.filter(([b])=>a&b).map(x=>x[1]);return (a&0x78)==0x78&&!(a&6)?'청소년~노년':L.join('·')};
 const gTxt=g=>g=='f'?'여':g=='m'?'남':g=='u'?'공용':'';
@@ -328,11 +329,11 @@ function diff(o,c,size){const ch=[],g=v=>gTxt(v)||'없음',a=v=>ageTxt(v)||'없�
 async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
 
 /* ---------------- 거르기 ---------------- */
-function counts(){const c={lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},tag:{}};const dupH={};
+function counts(){const c={lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},age:{},tag:{}};const dupH={};
   S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
   S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
     c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(x.lock>0&&swCAS(x))c.lock++;if(K(x)=='hair'&&x.swatch&&!swOK(x.swatch))c.swfix++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
-    c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;
+    c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;if(x.ages)for(const[k,,m]of AGEG)if(x.ages&m)c.age[k]=(c.age[k]||0)+1;
     const up=new Set();(TOF[x.id]||[]).forEach(t=>{let y=TAGS[t],g=0;while(y&&g++<10){up.add(y.id);y=TAGS[y.parent_id]}});up.forEach(t=>c.tag[t]=(c.tag[t]||0)+1)});   /* 위 태그 숫자 = 하위 태그까지 합친 CC 수 */
   c.one={};S.tags.filter(t=>t.one).forEach(a=>{let m=0,o=0;S.items.forEach(x=>{if(!oneScope(a,x))return;const n=oneState(a,x);if(!n)m++;else if(n>1)o++});c.one[a.id]={m,o}});
   c.dupH=dupH;return c}
@@ -340,6 +341,7 @@ function list(){const C=counts();let L=S.items;const v=S.view;
   if(v=='quarantine')L=L.filter(x=>x.status=='quarantine');else if(v=='missing')L=L.filter(x=>x.status=='missing');
   else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src);if(v=='lock')L=L.filter(x=>x.lock>0&&swCAS(x));if(v=='swfix')L=L.filter(x=>K(x)=='hair'&&x.swatch&&!swOK(x.swatch))}
   if(S.kind)L=L.filter(x=>K(x)==S.kind);
+  if(S.age)L=L.filter(x=>x.ages&AGEM[S.age]);
   if(S.gender)L=L.filter(x=>S.gender=='u'?x.gender=='u':x.gender==S.gender||x.gender=='u');
   for(const tg of S.tf){if(!TAGS[tg])continue;const D=desc(tg);L=L.filter(x=>(TOF[x.id]||[]).some(t=>D.has(t)))}   /* 고른 태그를 모두 가진 CC만 */
   if(S.creator)L=L.filter(x=>crKey(x)==S.creator);
@@ -363,6 +365,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
   $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
+    <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${[...KINDS.filter(([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length),['','공통']].map(([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk);
       return`<div class="tg kr${k&&S.kind==k?' on':''}" ${k?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}</span><span class=n>${k?C.kind[k]||0:''}</span>
@@ -650,7 +653,7 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
   if(e.target.id=='crsu'){return}
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
  try{switch(a){
   case'reload':return location.reload();
   case'install':return doInstall();
@@ -660,6 +663,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'view':S.view=k;S.sel.clear();S.top=1;break;
   case'kind':if(S.tmulti||b.closest('.fch'))S.kind=S.kind==k?'':k;else{const same=S.kind==k&&!S.tf.size;S.tf.clear();S.miss=null;S.kind=same?'':k}S.top=1;break;
   case'gender':S.gender=k;S.top=1;break;
+  case'age':S.age=k;S.top=1;break;
   case'fold':e.stopPropagation();S.open.has(id)?S.open.delete(id):S.open.add(id);saveOpen();return renderSide();
   case'tag':if(S.tmulti||b.closest('.fch'))S.tf.has(id)?S.tf.delete(id):S.tf.add(id);else{const same=S.tf.size==1&&S.tf.has(id)&&!S.kind;S.tf.clear();S.kind='';S.miss=null;if(!same)S.tf.add(id)}S.top=1;break;
   case'tmulti':S.tmulti=!S.tmulti;try{localStorage.setItem('sscc:tmulti',S.tmulti?'1':'')}catch(_){}return renderSide();
