@@ -9,7 +9,7 @@
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/core.v1.js" data-app="sscc"></script>
 <script src="https://jjojjolonglong-sudo.github.io/mnmn/media.js"></script>
 <style>
-:root{--bg:#f3f4f1;--card:#fff;--fg:#24272b;--mut:#8b8f94;--ln:#dcded9;--ac:#2f7d5e;--acl:#e3f0e9;--new:#e8a33d;--bad:#b8443a;--side:230px;--det:330px;--hd:46px}
+:root{--bg:#f3f4f1;--card:#fff;--fg:#24272b;--mut:#8b8f94;--ln:#dcded9;--ac:#2f7d5e;--acl:#e3f0e9;--new:#e8a33d;--bad:#b8443a;--side:230px;--det:560px;--hd:46px}
 [hidden]{display:none!important}
 *{box-sizing:border-box;border-radius:0}
 html,body{overscroll-behavior:none;height:100%;overflow:hidden}
@@ -28,9 +28,10 @@ button:disabled{opacity:.45;cursor:default}
 #hd .sp{flex:1}
 #scanmsg{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #app{height:100%}
-#main{display:grid;grid-template-columns:var(--side) 1fr var(--det);height:calc(100vh - var(--hd));height:calc(100dvh - var(--hd))}
+#main{position:relative;display:grid;grid-template-columns:var(--side) 1fr var(--det);height:calc(100vh - var(--hd));height:calc(100dvh - var(--hd))}
 #side,#grid,#det{overflow:auto;min-height:0}
 #side{border-right:1px solid var(--ln);padding:8px 0 70px}
+#dsz{position:absolute;top:0;bottom:0;right:calc(var(--det) - 4px);width:8px;cursor:col-resize;z-index:5}#dsz:hover,#dsz.on{background:linear-gradient(90deg,transparent 3px,var(--ac) 3px,var(--ac) 5px,transparent 5px)}
 #det{border-left:1px solid var(--ln);background:var(--card);padding:14px 14px 40px}
 .sh{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;padding:12px 14px 4px;display:flex;align-items:center}
 .sh .sp{flex:1}
@@ -70,7 +71,7 @@ button:disabled{opacity:.45;cursor:default}
 .cd.sel .ck::after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .empty{padding:40px 20px;color:var(--mut);text-align:center}
 /* 오른쪽 상세 */
-.dth{background:#eef0ec;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.dth{background:#eef0ec;aspect-ratio:1;max-height:320px;width:100%;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
 .dth img{width:100%;height:100%;object-fit:contain}
 .dt{font-weight:700;font-size:14px;word-break:break-all}
 .kv{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:10px 0;font-size:12px}
@@ -89,7 +90,7 @@ button:disabled{opacity:.45;cursor:default}
 #grid.swm #tool{display:none}#grid.swm #cards{display:block;padding:0}
 .swp{padding:14px 16px 30px;max-width:980px}.swh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.swh b{font-size:14px}.swh .sp,.swsec .sp,.swbar .sp{flex:1}
 .swsum{font-size:12.5px;margin:0 0 12px;color:var(--fg)}
-.swsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;margin:16px 0 8px}.swsec .mut{font-weight:400}.swsec button{font-size:12px;padding:3px 8px;font-weight:400}
+.swsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;margin:16px 0 8px}.swsec{flex-wrap:wrap;white-space:nowrap;row-gap:6px}.swsec>.mut{white-space:normal;font-weight:400;flex:1 1 220px;min-width:0}.swsec>button{flex:none}.swh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.swbar{flex-wrap:wrap}.swsec .mut{font-weight:400}.swsec button{font-size:12px;padding:3px 8px;font-weight:400}
 .eag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
 .eac{display:grid;grid-template-columns:18px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:6px;padding:5px 6px;border:1px solid var(--ln);background:var(--card);font-size:12px}
 .eac .sq{width:18px;height:18px;border:1px solid rgba(0,0,0,.15)}.eac .st{font-size:11px;color:var(--mut);white-space:nowrap}.eac .st input{vertical-align:-2px;margin:0 2px 0 0}
@@ -99,9 +100,10 @@ button:disabled{opacity:.45;cursor:default}
 .swr{display:grid;grid-template-columns:16px 22px 44px minmax(0,1fr) 100px;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-size:12px}
 .swr .sq{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);flex:0 0 auto}.swr .tpv{width:44px;height:44px;background:#f0f1ee;flex:0 0 auto}.swr .jd{flex:1}
 .swr input[type=checkbox]{margin:0;width:15px;height:15px}.tpv[data-a],.fpv[data-a]{cursor:zoom-in}.tpv.zon,.fpv.zon{outline:2px solid var(--ac);outline-offset:1px}
-.zbox{border:1px solid var(--ln)}.zh{display:flex;align-items:center;gap:4px;padding:4px;border-bottom:1px solid var(--ln);font-size:12px}.zh .zt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zh .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--ln)}
+.zbox{border:1px solid var(--ln);margin-bottom:14px}.zh{display:flex;align-items:center;gap:4px;padding:4px;border-bottom:1px solid var(--ln);font-size:12px}.zh .zt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.zh .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--ln)}
 .zh button{padding:0 7px;min-width:24px}.zimg{position:relative;aspect-ratio:1;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px}.zimg canvas{display:block;position:absolute;inset:0}.zmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px}
 .zsw{display:flex;border-top:1px solid var(--ln)}.zsw button{flex:1;border:0;border-radius:0;font-size:12px;padding:4px}.zsw button+button{border-left:1px solid var(--ln)}.zsw button.on{background:var(--ac);color:#fff}
+.crr{display:flex;gap:4px}.crr input{flex:1;min-width:0}
 .lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0}
 .swl.gen{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.swr.g{grid-template-columns:16px 72px minmax(0,1fr);cursor:pointer}.swr.g .tpv{width:72px;height:72px}.swr .chs{display:flex;gap:3px;margin-bottom:3px}.swr .chs .sq{width:16px;height:16px}.swr.g .jd{display:flex;flex-direction:column}
 .swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
@@ -136,7 +138,7 @@ textarea{width:100%;resize:vertical;min-height:54px}
 dialog{border:1px solid var(--ln);padding:16px;width:min(420px,92vw)}
 dialog::backdrop{background:#0005}
 @media(max-width:900px){:root{--det:280px;--side:190px}}
-@media(max-width:700px){#main{grid-template-columns:1fr}#side,#det{display:none}#main.m-side #side,#main.m-det #det{display:block}#main.m-side #grid,#main.m-det #grid{display:none}#tool input[type=search]{width:100%}}
+@media(max-width:700px){#dsz{display:none}#main{grid-template-columns:1fr}#side,#det{display:none}#main.m-side #side,#main.m-det #det{display:block}#main.m-side #grid,#main.m-det #grid{display:none}#tool input[type=search]{width:100%}}
 </style></head><body>
 <div id="app"></div>
 <div id="prog" hidden></div>
@@ -356,7 +358,7 @@ function render(){
   if(!S.root)return gateView();
   if(!$('#main')){$('#app').innerHTML=`<div id=hd><span class=logo>sscc</span><button id=scanb class=pri data-a=scan>스캔</button><span id=scanmsg></span><span class=sp></span>
     <button class=ib data-a=install id=instb title="앱 설치" hidden>⤓</button><button class=ib data-a=reload title="새로고침">↻</button><button class=ib data-a=logout title="로그아웃">⎋</button></div>
-    <div id=main><nav id=side></nav><section id=grid><div id=tool></div><div id=cards></div></section><aside id=det></aside></div>`;instBtn()}
+    <div id=main><nav id=side></nav><section id=grid><div id=tool></div><div id=cards></div></section><aside id=det></aside><div id=dsz title="끌어서 폭 바꾸기 (두 번 누르면 처음 폭)"></div></div>`;instBtn();detW()}
   $('#scanb').disabled=S.scanning;$('#scanb').textContent=S.scanning?'스캔 중…':'스캔';
   renderSide();renderTool();renderCards();renderDet()}
 function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==k?' on':''}" data-a=view data-k=${k}>${dot&&n?'<span class=dot></span>':''}${l}<span class=n>${n}</span></div>`;
@@ -370,7 +372,6 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
     <div id=tree>${[...KINDS.filter(([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length),['','공통']].map(([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk);
       return`<div class="tg kr${k&&S.kind==k?' on':''}" ${k?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}</span><span class=n>${k?C.kind[k]||0:''}</span>
         <span class=ta><button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${has&&op?tree(kk,1):''}`}).join('')}</div>
-    <div class=mut style="padding:6px 14px;font-size:11.5px;line-height:1.5">종류(헤어·상의…)는 자동이에요. 그 아래 ＋로 태그를 만들고, 태그를 끌어 다른 가지 위에 놓으면 옮겨져요. 여러 종류에 쓰는 태그는 '공통'에. 태그를 누르면 그 태그로 이동하고, 위 「겹쳐 거르기」를 켜면 누를 때마다 더해서 모두 가진 CC만 보여요.</div>
     ${(()=>{const L=Object.entries(C.cr).sort((a,b)=>b[1]-a[1]||CRN[a[0]].localeCompare(CRN[b[0]],'ko')),sh=S.crAll?L:L.slice(0,12);
       return`<div class=sh>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${sh.map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
@@ -395,6 +396,9 @@ const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){retu
 function renderCreator(d,k){const c=CRI[k]||{sites:[],kinds:[],memo:''},its=S.items.filter(x=>x.status!='missing'&&crKey(x)==k),kc={};its.forEach(x=>kc[K(x)]=(kc[K(x)]||0)+1);
   const ns=its.filter(x=>!x.src&&x.status!='quarantine').length,mk=new Set(c.kinds||[]);
   d.innerHTML=`<div class=dt>${E(CRN[k]||k)}</div><div class=mut style="font-size:12px">CC ${its.length}개 · 제작자 정보</div>
+   <div class=dl>이름 바꾸기 · 합치기</div><div class=crr><input id=crnm value="${E(CRN[k]||k)}" autocomplete=off title="고쳐서 엔터 — 이 제작자의 CC ${its.length}개 모두 바뀌어요"><button data-a=crren>바꾸기</button></div>
+   <div class=pk data-pk=crm style="margin-top:6px"><input placeholder="다른 제작자에 합치기 — 이름 타이핑 후 엔터" autocomplete=off></div>
+   <p class=mut style="font-size:11px;margin:4px 0 0">이미 있는 이름으로 바꾸면 그 제작자와 합쳐져요. 다운로드 사이트·주로 만드는 종류·메모도 함께 모여요.</p>
    <div class=dl>다운로드 사이트</div><div class=sites>${(c.sites||[]).map((st,i)=>`<div class=sl><a href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a><span class=mut>${E(host(st.url))}</span><button class=ib data-a=crsrm data-i=${i} title="지우기">×</button></div>`).join('')||'<span class=mut>아직 없어요</span>'}</div>
    <div class=sadd><input id=crsl placeholder="이름 (예: Patreon)" autocomplete=off><input id=crsu placeholder="주소 https://…" autocomplete=off><button data-a=crsadd>추가</button></div>
    <div class=dl>주로 만드는 종류 <span style="font-weight:400">(눌러서 고르기 · 숫자는 가진 CC)</span></div>
@@ -402,6 +406,22 @@ function renderCreator(d,k){const c=CRI[k]||{sites:[],kinds:[],memo:''},its=S.it
     <select id=crkadd class=ks style="font-size:11px"><option value=''>+ 다른 종류</option>${KINDS.filter(([kk])=>!kc[kk]&&!mk.has(kk)).map(([kk,l])=>`<option value=${kk}>${l}</option>`).join('')}</select></div>
    <div class=dl>메모</div><textarea id=crmemo placeholder="스타일, 공개 방식(무료·얼리 액세스), 주의할 점…">${E(c.memo||'')}</textarea>
    ${ns?`<div class=bar><button data-a=crnosrc>다운로드 주소 없는 CC ${ns}개 보기</button></div>`:''}`}
+/* 제작자 이름 바꾸기·합치기: 그 제작자의 CC 전부 creator_fix를 새 이름으로(자동으로 읽히는 이름과 같으면 비움), 제작자 정보도 합침 */
+const nkey=n=>String(n||'').toLowerCase().replace(/[\s_\-.]/g,'');
+async function crRename(k,name,merge){name=String(name||'').trim();if(!k||!name)return;const nk=nkey(name),cur=CRN[k]||k,its=S.items.filter(x=>crKey(x)==k);
+  const exists=nk!=k&&(S.items.some(x=>crKey(x)==nk)||CRI[nk]);
+  if(nk==k&&name==cur)return;
+  if(exists){if(!confirm(`'${cur}'(CC ${its.length}개)을(를) '${CRN[nk]||name}'에 합칠까요?\n다운로드 사이트·주로 만드는 종류·메모도 함께 모여요.`))return;name=CRN[nk]||name}
+  else if(merge){if(!confirm(`'${name}' 제작자는 아직 없어요. 이름을 '${name}'(으)로 바꿀까요?`))return}
+  say('제작자 고치는 중…');const grp={};for(const x of its){const auto=creatorOf({...x,creator_fix:null}),v=auto==name?'':name;if((x.creator_fix||'')!==v)(grp[v]=grp[v]||[]).push(x.id)}
+  for(const[v,ids]of Object.entries(grp))for(let a=0;a<ids.length;a+=80)await Core.rest(`sscc_item?id=in.(${ids.slice(a,a+80).join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({creator_fix:v||null,updated_at:new Date().toISOString()})});
+  const src=CRI[k],dst=CRI[nk];
+  if(nk!=k&&src){const sites=[...(dst?.sites||[])];for(const st of src.sites||[])if(!sites.some(z=>z.url==st.url))sites.push(st);
+    const kinds=[...new Set([...(dst?.kinds||[]),...(src.kinds||[])])],memo=[dst?.memo,src.memo].filter(Boolean).join('\n');
+    await Core.rest('sscc_creator?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid(),key:nk,name,sites,kinds,memo:memo||null,updated_at:new Date().toISOString()})});
+    await Core.rest(`sscc_creator?key=eq.${encodeURIComponent(k)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
+  else if(nk==k&&src)await Core.rest(`sscc_creator?key=eq.${encodeURIComponent(k)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name})});
+  if(S.creator==k)S.creator=nk;say(exists?`제작자 합침: ${cur} → ${name}`:`제작자 이름: ${cur} → ${name}`);await refreshAll()}
 async function saveCreator(k,o){const c=CRI[k]||{key:k,sites:[],kinds:[],memo:''};Object.assign(c,o);
   const r=await Core.rest('sscc_creator?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:uid(),key:k,name:CRN[k]||k,sites:c.sites,kinds:c.kinds,memo:c.memo||null,updated_at:new Date().toISOString()})});
   const row=Array.isArray(r)?r[0]:r;S.creators=(S.creators||[]).filter(x=>x.key!=k).concat(row||c);idx()}
@@ -423,7 +443,7 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
 function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
-  d.innerHTML=`<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
+  d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
    <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
@@ -441,7 +461,7 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
    <div class=dl>메모</div><textarea id=memo placeholder="출처, 크리에이터, 메모…">${E(x.memo||'')}</textarea>
    <div class=bar>${x.status=='new'?'<button class=pri data-a=ok1>확인 처리</button>':''}
     ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>
-   ${S.swOpen===x.id&&SWS.A?swZoomBox():''}`;
+`;
   if(S.swOpen===x.id&&SWS.zoom)swZoomDraw();
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
 
@@ -493,14 +513,21 @@ function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S
       <button class=pri data-a=swsave ${dropN||fillN||fixN||asN?'':'disabled'}>저장</button></div>
       <p class=mut style="font-size:11.5px;margin:8px 0 0">저장하면 원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요. 채우기는 기존 스와치 텍스처를 다시 칠한 것이라 리본·장식 색도 같이 바뀔 수 있어요.</p>`}
   $('#cards').innerHTML=h+'</div>'}
+/* 오른쪽 상세 폭: 왼쪽 경계를 끌어서 바꾸고 이 PC에 기억 */
+function detW(v){const r=document.documentElement,mn=300,mx=Math.max(mn,innerWidth-(parseInt(getComputedStyle(r).getPropertyValue('--side'))||230)-360);
+  if(v==null){try{v=+localStorage.getItem('sscc:det')||0}catch(e){v=0}}if(!v){r.style.removeProperty('--det');return}v=Math.round(Math.min(mx,Math.max(mn,v)));r.style.setProperty('--det',v+'px');return v}
+document.addEventListener('pointerdown',e=>{if(e.target.id!='dsz')return;e.preventDefault();const h=e.target;h.classList.add('on');h.setPointerCapture(e.pointerId);let last=null;
+  const mv=ev=>{last=detW(innerWidth-ev.clientX)},up=()=>{h.classList.remove('on');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);if(last)try{localStorage.setItem('sscc:det',last)}catch(e){};if(SWS.zoom&&S.swOpen)swZoomDraw()};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+document.addEventListener('dblclick',e=>{if(e.target.id!='dsz')return;try{localStorage.removeItem('sscc:det')}catch(_){}detW(0);if(SWS.zoom&&S.swOpen)swZoomDraw()});
 /* 크게 보기: 스와치 정리 화면에서 텍스처를 누르면 상세 맨 아래에 */
 const swZon=k=>SWS.zoom===k?' zon':'';
 function swZoomList(){const A=SWS.A;if(!A)return[];const L=A.sw.map((s,i)=>'t'+i);if(SWS.hair)for(const t of SWS.fill.keys())L.push('f'+t);return L}
-function swZoomBox(){const k=SWS.zoom;if(!k)return`<div class=dl>크게 보기</div><p class=mut style="font-size:12px;margin:0">가운데 스와치 목록에서 텍스처 그림을 누르면 여기에 크게 보여요.</p>`;
+function swZoomBox(){const k=SWS.zoom;if(!k)return'';
   const A=SWS.A,L=swZoomList(),n=L.indexOf(k);let t='';
   if(k[0]=='t'){const i=+k.slice(1),s=A.sw[i];if(!s)return'';const as=SWS.assign.get(i);t=`${i+1}번 스와치${SWS.hair?' · '+E(swJudge(s,i)[0]):''}<span class=sq style="background:${as?SW.hex(SW.EA_BY_TAG[as].argb):s.col!=null?SW.hex(s.col):(s.c&&s.c.colors[0]!=null?SW.hex(s.c.colors[0]):'#fff')}" title="스와치 칸 색"></span>${SWS.keep&&!SWS.keep.has(i)?' <span class=mut>(뺄 예정)</span>':''}`}
   else{const e=SW.EA_BY_TAG[+k.slice(1)];t=`채우기 미리보기 · ${e?e.ko:''}<span class=sq style="background:${e?SW.hex(e.argb):'#fff'}"></span>`}
-  return`<div class=dl>크게 보기</div><div class=zbox id=zbox><div class=zh><button data-a=swzs data-k=-1 ${n<=0?'disabled':''} title="앞 (←)">‹</button><span class=zt>${t}</span><button data-a=swzs data-k=1 ${n>=L.length-1?'disabled':''} title="다음 (→)">›</button><button data-a=swzx title="닫기">×</button></div>
+  return`<div class=zbox id=zbox><div class=zh><button data-a=swzs data-k=-1 ${n<=0?'disabled':''} title="앞 (←)">‹</button><span class=zt>${t}</span><button data-a=swzs data-k=1 ${n>=L.length-1?'disabled':''} title="다음 (→)">›</button><button data-a=swzx title="닫기">×</button></div>
     <div class=zimg><canvas id=zcv></canvas><span class="mut zmsg" id=zmsg>불러오는 중…</span></div>${!SWS.hair&&k[0]=='t'?`<div class=zsw><button class="${SWS.zsrc!='th'?'on':''}" data-a=swzsrc data-k=tx>텍스처</button><button class="${SWS.zsrc=='th'?'on':''}" data-a=swzsrc data-k=th>썸네일</button></div>`:''}</div>`}
 async function swZoomData(k){const A=SWS.A,key='z'+k+(SWS.zsrc=='th'?'th':'');if(SWS.prev[key]!==undefined)return SWS.prev[key];let p=null;
   try{if(k[0]=='f'){const tag=+k.slice(1);p=await SW.fillPreview(A,SWS.fill.get(tag),SW.EA_BY_TAG[tag],512)}
@@ -513,7 +540,7 @@ async function swZoomDraw(){const k=SWS.zoom,id=S.swOpen,p=await swZoomData(k);i
   if(!p){if(m)m.textContent='텍스처가 없어요 (EA 텍스처를 가져다 쓰는 스와치는 파일 안에 그림이 없어요)';return}if(m)m.remove();
   if(p.img){const x=cv.getContext('2d'),q=Math.min(cv.width/p.img.width,cv.height/p.img.height);x.imageSmoothingQuality='high';x.drawImage(p.img,(cv.width-p.img.width*q)/2,(cv.height-p.img.height*q)/2,p.img.width*q,p.img.height*q)}else drawPv(cv,p)}
 function swZoomSet(k){SWS.zoom=k;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));const c=document.querySelector(`#cards [data-k="${k}"]`);if(c)c.classList.add('zon');
-  const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y;const z=$('#zbox');if(z){const zr=z.getBoundingClientRect(),dr=d.getBoundingClientRect();if(zr.bottom>dr.bottom||zr.top<dr.top)d.scrollTop+=zr.bottom-dr.bottom+14}}
+  const d=$('#det');renderDet();d.scrollTop=0}
 /* 텍스처 미리보기는 하나씩 천천히 (화면이 멈추지 않게) */
 function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rgba[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<x0)return;const id=new ImageData(new Uint8ClampedArray(rgba),w,h),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(id,0,0);
@@ -583,7 +610,7 @@ function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=
   const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
   l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
   if(!l.innerHTML)l.remove()}
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):null;renderDet();return}if(e.key=='Enter'&&(e.target.id=='crsu'||e.target.id=='crsl')){const b=document.querySelector('[data-a=crsadd]');b&&b.click();return}if(e.key=='Enter'&&e.target.id=='src'){e.target.blur();return}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='crnm'){e.preventDefault();crRename(S.creator,e.target.value);return}if(e.key=='Enter'&&e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):null;renderDet();return}if(e.key=='Enter'&&(e.target.id=='crsu'||e.target.id=='crsl')){const b=document.querySelector('[data-a=crsadd]');b&&b.click();return}if(e.key=='Enter'&&e.target.id=='src'){e.target.blur();return}});
 document.addEventListener('keydown',e=>{const inp=e.target.closest&&e.target.closest('input,textarea,select');
   if(S.swOpen&&SWS.zoom&&!inp){if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();const L=swZoomList(),n=L.indexOf(SWS.zoom)+(e.key=='ArrowLeft'?-1:1);if(L[n])swZoomSet(L[n]);return}
     if(e.key=='Escape'){SWS.zoom=null;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));renderDet();return}}
@@ -597,6 +624,7 @@ function crList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCa
   l.innerHTML=L.map((k,i)=>`<div data-cr="${E(CRN[k])}" class="${i==0&&q?'on':''}">${E(CRN[k])}</div>`).join('')+(v&&!CRN[q]?`<div class="nw${L.length?'':' on'}" data-cr="${E(v)}">＋ 「${E(v)}」(으)로</div>`:'');if(!l.innerHTML)l.remove()}
 async function setCreator(ids,name){for(const i of ids){const x=byId(i),auto=(()=>{const y={...x,creator_fix:null};return creatorOf(y)})();await patch(i,{creator_fix:!name||name==auto?null:name})}await refreshAll()}
 async function pkChoose(pk,on){if(pk.dataset.pk.startsWith('cr')){const v=(on&&on.dataset.cr)||pk.querySelector('input').value.trim();const l=pk.querySelector('.pkl');l&&l.remove();
+    if(pk.dataset.pk=='crm'){if(v)await crRename(S.creator,v,true);return}
     await setCreator(pk.dataset.pk=='cr'?[[...S.sel][0]]:[...S.sel],v);if(pk.dataset.pk=='crb')pk.querySelector('input').value='';return}const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
   if(pk.dataset.pk=='bulk'){if(!id&&!v)return;if(!id){const ex=S.tags.find(t=>tpath(t.id)==v||(!/[>›]/.test(v)&&t.name==v&&(t.kind||'')==ctxKind(pk)));if(ex)id=ex.id}
     if(id){const cf=conflictsOf(id);S.pend=S.pend.filter(p=>!(p.id&&cf.has(p.id)));const have=new Set([...S.sel].flatMap(i=>TOF[i]||[]));cf.forEach(t=>{if(have.has(t))S.prm.add(t)})}
@@ -678,6 +706,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'swsave':return swSave();
   case'swas':{SWS.assign.set(+b.dataset.i,+k);SWS.keep.add(+b.dataset.i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   case'swrestore':return swRestore();
+  case'crren':return crRename(S.creator,($('#crnm')||{}).value);
   case'swz':e.preventDefault();return swZoomSet(k);
   case'swzs':{const L=swZoomList(),n=L.indexOf(SWS.zoom)+(+k);if(L[n])swZoomSet(L[n]);return}
   case'swzx':SWS.zoom=null;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));return renderDet();
