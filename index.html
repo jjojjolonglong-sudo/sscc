@@ -85,6 +85,21 @@ button:disabled{opacity:.45;cursor:default}
 .sites .sl{display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--ln);font-size:12.5px}.sites .sl a{color:var(--ac)}.sites .sl .mut{font-size:11px;flex:1}
 .sadd{display:flex;gap:4px;margin-top:6px}.sadd input{min-width:0;font-size:12px;padding:2px 6px}.sadd input:first-child{width:90px}.sadd input:nth-child(2){flex:1}
 .chip.kc{cursor:pointer}.chip.kc.on{background:var(--ac);color:#fff;border-color:var(--ac)}.chip.kc.on .mut{color:#e5f1eb}
+.cd .th{position:relative}.cd .swb{position:absolute;right:4px;bottom:4px;font-size:10px;padding:0 4px;border:1px solid #e0b26a;background:#fff8ec;color:#9a6a1c;line-height:14px}.cd .swb.ok{border-color:#9fc7b3;background:#eef7f2;color:var(--ac)}
+#grid.swm #tool{display:none}#grid.swm #cards{display:block;padding:0}
+.swp{padding:14px 16px 30px;max-width:980px}.swh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.swh b{font-size:14px}.swh .sp,.swsec .sp,.swbar .sp{flex:1}
+.swsum{font-size:12.5px;margin:0 0 12px;color:var(--fg)}
+.swsec{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;margin:16px 0 8px}.swsec .mut{font-weight:400}.swsec button{font-size:12px;padding:3px 8px;font-weight:400}
+.eag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+.eac{display:grid;grid-template-columns:18px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:6px;padding:5px 6px;border:1px solid var(--ln);background:var(--card);font-size:12px}
+.eac .sq{width:18px;height:18px;border:1px solid rgba(0,0,0,.15)}.eac .st{font-size:11px;color:var(--mut);white-space:nowrap}.eac .st input{vertical-align:-2px;margin:0 2px 0 0}
+.eac.have .st{color:var(--ac)}.eac.gone{opacity:.5}.eac.gone .st{color:var(--bad)}.eac.miss{border-style:dashed}.eac.fill{border-color:var(--ac);border-style:dashed}
+.eac .fpv{grid-column:1/-1;width:44px;height:44px;margin-top:4px;background:#f0f1ee}
+.swl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px}
+.swr{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-size:12px}
+.swr .sq{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);flex:0 0 auto}.swr .tpv{width:44px;height:44px;background:#f0f1ee;flex:0 0 auto}.swr .jd{flex:1}
+.swr.ok .jd{color:var(--ac)}.swr.warn .jd{color:#9a6a1c}.swr.dup .jd,.swr.x .jd{color:var(--mut)}.swr.off{opacity:.42}
+.swbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 0;background:var(--bg);border-top:1px solid var(--ln);font-size:12.5px}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
 .fch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
@@ -118,6 +133,7 @@ dialog::backdrop{background:#0005}
 </style></head><body>
 <div id="app"></div>
 <div id="prog" hidden></div>
+<script src="swatch.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -128,7 +144,7 @@ dialog::backdrop{background:#0005}
    - 격리: 'The Sims 4/sscc_격리/'로 옮김(게임이 안 읽음) → 복원 또는 완전 삭제
    ========================================================================= */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const QDIR='sscc_격리';
+const QDIR='sscc_격리',ODIR='sscc_원본';
 const S={tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
 const uid=()=>Core.ses()&&Core.ses().user.id;
 const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
@@ -191,7 +207,8 @@ async function classify(file,path){
   const ks=es.map(e=>e.t.toString(16)+e.g.toString(16)+e.ih.toString(16)+e.il.toString(16)).sort();o.ihash=fnv(ks.join('|'))+'-'+es.length;
   const ca=es.filter(e=>e.t===T_CASP);o.parts=ca.length;
   if(ca.length){try{const c=parseCASP(await getRes(file,ca[0]));o.name=c.name||null;o.body=c.body||null;o.kind=c.body?kindOf(c.body):'cas';
-      const g=(c.ag>>12)&3;o.gender=g==3?'u':g==2?'f':g==1?'m':null;o.ages=c.ag&0xff||null}catch(e){o.kind='cas'}}
+      const g=(c.ag>>12)&3;o.gender=g==3?'u':g==2?'f':g==1?'m':null;o.ages=c.ag&0xff||null}catch(e){o.kind='cas'}
+    if(o.kind=='hair'&&window.SW){try{o.swatch=await SW.quick(file)}catch(e){o.swatch=null}}}
   else if(es.some(e=>e.t===T_COBJ)){o.kind='object';o.parts=es.filter(e=>e.t===T_COBJ).length}
   return o}
 
@@ -222,7 +239,7 @@ function pump(){while(thRun<4&&thQ.length){const j=thQ.shift();thRun++;(async()=
     TH.set(j.k,u);j.res(u)})().finally(()=>{thRun--;pump()})}}
 let IO=null;
 function watchThumbs(){if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;IO.unobserve(e.target);const it=byId(e.target.dataset.id);if(!it)return;
-  thumbUrl(it).then(u=>{const th=e.target.querySelector('.th');if(th)th.innerHTML=u?`<img src="${u}" alt="">`:'<span class=ph>그림 없음</span>'})}),{root:$('#grid'),rootMargin:'300px'});
+  thumbUrl(it).then(u=>{const th=e.target.querySelector('.th');if(th)th.innerHTML=(u?`<img src="${u}" alt="">`:'<span class=ph>그림 없음</span>')+swBadge(it)})}),{root:$('#grid'),rootMargin:'300px'});
   document.querySelectorAll('#cards .cd').forEach(c=>IO.observe(c))}
 
 /* ---------------- 데이터 ---------------- */
@@ -267,7 +284,7 @@ async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
     let i=0;
     for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
       const fl=await f.h.getFile(),old=byPath[f.path];
-      const retry=old&&old.kind=='cas'&&!old.body;   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
+      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&!old.swatch&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
       if(old&&!retry&&old.size==fl.size&&old.mtime==fl.lastModified&&old.status!='missing'&&old.status!='quarantine')continue;
       const c=await classify(fl,f.path);
       if(old&&(old.size!=fl.size||old.mtime!=fl.lastModified)){const ch=diff(old,c,fl.size);if(ch.length)logs.push({user_id:uid(),item_id:old.id,changes:ch})}
@@ -295,23 +312,24 @@ function diff(o,c,size){const ch=[],g=v=>gTxt(v)||'없음',a=v=>ageTxt(v)||'없�
   else if((o.body||0)!=(c.body||0)&&o.body)ch.push(`부위: ${BODY[o.body]||'#'+o.body} → ${BODY[c.body]||'#'+c.body}`);
   if((o.parts||0)!=(c.parts||0))ch.push(`${c.kind=='object'?'오브젝트':'색·파츠'}: ${o.parts||0} → ${c.parts||0}개`);
   if((o.name||'')!=(c.name||'')&&o.name&&c.name)ch.push(`내부 이름: ${o.name} → ${c.name}`);
+  if(o.swatch&&c.swatch&&(o.swatch.ea!=c.swatch.ea||o.swatch.n!=c.swatch.n))ch.push(`스와치: EA ${o.swatch.ea}/24 → ${c.swatch.ea}/24`);
   if(!ch.length&&(o.ihash!=c.ihash||o.size!=size))ch.push('파일 속 내용 바뀜 (메쉬·텍스처·설정 등)');
   if(ch.length&&o.size!=size)ch.push(`크기: ${fmt(o.size||0)} → ${fmt(size)}`);
   return ch}
 async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
 
 /* ---------------- 거르기 ---------------- */
-function counts(){const c={nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},tag:{}};const dupH={};
+function counts(){const c={swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},tag:{}};const dupH={};
   S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
   S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
-    c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
+    c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(K(x)=='hair'&&x.swatch&&!swOK(x.swatch))c.swfix++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
     c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;
     const up=new Set();(TOF[x.id]||[]).forEach(t=>{let y=TAGS[t],g=0;while(y&&g++<10){up.add(y.id);y=TAGS[y.parent_id]}});up.forEach(t=>c.tag[t]=(c.tag[t]||0)+1)});   /* 위 태그 숫자 = 하위 태그까지 합친 CC 수 */
   c.one={};S.tags.filter(t=>t.one).forEach(a=>{let m=0,o=0;S.items.forEach(x=>{if(!oneScope(a,x))return;const n=oneState(a,x);if(!n)m++;else if(n>1)o++});c.one[a.id]={m,o}});
   c.dupH=dupH;return c}
 function list(){const C=counts();let L=S.items;const v=S.view;
   if(v=='quarantine')L=L.filter(x=>x.status=='quarantine');else if(v=='missing')L=L.filter(x=>x.status=='missing');
-  else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src)}
+  else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src);if(v=='swfix')L=L.filter(x=>K(x)=='hair'&&x.swatch&&!swOK(x.swatch))}
   if(S.kind)L=L.filter(x=>K(x)==S.kind);
   if(S.gender)L=L.filter(x=>S.gender=='u'?x.gender=='u':x.gender==S.gender||x.gender=='u');
   for(const tg of S.tf){if(!TAGS[tg])continue;const D=desc(tg);L=L.filter(x=>(TOF[x.id]||[]).some(t=>D.has(t)))}   /* 고른 태그를 모두 가진 CC만 */
@@ -334,7 +352,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
+  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${[...KINDS.filter(([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length),['','공통']].map(([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk);
@@ -351,8 +369,10 @@ function renderTool(){const n=S.sel.size,v=S.view;
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
 function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':'';
   const u=TH.get(thKey(x));
-  return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
-function renderCards(){const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+  return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
+const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
+const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
+function renderCards(){if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?(S.miss?(S.miss.m=='o'?'겹친 CC가 없어요':'빠진 CC가 없어요 — 모두 채웠어요'):'해당하는 CC가 없어요'):'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
@@ -396,6 +416,7 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<button class=lk data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보 ›</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
+   ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=lk style="padding:2px 0" data-a=swopen>스와치 정리 ›</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
    ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
@@ -406,6 +427,68 @@ function renderDet(){const d=$('#det');if(S.sel.size>1)return renderMulti(d);if(
    <div class=bar>${x.status=='new'?'<button class=pri data-a=ok1>확인 처리</button>':''}
     ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>`;
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
+
+/* ---------------- 스와치 정리 (헤어): swatch.js의 SW로 읽고 고쳐서 같은 자리에 다시 씀, 원본은 sscc_원본에 ---------------- */
+const SWS={};   /* 지금 연 파일의 분석·선택 상태 */
+async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.root,['Mods',...a],false);return d.getFileHandle(nm)}
+async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{A:null,buf:null,keep:null,fill:new Map(),fix:true,err:'',busy:'파일 읽는 중…',prev:{}});renderCards();
+  try{const fh=await swFile(x);const f=await fh.getFile();SWS.buf=await f.arrayBuffer();SWS.mtime=f.lastModified;SWS.A=await SW.analyze(SWS.buf);
+    SWS.keep=new Set(SWS.A.sw.map((s,i)=>i));SWS.busy=''}catch(e){SWS.err=e.message;SWS.busy=''}
+  if(S.swOpen===id){renderCards();swPreviews()}}
+function swPick(mode){const A=SWS.A;if(!A)return;SWS.keep=new Set(A.sw.map((s,i)=>i).filter(i=>mode=='all'||(A.sw[i].ea&&!A.sw[i].dup)||A.sw[i].err))}
+const swJudge=s=>s.err?['읽기 실패','bad']:s.ea&&!s.dup?(s.tagOK?['EA '+s.ea.ko,'ok']:['EA '+s.ea.ko+' · 색 태그 '+(s.c.hairTags.length?'틀림':'없음'),'warn']):s.ea&&s.dup?['EA '+s.ea.ko+' 중복','dup']:['EA 아님'+(s.tagEA?' (태그만 '+s.tagEA.ko+')':''),'x'];
+function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S.swOpen),A=SWS.A;
+  if(!x){S.swOpen=null;return renderCards()}
+  let h=`<div class=swp><div class=swh><button data-a=swclose>← 목록으로</button><b>${E(fname(x.path))}</b><span class=sp></span><span class=mut>헤어 스와치 정리</span></div>`;
+  if(SWS.busy)h+=`<p class=mut>${E(SWS.busy)}</p>`;else if(SWS.err)h+=`<p style="color:var(--bad)">못 읽었어요: ${E(SWS.err)}</p>`;
+  else if(A){const keep=SWS.keep,fillN=[...SWS.fill.keys()].length,dropN=A.sw.length-keep.size,fixN=SWS.fix?A.sw.filter((s,i)=>keep.has(i)&&s.ea&&!s.dup&&!s.tagOK).length:0;
+    h+=`<div class=swsum>스와치 ${A.sw.length}개 · EA ${A.eaHave.size}/24${A.ext?' · <span title="이 헤어는 EA 게임 텍스처를 그대로 가져다 써서(텍스처 참조) 색이 정확하고 용량이 작아요">EA 텍스처 참조</span>':''}</div>
+    <div class=swsec>EA 24색 <span class=mut>— 빈 칸은 체크하면 비슷한 스와치를 다시 칠해 채워요 (시험 기능, 저장 전 미리보기)</span></div><div class=eag>`;
+    for(const ea of SW.EA){const s=A.eaHave.get(ea.tag),i=s?A.sw.indexOf(s):-1,kept=s&&keep.has(i),fl=SWS.fill.has(ea.tag);
+      h+=`<div class="eac${s?(kept?' have':' gone'):fl?' fill':' miss'}"><span class=sq style="background:${SW.hex(ea.argb)}"></span><span class=en>${ea.ko}</span>
+        ${s?(kept?'<span class=st>있음</span>':'<span class=st>뺄 예정</span>'):A.sw.some(z=>z.diffE)?`<label class=st><input type=checkbox data-a=swfill data-k=${ea.tag} ${fl?'checked':''}> 채우기</label>`:'<span class=st>없음</span>'}
+        ${fl?`<canvas class=fpv id=fp_${ea.tag} width=44 height=44></canvas>`:''}</div>`}
+    h+=`</div><div class=swsec>이 파일의 스와치 <span class=mut>— 체크한 것만 남겨요</span><span class=sp></span><button data-a=swea>EA 24색만 남기기</button><button data-a=swall>모두 남기기</button></div><div class=swl>`;
+    A.sw.forEach((s,i)=>{const[j,c]=swJudge(s);h+=`<label class="swr ${c}${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
+      <span class=sq style="background:${s.col!=null?SW.hex(s.col):'#fff'}" title="스와치 색 ${s.col!=null?SW.hex(s.col):''}"></span><canvas class=tpv id=tp_${i} width=44 height=44 title="실제 텍스처"></canvas>
+      <span class=jd>${E(j)}</span><span class=mut style="font-size:11px">${s.ext?'EA 텍스처':''}</span></label>`});
+    h+=`</div><div class=swbar><label><input type=checkbox data-a=swfix ${SWS.fix?'checked':''}> 색 태그 바로잡기 (EA 색인데 태그가 틀리거나 없는 것)</label><span class=sp></span>
+      <span class=mut>${A.sw.length} → ${keep.size+fillN}개${dropN?' · 뺌 '+dropN:''}${fillN?' · 채움 '+fillN:''}${fixN?' · 태그 고침 '+fixN:''}</span>
+      <button class=pri data-a=swsave ${dropN||fillN||fixN?'':'disabled'}>저장</button></div>
+      <p class=mut style="font-size:11.5px;margin:8px 0 0">저장하면 원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요. 채우기는 기존 스와치 텍스처를 다시 칠한 것이라 리본·장식 색도 같이 바뀔 수 있어요.</p>`}
+  $('#cards').innerHTML=h+'</div>'}
+/* 텍스처 미리보기는 하나씩 천천히 (화면이 멈추지 않게) */
+function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rgba[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<x0)return;const id=new ImageData(new Uint8ClampedArray(rgba),w,h),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(id,0,0);
+  const ctx=cv.getContext('2d'),bw=x1-x0+1,bh=y1-y0+1,k=Math.min(cv.width/bw,cv.height/bh);ctx.clearRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(t,x0,y0,bw,bh,(cv.width-bw*k)/2,(cv.height-bh*k)/2,bw*k,bh*k)}
+async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
+  for(let i=0;i<A.sw.length;i++){if(S.swOpen!==id||SWS.A!==A)return;const cv=document.getElementById('tp_'+i);if(!cv)continue;let p=SWS.prev['t'+i];
+    if(p===undefined){try{p=await SW.texPreview(A,i,64)}catch(e){p=null}SWS.prev['t'+i]=p;await new Promise(r=>setTimeout(r,0))}drawPv(document.getElementById('tp_'+i),p)}
+  for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
+async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
+  const fill=[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src}));
+  if(!confirm(`이 헤어를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.`))return;
+  SWS.busy='저장하는 중…';renderCards();
+  try{const r=await SW.rebuild(A,{drop,fixTags:SWS.fix,fill});const fh=await swFile(x);const cur=await fh.getFile();
+    if(cur.lastModified!==SWS.mtime)throw new Error('그사이 파일이 바뀌었어요. 다시 열어 주세요.');
+    /* 원본 보관: 이미 있으면(처음 받은 상태) 그대로 둠 */
+    const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+    if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(SWS.buf);await w.close()}
+    const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
+    const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
+    const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개 (EA ${c.swatch?c.swatch.ea:'?'}/24)`];
+    if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
+    ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
+    await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])});
+    await refreshAll();await swOpen(x.id)}
+  catch(e){SWS.busy='';SWS.err='';renderCards();alert('저장 못 했어요: '+e.message)}}
+async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.path.split('/'),nm=a.pop();
+  let src;try{src=await (await dirAt(S.root,[ODIR,...a],false)).getFileHandle(nm)}catch(e){return alert(`${ODIR}에 원본이 없어요.`)}
+  if(!confirm('보관해 둔 원본으로 되돌릴까요? (지금 파일은 원본으로 덮어써요)'))return;
+  const buf=await (await src.getFile()).arrayBuffer(),fh=await swFile(x),w=await fh.createWritable();await w.write(buf);await w.close();
+  const nf=await fh.getFile(),c=await classify(nf,x.path);await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});
+  await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:[`원본으로 되돌림 (${ODIR}에서)`,`스와치: ${c.swatch?c.swatch.n+'개 · EA '+c.swatch.ea+'/24':'?'}`]}])});
+  await refreshAll()}
 
 /* ---------------- 태그 고르기 칸 ---------------- */
 const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
@@ -476,12 +559,16 @@ async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)
 /* ---------------- 클릭 ---------------- */
 document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.target.value;renderCards()}
   if(e.target.id=='bkfix'){S.pkind=e.target.value;return renderDet()}
+  {const a=e.target.dataset&&e.target.dataset.a;
+   if(a=='swkeep'){const i=+e.target.dataset.i;e.target.checked?SWS.keep.add(i):SWS.keep.delete(i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
+   if(a=='swfix'){SWS.fix=e.target.checked;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
+   if(a=='swfill'){const tag=+e.target.dataset.k;if(e.target.checked){const src=await SW.pickSource(SWS.A,SW.EA_BY_TAG[tag]);if(src==null){e.target.checked=false;return alert('다시 칠할 텍스처가 이 파일 안에 없어요 (EA 텍스처 참조 헤어).')}SWS.fill.set(tag,src)}else SWS.fill.delete(tag);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}}
   if(e.target.id=='crkadd'){const v=e.target.value;if(!v)return;const c=CRI[S.creator]||{kinds:[]};await saveCreator(S.creator,{kinds:[...new Set([...(c.kinds||[]),v])]});return renderDet()}
   if(e.target.id=='src'||e.target.id=='srcd'){const id=[...S.sel][0],v=e.target.value.trim();await patch(id,e.target.id=='src'?{src:v||null}:{src_date:v||null});return refreshAll()}
   if(e.target.id=='crsu'){return}
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
  try{switch(a){
   case'reload':return location.reload();
   case'install':return doInstall();
@@ -497,6 +584,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'cr':S.creator=S.creator==k?'':k;if(S.creator&&!b.closest('.fch'))S.sel.clear();S.top=1;break;
   case'crinfo':S.creator=crKey(byId([...S.sel][0]));S.sel.clear();S.top=1;break;
   case'crall':S.crAll=!S.crAll;return renderSide();
+  case'swopen':return swOpen([...S.sel][0]);
+  case'swclose':S.swOpen=null;return renderCards();
+  case'swea':swPick('ea');renderCards();return swPreviews();
+  case'swall':swPick('all');renderCards();return swPreviews();
+  case'swsave':return swSave();
+  case'swrestore':return swRestore();
   case'crsadd':{const u=($('#crsu').value||'').trim(),l=($('#crsl').value||'').trim();if(!u)return $('#crsu').focus();const url=/^https?:/i.test(u)?u:'https://'+u;const c=CRI[S.creator]||{sites:[]};await saveCreator(S.creator,{sites:[...(c.sites||[]),{label:l,url}]});return renderDet()}
   case'crsrm':{const c=CRI[S.creator];if(!c)return;const a=[...c.sites];a.splice(+b.dataset.i,1);await saveCreator(S.creator,{sites:a});return renderDet()}
   case'crkind':{const c=CRI[S.creator]||{kinds:[]},a=new Set(c.kinds||[]);a.has(k)?a.delete(k):a.add(k);await saveCreator(S.creator,{kinds:[...a]});return renderDet()}
