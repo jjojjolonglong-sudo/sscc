@@ -79,6 +79,7 @@ button:disabled{opacity:.45;cursor:default}
 .chip.pend{border-style:dashed;background:#fff}.chip.off{text-decoration:line-through;opacity:.5}
 .tg .one{color:var(--ac);font-size:10px;margin-left:4px}.tg .ta button.on{color:var(--ac)}
 .onerow{display:flex;gap:8px;font-size:11px;color:var(--mut);padding:0 0 3px}.onerow span{cursor:pointer;padding:0 4px;border:1px solid transparent}.onerow span:hover{border-color:var(--ln)}.onerow span.on{background:var(--ac);color:#fff}.onerow .ov{color:#b3402f}.onerow .ov.on{background:#b3402f;color:#fff}
+.tmb{font-size:11px;padding:1px 6px;margin-left:6px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:400}.tmb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
 .fch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
@@ -123,7 +124,7 @@ dialog::backdrop{background:#0005}
    ========================================================================= */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QDIR='sscc_격리';
-const S={items:[],tags:[],it:[],view:'all',kind:'',gender:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
+const S={tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
 const uid=()=>Core.ses()&&Core.ses().user.id;
 const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
 const say=t=>{const m=$('#scanmsg');if(m)m.textContent=t||''};
@@ -329,11 +330,11 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
   $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
-    <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}</div>
+    <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${[...KINDS.filter(([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length),['','공통']].map(([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk);
       return`<div class="tg kr${k&&S.kind==k?' on':''}" ${k?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}</span><span class=n>${k?C.kind[k]||0:''}</span>
         <span class=ta><button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${has&&op?tree(kk,1):''}`}).join('')}</div>
-    <div class=mut style="padding:6px 14px;font-size:11.5px;line-height:1.5">종류(헤어·상의…)는 자동이에요. 그 아래 ＋로 태그를 만들고, 태그를 끌어 다른 가지 위에 놓으면 옮겨져요. 여러 종류에 쓰는 태그는 '공통'에. 태그를 여러 개 누르면 모두 가진 CC만 보여요.</div>
+    <div class=mut style="padding:6px 14px;font-size:11.5px;line-height:1.5">종류(헤어·상의…)는 자동이에요. 그 아래 ＋로 태그를 만들고, 태그를 끌어 다른 가지 위에 놓으면 옮겨져요. 여러 종류에 쓰는 태그는 '공통'에. 태그를 누르면 그 태그로 이동하고, 위 「겹쳐 거르기」를 켜면 누를 때마다 더해서 모두 가진 CC만 보여요.</div>
     ${(()=>{const L=Object.entries(C.cr).sort((a,b)=>b[1]-a[1]||CRN[a[0]].localeCompare(CRN[b[0]],'ko')),sh=S.crAll?L:L.slice(0,12);
       return`<div class=sh>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${sh.map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
@@ -460,10 +461,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'scan':return scan();
   case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){S.root=h;S.pending=null;render();if(!S.items.length)scan()}return}
   case'view':S.view=k;S.sel.clear();S.top=1;break;
-  case'kind':S.kind=S.kind==k?'':k;S.top=1;break;
+  case'kind':if(S.tmulti||b.closest('.fch'))S.kind=S.kind==k?'':k;else{const same=S.kind==k&&!S.tf.size;S.tf.clear();S.miss=null;S.kind=same?'':k}S.top=1;break;
   case'gender':S.gender=k;S.top=1;break;
   case'fold':e.stopPropagation();S.open.has(id)?S.open.delete(id):S.open.add(id);saveOpen();return renderSide();
-  case'tag':S.tf.has(id)?S.tf.delete(id):S.tf.add(id);S.top=1;break;
+  case'tag':if(S.tmulti||b.closest('.fch'))S.tf.has(id)?S.tf.delete(id):S.tf.add(id);else{const same=S.tf.size==1&&S.tf.has(id)&&!S.kind;S.tf.clear();S.kind='';S.miss=null;if(!same)S.tf.add(id)}S.top=1;break;
+  case'tmulti':S.tmulti=!S.tmulti;try{localStorage.setItem('sscc:tmulti',S.tmulti?'1':'')}catch(_){}return renderSide();
   case'cr':S.creator=S.creator==k?'':k;S.top=1;break;
   case'crall':S.crAll=!S.crAll;return renderSide();
   case'clr':S.kind='';S.tf.clear();S.creator='';S.miss=null;S.top=1;break;
