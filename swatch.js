@@ -65,7 +65,7 @@ function tailAt(b,q,v,tgio,tgi,tx){const r=rd(b);r.p=q;const o={};
   o.lods=lods;return o}
 function parseCASP(b){const r=rd(b),o={};const v=o.ver=r.u32();o.tgio=r.u32()+8;const pc=r.u32();if(pc)throw new Error('presets');
   {let n=0,s=0;for(;;){const c=r.u8();n|=(c&127)<<s;s+=7;if(c<128)break}let nm='';for(let i=0;i+1<n;i+=2)nm+=String.fromCharCode(b[r.p+i]<<8|b[r.p+i+1]);r.skip(n);o.name=nm}
-  r.skip(4+2+4+4+1);if(v>=39)r.skip(1);r.skip(8);if(v>=41)r.skip(8);r.skip(v>=36?8:4);if(v>=50)r.skip(2);if(v>=51)r.skip(12);
+  r.skip(4+2+4+4);o.pfPos=r.p;o.pf=b[r.p];r.skip(1);if(v>=39){o.pf2=b[r.p];r.skip(1)}else o.pf2=null;r.skip(8);if(v>=41)r.skip(8);r.skip(v>=36?8:4);if(v>=50)r.skip(2);if(v>=51)r.skip(12);
   o.tagCountPos=r.p;const tc=r.u32();o.tagSize=v>=37?6:4;o.tags=[];
   for(let i=0;i<tc;i++){const pos=r.p,c=r.u16(),val=v>=37?r.u32():r.u16();o.tags.push({c,v:val,pos})}
   r.skip(12);if(v>=43)r.skip(4);r.skip(1);o.body=r.u32();o.bodySub=r.i32();o.ag=r.u32();if(v>=0x20)r.skip(4);
@@ -132,6 +132,10 @@ function rgbaLab(p){let L=0,a=0,b=0,n=0;for(let k=0;k<p.rgba.length;k+=4)if(p.rg
 async function texLab(A,i){const s=A.sw[i];if(s.tlab!==undefined)return s.tlab;const p=await texPreview(A,i,64);s.tlab=p?rgbaLab(p):null;return s.tlab}
 /* 색 태그가 한 가지 값뿐이면 그 값 (같은 값이 여러 번 들어 있어도 하나로 봄), 여러 색이 섞였으면 null */
 const oneTag=c=>{const u=[...new Set(c.hairTags.map(t=>t.v))];return u.length===1?u[0]:null};
+/* 반대 성별 금지 = parmFlags 0x80, 반대 체형(frame) 금지 = parmFlags2 0x01 (스튜디오 'Restrict opposite gender/frame') */
+const lockOf=c=>((c.pf&0x80)?1:0)|((c.pf2!=null&&(c.pf2&1))?2:0);
+function setLock(b,c,want){const o=new Uint8Array(b);if(want.g!=null)o[c.pfPos]=want.g?(o[c.pfPos]|0x80):(o[c.pfPos]&0x7f);
+  if(want.f!=null&&c.pf2!=null)o[c.pfPos+1]=want.f?(o[c.pfPos+1]|1):(o[c.pfPos+1]&0xfe);return o}
 /* ---------- 분석 ---------- */
 async function analyze(buf){const P=readPkg(buf);const have=new Map(P.es.map(e=>[key(e.t,e.g,e.i),e]));const sw=[];
   for(const e of P.es){if(e.t!==T.CASP)continue;let c;try{c=parseCASP(await getData(P,e))}catch(er){sw.push({e,err:er.message});continue}
@@ -180,6 +184,10 @@ async function rebuild(A,plan){const P=A.P,keep=A.sw.filter((s,i)=>!plan.drop.ha
     if(c.colors.length)dv.setUint32(c.colPos+1,f.ea.argb,true);
     dv.setBigUint64(c.tgio+1+16*c.diffuse,ti,true);
     cb=setTag(cb,c,f.ea.tag);add.push({t:T.CASP,g:s.e.g,i:ci,data:cb,tgi:c.tgi.filter((t,k)=>k!==c.diffuse)});log.filled.push(f.ea.ko)}
+  if(plan.lock){let n=0;for(const s of keep){if(!s.c)continue;const k=key(s.e.t,s.e.g,s.e.i);const cur=repl.get(k)||new Uint8Array(await getData(P,s.e));const c=parseCASP(cur);
+      const nb=setLock(cur,c,plan.lock);if(lockOf(parseCASP(nb))!==lockOf(c)){repl.set(k,nb);n++}}
+    for(const a of add)if(a.t===T.CASP){const c=parseCASP(a.data);a.data=setLock(a.data,c,plan.lock)}
+    log.lock=n}
   /* 남는 CASP가 안 쓰는 텍스처·썸네일은 같이 뺌 (뼈대·메시는 그대로) */
   const used=new Set();for(const s of keep)if(s.c)for(const t of s.c.tgi)used.add(key(t.t,t.g,t.i));for(const a of add){if(a.t===T.RLE2)used.add(key(a.t,a.g,a.i));if(a.tgi)for(const t of a.tgi)used.add(key(t.t,t.g,t.i))}
   const dropI=new Set(drop.map(s=>s.e.i)),dropRef=new Set();for(const s of drop)if(s.c)for(const t of s.c.tgi)dropRef.add(key(t.t,t.g,t.i));
@@ -239,5 +247,5 @@ function assignFeat(feats,none=8){const idx=feats.map((f,i)=>f?i:-1).filter(i=>i
     const o=EA.map((e,jj)=>({e,d:C[k][jj]})).filter(x=>x.e!==EA[j]).sort((a,b)=>a.d-b.d)[0];map.set(i,{ea:EA[j],d,alt:o&&o.d<d*1.25+.4?o.e:null})});
   return{map,off}}
 const rankFeat=(f,off)=>f?EA.map(e=>({ea:e,d:fdist(f,e,off||[0,0,0,0,0,0])})).sort((a,b)=>a.d-b.d):EA.map(e=>({ea:e,d:0}));
-G.SW={rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+G.SW={lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);
