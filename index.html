@@ -89,6 +89,7 @@ button:disabled{opacity:.45;cursor:default}
 .cd .th{position:relative}.cd .swb{position:absolute;right:4px;bottom:4px;font-size:10px;padding:0 4px;border:1px solid #e0b26a;background:#fff8ec;color:#9a6a1c;line-height:14px}.cd .swb.ok{border-color:#9fc7b3;background:#eef7f2;color:var(--ac)}
 #grid.swm #tool{display:none}#grid.swm #cards{display:block;padding:0}
 #grid.mcm #cards{display:block;padding:0}
+#grid.glm #cards{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .mcp{padding:12px 16px 40px;max-width:980px}
 .mcbox{background:var(--card);border:1px solid var(--ln);padding:10px 12px;margin-bottom:12px}
 .mcbh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.mcbh>b{font-size:13.5px}.mcbh .mut{font-size:11.5px}.mcbox .mcf{padding-left:0;padding-right:0}
@@ -108,6 +109,10 @@ button:disabled{opacity:.45;cursor:default}
 .aud{font-size:10.5px;padding:0 6px;line-height:17px;border:1px solid;font-weight:600;white-space:nowrap;cursor:help}
 .a-me{color:#2f7d5e;border-color:#9cc9b4;background:#eef7f2}.a-npc{color:#b0641a;border-color:#e6c08f;background:#fdf4e8}.a-all{color:#2f5fa0;border-color:#a9c0e0;background:#eef3fa}.a-game{color:#777;border-color:#ccc;background:#f4f4f4}.a-q{color:#b3302f;border:1px dashed #d99;background:#fff}
 .audq{color:#b3302f}
+.cd.gl .th{aspect-ratio:4/3;background:#e9e7e2}.cd.gl .nm{height:auto;padding-top:6px;font-weight:600}.cd.gl .kd{padding-bottom:6px}.cd.gl .th img{object-fit:cover}
+.glf{display:flex;gap:2px;padding:0 6px 6px;flex-wrap:wrap}.glf span{width:26px;height:26px;background:#eef0ec;overflow:hidden;display:block}.glf img{width:100%;height:100%;object-fit:cover;display:block}
+.glbig{background:#e9e7e2;margin:6px 0;aspect-ratio:4/3;overflow:hidden}.glbig img{width:100%;height:100%;object-fit:cover;display:block}
+.glsims{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;font-size:12px}.gls{text-align:center;line-height:1.35}.gls .ph{aspect-ratio:3/4;background:#eef0ec;overflow:hidden;margin-bottom:3px}.gls .ph img{width:100%;height:100%;object-fit:contain;display:block}
 .mcchk{display:inline-flex;align-items:center;gap:4px;font-size:12px}#tool #mcq{width:150px}#tool #mcg{max-width:128px}#tool #mca{max-width:150px}
 .swp{padding:14px 16px 30px;max-width:980px}.swh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.swh b{font-size:14px}.swh .sp,.swsec .sp,.swbar .sp{flex:1}
 .swsum{font-size:12.5px;margin:0 0 12px;color:var(--fg)}
@@ -170,6 +175,7 @@ dialog::backdrop{background:#0005}
 <script src="swatch.js"></script>
 <script src="mccc.js"></script>
 <script src="view3d.js"></script>
+<script src="gallery.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -503,7 +509,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}${nv('mccc','MCCC · 게임 설정',MCUI.count()||'')}
+  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}${nv('mccc','MCCC · 게임 설정',MCUI.count()||'')}${nv('gal','갤러리 (가족)',GLUI.count())}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
     <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
@@ -517,7 +523,7 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
       return`<div class=sh>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${sh.map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
 `})()}`}
-function renderTool(){if(S.view=='ea')return renderEATool();if(S.view=='mccc')return MCUI.renderMCTool();const n=S.sel.size,v=S.view;
+function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')return renderEATool();if(S.view=='mccc')return MCUI.renderMCTool();const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}</span>`}
@@ -526,7 +532,7 @@ function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
 const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
-function renderCards(){$('#grid').classList.toggle('mcm',S.view=='mccc');if(S.view=='mccc')return MCUI.renderMC();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+function renderCards(){$('#grid').classList.toggle('mcm',S.view=='mccc');$('#grid').classList.toggle('glm',S.view=='gal');if(S.view=='gal')return GLUI.renderCards();if(S.view=='mccc')return MCUI.renderMC();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?(S.miss?(S.miss.m=='o'?'겹친 CC가 없어요':'빠진 CC가 없어요 — 모두 채웠어요'):'해당하는 CC가 없어요'):'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
@@ -581,7 +587,7 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
    <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q?`<button data-a=bulkq>격리 (${its.length-q})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
-function renderDet(){const d=$('#det');if(S.view=='mccc')return MCUI.renderMCDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
+function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();if(S.view=='mccc')return MCUI.renderMCDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
@@ -826,6 +832,7 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
  if(/^mc(code|undo|age|modson|revert|reload|save|pick)$/.test(a))return MCUI.onClick(a,b);
+ if(/^gl(pick|reload|quar|restore|del)$/.test(a))return GLUI.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
   case'install':return doInstall();
