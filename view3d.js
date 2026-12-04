@@ -24,7 +24,7 @@ function parseGEOM(d){const v=new DataView(d.buffer,d.byteOffset,d.byteLength);l
   return{ver,nv,pos,nor:hasN?nor:null,uv:hasU?uv:null,idx:Uint32Array.from(idx)}}
 
 const T_GEOM=0x015A1849,T_RLE2=0x3453CF95;
-const findE=(P,t)=>P.es.find(e=>e.t===t.t&&e.i===t.i)||null;
+const findE=(P,t)=>P.es.find(e=>e.t===t.t&&e.i===t.i&&e.g===t.g)||P.es.find(e=>e.t===t.t&&e.i===t.i)||null;
 /* CASP의 LOD0 모양들(TGI) */
 const lod0=c=>{const L=c.lods&&c.lods[0];return L?L.ks.map(k=>c.tgi[k]).filter(t=>t&&t.t===T_GEOM):[]};
 
@@ -36,13 +36,15 @@ function bodyCand(c){const m=(c.name||'').match(BODY_RX);if(!m)return null;const
 /* 후보 중 고르기 → 각 모양 읽어 IndexedDB에 */
 async function buildBody(cands,meta,readIndex,readBatch,idb,say,ver){
   const pick={};for(const c of cands){const k=c.fm+':'+c.part,o=pick[k];if(!o||c.name.length<o.name.length)pick[k]=c}
-  const need=new Map();for(const c of Object.values(pick))for(const g of c.gs)need.set(g.i.toString(16),null);
+  const need=new Map();for(const c of Object.values(pick))for(const g of c.gs)need.set(g.i.toString(16)+':'+g.g.toString(16),null);
   if(!need.size)return null;
   for(const m of meta){if(m.th||(m.pack&&m.pack!=='BG'))continue;let es;try{es=await readIndex(m.f)}catch(e){continue}
-    for(const e of es){if(e.t!==T_GEOM)continue;const k=(e.i!=null?e.i:(BigInt(e.ih)<<32n)|BigInt(e.il)).toString(16);if(!need.has(k))continue;const o=need.get(k);if(!o||m.delta>o.delta)need.set(k,{f:m.f,e,delta:m.delta,key:k})}}
+    for(const e of es){if(e.t!==T_GEOM)continue;const k=(e.i!=null?e.i:(BigInt(e.ih)<<32n)|BigInt(e.il)).toString(16)+':'+(e.g>>>0).toString(16);if(!need.has(k))continue;const o=need.get(k);if(!o||m.delta>o.delta)need.set(k,{f:m.f,e,delta:m.delta,key:k})}}
   const L=[...need.values()].filter(Boolean);const data=await readBatch(L,()=>{});
   const out={at:new Date().toISOString(),ver:ver||'',names:{}};
-  for(const c of Object.values(pick)){const geos=[];for(const g of c.gs){const raw=data.get(g.i.toString(16));if(!raw)continue;try{const G=parseGEOM(raw);geos.push({pos:G.pos,nor:G.nor,uv:G.uv,idx:G.idx})}catch(e){}}
+  for(const c of Object.values(pick)){let geos=[];for(const g of c.gs){const raw=data.get(g.i.toString(16)+':'+g.g.toString(16));if(!raw)continue;try{const G=parseGEOM(raw);geos.push({i:g.i,pos:G.pos,nor:G.nor,uv:G.uv,idx:G.idx})}catch(e){}}
+    /* 같은 번호의 변형(모자용 등)이 있으면 가장 큰 것만 */
+    const by=new Map();for(const G of geos){const k=G.i.toString(16),o=by.get(k);if(!o||G.pos.length>o.pos.length)by.set(k,G)}geos=[...by.values()].map(({i,...G})=>G);
     if(!geos.length)continue;(out[c.fm]=out[c.fm]||{})[c.part]=geos;out.names[c.fm+':'+c.part]=c.name}
   if(!out.yf&&!out.ym)return null;await idb.set('ea:body',out);say&&say('3D 미리보기용 기본 몸을 읽어 두었어요');return out}
 
@@ -130,7 +132,9 @@ async function showSwatch(i,first){const st=cur;if(!st||!st.alive)return;st.sw=i
   st.root.querySelectorAll('[data-v3sw]').forEach(b=>b.classList.toggle('on',+b.dataset.v3sw===i));
   for(const m of st.meshes)glFree(st.R,m);st.meshes=[];
   const s=st.sws[i],c=s.c,tx=await texture(i);if(!st.alive)return;
-  const own=[];for(const t of lod0(c)){const e=findE(st.A.P,t);if(e)own.push(e)}
+  /* LOD0 모양이 여럿이면(헤어: 전체 모양 + 모자용 잘린 모양들, 같은 번호·다른 그룹) 가장 큰 것 = 전체 모양 */
+  let own=[];for(const t of lod0(c)){const e=findE(st.A.P,t);if(e&&!own.includes(e))own.push(e)}
+  if(own.length>1){const same=own.every(e=>e.i===own[0].i);if(same||c.body==2||c.body==1)own=[own.reduce((a,b)=>b.ms>a.ms?b:a)]}
   const showBody=st.root.querySelector('#v3body').checked&&st.body;const cov=covers(c.body);
   let bparts=[],split=false;
   if(st.body){const B=st.body;split=!!(B.top&&B.bottom);for(const p of(split?['top','bottom','shoes','head']:['body','shoes','head']))if(B[p])bparts.push(p)}
