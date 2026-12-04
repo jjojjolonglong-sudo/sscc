@@ -131,6 +131,11 @@ function recolorRLE2(d,f){const info=rle2Info(d);if(!info)return null;const o=ne
   for(let p=a;p+1<z;p+=2){const k=v.getUint16(p,true);let n=cache.get(k);if(n===undefined){n=to565(f(c565(k)));cache.set(k,n)}v.setUint16(p,n,true)}
   return o}
 
+/* 리컬러: 색조(도)·채도(-100~100)·밝기(-100~100), 색 입히기면 색조를 그 값으로 고정(회색·흰색에도 색이 들어감) — Lab/LCh에서 */
+function adjust(o){const h=(o.h||0)*Math.PI/180,sc=1+(o.s||0)/100,l=(o.l||0)/100,cz=!!o.cz,cache=new Map();
+  return c=>{const k=(c[0]<<16)|(c[1]<<8)|c[2];let r=cache.get(k);if(r)return r;const[L,a,b]=lab(c);let C=Math.hypot(a,b),H=Math.atan2(b,a);
+    if(cz){H=h;C=(C+22)*sc}else{H+=h;C*=sc}C=Math.max(0,C);const L2=l>=0?L+(100-L)*l:L*(1+l);
+    r=rgb([Math.max(0,Math.min(100,L2)),C*Math.cos(H),C*Math.sin(H)]);cache.set(k,r);return r}}
 /* 텍스처의 평균 Lab (불투명한 곳만) */
 function rgbaLab(p){let L=0,a=0,b=0,n=0;for(let k=0;k<p.rgba.length;k+=4)if(p.rgba[k+3]>200){const q=lab([p.rgba[k],p.rgba[k+1],p.rgba[k+2]]);L+=q[0];a+=q[1];b+=q[2];n++}return n?[L/n,a/n,b/n]:null}
 async function texLab(A,i){const s=A.sw[i];if(s.tlab!==undefined)return s.tlab;const p=await texPreview(A,i,64);s.tlab=p?rgbaLab(p):null;return s.tlab}
@@ -188,6 +193,13 @@ async function rebuild(A,plan){const P=A.P,keep=A.sw.filter((s,i)=>!plan.drop.ha
     if(c.colors.length)dv.setUint32(c.colPos+1,f.ea.argb,true);
     dv.setBigUint64(c.tgio+1+16*c.diffuse,ti,true);
     cb=setTag(cb,c,f.ea.tag);add.push({t:T.CASP,g:s.e.g,i:ci,data:cb,tgi:c.tgi.filter((t,k)=>k!==c.diffuse)});log.filled.push(f.ea.ko)}
+  for(const rc of plan.recolor||[]){const s=A.sw[rc.src];if(!s||!s.c||!s.diffE)continue;const f=adjust(rc);
+    const nt=recolorRLE2(await getData(P,s.diffE),f);if(!nt)continue;const ti=rnd64(),ci=rnd64();add.push({t:T.RLE2,g:s.diffE.g,i:ti,data:nt});
+    let cb=new Uint8Array(await getData(P,s.e));const c=parseCASP(cb);const dv=new DataView(cb.buffer,cb.byteOffset,cb.byteLength);
+    let argb=null;if(c.colors.length){const o=c.colors[0]>>>0,n=f([(o>>16)&255,(o>>8)&255,o&255]);argb=((o&0xff000000)|(n[0]<<16)|(n[1]<<8)|n[2])>>>0;dv.setUint32(c.colPos+1,argb,true)}
+    dv.setBigUint64(c.tgio+1+16*c.diffuse,ti,true);add.push({t:T.CASP,g:s.e.g,i:ci,data:cb,tgi:c.tgi.filter((t,k)=>k!==c.diffuse)});
+    if(rc.thumb&&s.thumb)add.push({t:s.thumb.t,g:s.thumb.g,i:ci,data:rc.thumb});
+    (log.recolored=log.recolored||[]).push(`${name(s)} → ${argb!=null?hex(argb):'?'} (색조 ${rc.cz?'입히기 ':''}${rc.h||0}°, 채도 ${rc.s||0}, 밝기 ${rc.l||0})`)}
   if(plan.lock){let n=0;for(const s of keep){if(!s.c)continue;const k=key(s.e.t,s.e.g,s.e.i);const cur=repl.get(k)||new Uint8Array(await getData(P,s.e));const c=parseCASP(cur);
       const nb=setLock(cur,c,plan.lock);if(lockOf(parseCASP(nb))!==lockOf(c)){repl.set(k,nb);n++}}
     for(const a of add)if(a.t===T.CASP){const c=parseCASP(a.data);a.data=setLock(a.data,c,plan.lock)}
@@ -207,7 +219,7 @@ async function rebuild(A,plan){const P=A.P,keep=A.sw.filter((s,i)=>!plan.drop.ha
   const hd=new Uint8Array(P.header),hv=new DataView(hd.buffer);hv.setUint32(36,idx.length,true);hv.setUint32(44,ib.length,true);
   if(P.use64){hv.setUint32(40,0,true);hv.setUint32(64,off,true);hv.setUint32(68,0,true)}else hv.setUint32(40,off,true);
   const out=new Uint8Array(off+ib.length);out.set(hd,0);let q=96;for(const d of parts){out.set(d,q);q+=d.length}out.set(ib,q);
-  return{bytes:out,log,count:{before:A.sw.length,after:keep.length+plan.fill.length}}}
+  return{bytes:out,log,count:{before:A.sw.length,after:keep.length+(plan.fill||[]).length+(plan.recolor||[]).length}}}
 const name=s=>s.ea?s.ea.ko+(s.dup?'(중복)':''):s.col!=null?hex(s.col):'?';
 /* 빈 EA 색마다 다시 칠할 원본 스와치 고르기: 텍스처가 파일 안에 있는 스와치 중 Lab 거리로 가장 가까운 것 (밝기를 더 중요하게) */
 async function pickSource(A,ea){const T0=ea.tex;let best=null,bd=1e9;
@@ -216,6 +228,8 @@ async function pickSource(A,ea){const T0=ea.tex;let best=null,bd=1e9;
   return best}
 /* 미리보기용: 원본 텍스처를 다시 칠한 RGBA */
 async function fillPreview(A,src,ea,maxW=96){const s=A.sw[src];const S0=await texLab(A,src);if(!S0)return null;const tex=await getData(A.P,s.diffE);const nt=recolorRLE2(tex,mapper(S0,ea.tex));return rle2Preview(nt,maxW)}
+const TXC=new WeakMap();async function texRaw(A,i){let m=TXC.get(A);if(!m){m=new Map();TXC.set(A,m)}if(!m.has(i))m.set(i,await getData(A.P,A.sw[i].diffE));return m.get(i)}
+async function recolorPreview(A,i,o,maxW=160){const s=A.sw[i];if(!s||!s.diffE||s.diffE.t!==T.RLE2)return null;const nt=recolorRLE2(await texRaw(A,i),adjust(o));return nt?rle2Preview(nt,maxW):null}
 async function texPreview(A,i,maxW=96){const s=A.sw[i];if(!s||!s.diffE||s.diffE.t!==T.RLE2)return null;return rle2Preview(await getData(A.P,s.diffE),maxW)}
 
 /* 실제 텍스처 색(평균 Lab)으로 어느 EA 색인지 추정: 가까운 순 [{ea,d}] */
@@ -260,5 +274,5 @@ async function writePkg(list){const parts=[],idx=[];let off=96;
   const hd=new Uint8Array(96),hv=new DataView(hd.buffer);hv.setUint32(0,0x46504244,true);hv.setUint32(4,2,true);hv.setUint32(8,1,true);
   hv.setUint32(36,idx.length,true);hv.setUint32(44,ib.length,true);hv.setUint32(60,3,true);hv.setUint32(64,off,true);
   const out=new Uint8Array(off+ib.length);out.set(hd,0);let q=96;for(const d of parts){out.set(d,q);q+=d.length}out.set(ib,q);return out}
-G.SW={writePkg,lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+G.SW={adjust,recolorPreview,writePkg,lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);

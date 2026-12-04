@@ -137,6 +137,14 @@ button:disabled{opacity:.45;cursor:default}
 .lkrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lkrow label{display:inline-flex;align-items:center;gap:4px;font-size:12px}.lkrow input{margin:0}
 .swl.gen{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.swr.g{grid-template-columns:16px 72px minmax(0,1fr);cursor:pointer}.swr.g .tpv{width:72px;height:72px}.swr .chs{display:flex;gap:3px;margin-bottom:3px}.swr .chs .sq{width:16px;height:16px}.swr.g .jd{display:flex;flex-direction:column}
 .swr .swsel{font-size:11px;width:100px;padding:1px 2px}.swr .jd{line-height:1.35}.swr .alt{font-size:11px;color:var(--mut)}.swr .sug{border:0;background:none;padding:0;color:#2f62c6;font-size:11px;cursor:pointer;text-decoration:underline}.swr.set .jd{color:#2f62c6;font-weight:600}.eac.dupe{border-color:#c0392b}.eac.dupe .st{color:#c0392b}
+.rced{border:1px solid var(--ln);background:var(--card);padding:10px 12px;margin:10px 0 4px}.rch{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
+.rcb2{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.rcp{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}.rcp canvas{width:180px;height:180px;background:#f0f1ee}.rcar{align-self:center;color:var(--mut);font-size:18px}
+.rcp .sq{display:inline-block;width:12px;height:12px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15);margin-left:3px}
+.rcc{flex:1 1 260px;min-width:240px;display:flex;flex-direction:column;gap:6px;font-size:12px}.rcs{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;align-items:center;gap:8px}.rcs b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}.rcs input{width:100%;margin:0}
+.rcs input{accent-color:var(--ac)}.rcs input.hue{-webkit-appearance:none;appearance:none;height:8px;background:linear-gradient(90deg,#e0407a,#e07030 17%,#d0b020 25%,#60b030 37%,#20a090 50%,#2090c0 62%,#4060e0 75%,#a040d0 87%,#e0407a)}
+.rcs input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:16px;background:#fff;border:1px solid #444}
+.rcbtn .sp{flex:1}.rcz{display:flex;align-items:center;gap:6px}.rcz .mut{font-size:11px}.rcbtn{display:flex;gap:8px;margin-top:4px}
+.swr .rcb{padding:0;font-size:11px;align-self:flex-start}.swr .rcb.on{color:var(--ac);font-weight:700}.swr.rcn{border-style:dashed;border-color:var(--ac);cursor:default}.swr.rcn .rcx{display:flex;align-items:flex-start}.swr.rcn .rcx .ib{padding:0 2px;font-size:14px;line-height:1}
 .swr.ok .jd{color:var(--ac)}.swr.warn .jd{color:#9a6a1c}.swr.dup .jd,.swr.x .jd{color:var(--mut)}.swr.off{opacity:.42}
 .swbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 0;background:var(--bg);border-top:1px solid var(--ln);font-size:12.5px}
 .mstrip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}.ms{width:44px;height:44px;background:#eef0ec;border:1px solid var(--ln)}.ms img{width:100%;height:100%;object-fit:contain}
@@ -632,7 +640,7 @@ function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();
 const SWS={};
 const swCAS=x=>!['object','script','mod','bad'].includes(K(x))&&!['object','script','mod','bad'].includes(x.kind);   /* 지금 연 파일의 분석·선택 상태 */
 async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.root,['Mods',...a],false);return d.getFileHandle(nm)}
-async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{},zoom:null});renderCards();
+async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{},zoom:null,rc:[],ed:null});renderCards();
   try{const fh=await swFile(x);const f=await fh.getFile();SWS.buf=await f.arrayBuffer();SWS.mtime=f.lastModified;SWS.A=await SW.analyze(SWS.buf);
     SWS.keep=new Set(SWS.A.sw.map((s,i)=>i));SWS.busy=''}catch(e){SWS.err=e.message;SWS.busy=''}
   if(S.swOpen===id){renderCards();swPreviews()}}
@@ -642,16 +650,43 @@ function swHave(){const m=new Map();SWS.A.sw.forEach((s,i)=>{const e=swEA(i);if(
 function swPick(mode){const A=SWS.A;if(!A)return;SWS.keep=new Set(A.sw.map((s,i)=>i).filter(i=>mode=='all'||swEA(i)||A.sw[i].err))}
 const swJudge0=s=>s.err?['읽기 실패','bad']:s.ea&&!s.dup?(s.tagOK?['EA '+s.ea.ko,'ok']:['EA '+s.ea.ko+' · 색 태그 '+(s.c.hairTags.length?'틀림':'없음'),'warn']):s.ea&&s.dup?['EA '+s.ea.ko+' 중복','dup']:['EA 아님'+(s.tagEA?' (태그만 '+s.tagEA.ko+')':''),'x'];
 const swJudge=(s,i)=>{if(SWS.assign.has(i)){const e=SW.EA_BY_TAG[SWS.assign.get(i)];return['→ EA '+e.ko+' (저장 때)','set']}return swJudge0(s)};
+/* ---- 리컬러: 스와치 하나의 텍스처를 색조·채도·밝기로 바꿔 새 스와치로 (저장 때 같은 파일에 추가) ---- */
+const rcOK=s=>s&&s.c&&s.diffE&&s.diffE.t===SW.T.RLE2;
+const rcDesc=r=>[r.cz?'색 입히기 '+r.h+'°':r.h?'색조 '+(r.h>0?'+':'')+r.h+'°':'',r.s?'채도 '+(r.s>0?'+':'')+r.s:'',r.l?'밝기 '+(r.l>0?'+':'')+r.l:''].filter(Boolean).join(' · ');
+const rcCol=(A,r)=>{const c=A.sw[r.src].c,o=c&&c.colors[0];if(o==null)return null;const n=SW.adjust(r)([(o>>16)&255,(o>>8)&255,o&255]);return'#'+n.map(v=>v.toString(16).padStart(2,'0')).join('')};
+function rcEditor(A){const e=SWS.ed,sl=(k,l,mn,mx,u)=>`<label class=rcs><span>${l}</span><input type=range data-rc=${k}${k=='h'&&e.cz?' class=hue':''} min=${mn} max=${mx} value=${e[k]}><b id=rcv_${k}>${e[k]>0&&k!='h'?'+':''}${e[k]}${u}</b></label>`;
+  return`<div class=rced><div class=rch><b>리컬러 — ${e.src+1}번 스와치에서</b><span class=sp></span><button class=ib data-a=rcclose title="닫기">×</button></div>
+   <div class=rcb2><div class=rcp><canvas id=rc_a width=180 height=180></canvas><span class=mut>원래</span></div><div class=rcar>→</div><div class=rcp><canvas id=rc_b width=180 height=180></canvas><span class=mut>바꾼 것 <span class=sq id=rc_col style="background:${rcCol(A,e)||'#ccc'}"></span></span></div>
+    <div class=rcc>${sl('h',e.cz?'색조 (고정)':'색조 돌리기',e.cz?0:-180,e.cz?359:180,'°')}${sl('s','채도',-100,100,'')}${sl('l','밝기',-100,100,'')}
+     <label class=rcz><input type=checkbox id=rccz ${e.cz?'checked':''}> 색 입히기 <span class=mut>— 흰색·회색·검정에도 그 색조로 색을 넣어요</span></label>
+     <div class=rcbtn><button data-a=rcreset>처음 값</button><span class=sp></span><button class=pri data-a=rcadd>${e.j!=null?'고친 대로 바꾸기':'새 스와치로 추가'}</button></div>
+     <p class=mut style="font-size:11px;margin:6px 0 0;line-height:1.5">옷 전체의 색이 같이 바뀌어요. 저장하면 이 파일 안에 새 스와치가 생기고(원본은 ${ODIR}에 보관), 게임 CAS에서 원래 스와치 옆에 보여요.</p></div></div></div>`}
+let RCT=0;function rcDraw(){clearTimeout(RCT);RCT=setTimeout(async()=>{const A=SWS.A,e=SWS.ed;if(!A||!e)return;const k=JSON.stringify(e);
+  const pa=SWS.prev['t'+e.src+'r']||(SWS.prev['t'+e.src+'r']=await SW.texPreview(A,e.src,180));drawPv($('#rc_a'),pa);
+  const pb=await SW.recolorPreview(A,e.src,e,180);if(JSON.stringify(SWS.ed)!==k)return;drawPv($('#rc_b'),pb);const c=$('#rc_col'),col=rcCol(A,e);if(c&&col)c.style.background=col},90)}
+async function rcRows(){const A=SWS.A;for(let j=0;j<SWS.rc.length;j++){const r=SWS.rc[j],k='rc'+JSON.stringify(r);let p=SWS.prev[k];if(p===undefined){p=await SW.recolorPreview(A,r.src,r,96);SWS.prev[k]=p}drawPv(document.getElementById('rp_'+j),p)}}
+/* 새 스와치의 CAS 썸네일: 원래 썸네일 JPEG에 같은 색 바꾸기를 하고, 배경 마스크(ALFA 조각)는 그대로 붙임 */
+async function rcThumb(A,r){const s=A.sw[r.src];if(!s.thumb)return null;try{const j=await SW.getData(A.P,s.thumb);if(j[0]!=0xff||j[1]!=0xd8)return null;
+  let seg=null;for(let p=2;p+4<j.length&&j[p]==0xff&&j[p+1]>=0xe0&&j[p+1]<=0xef;){const L=(j[p+2]<<8)|j[p+3];if(j[p+4]==65&&j[p+5]==76&&j[p+6]==70&&j[p+7]==65){seg=j.slice(p,p+2+L);break}p+=2+L}
+  const im=await createImageBitmap(new Blob([j],{type:'image/jpeg'})),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),f=SW.adjust(r);for(let i=0;i<d.data.length;i+=4){const n=f([d.data[i],d.data[i+1],d.data[i+2]]);d.data[i]=n[0];d.data[i+1]=n[1];d.data[i+2]=n[2]}x.putImageData(d,0,0);
+  const nb=new Uint8Array(await (await new Promise(res=>c.toBlob(res,'image/jpeg',.92))).arrayBuffer());if(!seg)return nb;
+  let at=2;if(nb[2]==0xff&&nb[3]==0xe0)at=4+((nb[4]<<8)|nb[5]);const o=new Uint8Array(nb.length+seg.length);o.set(nb.subarray(0,at));o.set(seg,at);o.set(nb.subarray(at),at+seg.length);return o}catch(e){return null}}
 function renderSwatch(){const g=$('#grid');g.classList.add('swm');const x=byId(S.swOpen),A=SWS.A;
   if(!x){S.swOpen=null;return renderCards()}
   let h=`<div class=swp><div class=swh><button data-a=swclose>← 목록으로</button><b>${E(fname(x.path))}</b><span class=sp></span><span class=mut>${SWS.hair?'헤어 스와치 정리':(KN[K(x)]||'CC')+' 스와치 정리'}</span></div>`;
-  if(!SWS.hair&&A&&!SWS.busy&&!SWS.err){const keep=SWS.keep,dropN=A.sw.length-keep.size;
-    h+=`<div class=swsum>스와치 ${A.sw.length}개 <span class=mut>— 남길 것만 체크하고 저장하면 나머지 스와치와 그것만 쓰던 텍스처·썸네일이 빠져요</span></div>
+  if(!SWS.hair&&A&&!SWS.busy&&!SWS.err){const keep=SWS.keep,dropN=A.sw.length-keep.size,rcN=SWS.rc.length;
+    h+=`<div class=swsum>스와치 ${A.sw.length}개 <span class=mut>— 남길 것만 체크하고 저장하면 나머지 스와치와 그것만 쓰던 텍스처·썸네일이 빠져요. 스와치의 「리컬러」로 색을 바꾼 새 스와치를 더할 수 있어요.</span></div>
+    ${SWS.ed?rcEditor(A):''}
     <div class=swsec>이 파일의 스와치<span class=sp></span><button data-a=swall>모두 남기기</button><button data-a=swinv>체크 뒤집기</button></div><div class="swl gen">`;
     A.sw.forEach((s,i)=>{const cs=s.c?s.c.colors:[];h+=`<label class="swr g${keep.has(i)?'':' off'}"><input type=checkbox data-a=swkeep data-i=${i} ${keep.has(i)?'checked':''}>
       <span class=pv><canvas class="tpv${swZon('t'+i)}" id=tp_${i} width=72 height=72 data-a=swz data-k=t${i} title="누르면 오른쪽 아래에 크게"></canvas></span>
-      <span class=jd><span class=chs>${cs.slice(0,4).map(c=>`<span class=sq style="background:${SW.hex(c)}"></span>`).join('')||'<span class=mut>색 없음</span>'}</span><span class=mut style="font-size:11px">${i+1}번${s.err?' · 읽기 실패':''}</span></span></label>`});
-    h+=`</div><div class=swbar><span class=sp></span><span class=mut>${A.sw.length} → ${keep.size}개${dropN?' · 뺌 '+dropN:''}</span><button class=pri data-a=swsave ${dropN&&keep.size?'':'disabled'}>저장</button></div>
+      <span class=jd><span class=chs>${cs.slice(0,4).map(c=>`<span class=sq style="background:${SW.hex(c)}"></span>`).join('')||'<span class=mut>색 없음</span>'}</span><span class=mut style="font-size:11px">${i+1}번${s.err?' · 읽기 실패':''}</span>
+      ${rcOK(s)?`<button class="lk rcb${SWS.ed&&SWS.ed.src===i?' on':''}" data-a=rcopen data-i=${i}>리컬러</button>`:''}</span></label>`});
+    SWS.rc.forEach((r,j)=>{h+=`<div class="swr g rcn"><span class=rcx><button class=ib data-a=rcdel data-i=${j} title="빼기">×</button></span>
+      <span class=pv><canvas class=tpv id=rp_${j} width=72 height=72></canvas></span>
+      <span class=jd><span class=chs><span class=sq style="background:${r.col||'#ccc'}"></span></span><span style="font-size:11px;color:var(--ac);font-weight:600">새 스와치</span><span class=mut style="font-size:11px" title="${E(rcDesc(r))}">${r.src+1}번에서</span><button class=lk data-a=rcedit data-i=${j}>고치기</button></span></div>`});
+    h+=`</div><div class=swbar><span class=sp></span><span class=mut>${A.sw.length} → ${keep.size+rcN}개${dropN?' · 뺌 '+dropN:''}${rcN?' · 새로 '+rcN:''}</span><button class=pri data-a=swsave ${(dropN||rcN)&&keep.size+rcN?'':'disabled'}>저장</button></div>
       <p class=mut style="font-size:11.5px;margin:8px 0 0">원래 파일은 <b>The Sims 4/${ODIR}</b>에 그대로 보관하고(처음 상태 한 번만), Mods에는 정리한 파일이 같은 이름으로 들어가요. 변경 내역에 남고 상세에서 '원본으로 되돌리기'를 할 수 있어요.</p>`;
     $('#cards').innerHTML=h+'</div>';return}
   if(SWS.busy)h+=`<p class=mut>${E(SWS.busy)}</p>`;else if(SWS.err)h+=`<p style="color:var(--bad)">못 읽었어요: ${E(SWS.err)}</p>`;
@@ -708,7 +743,7 @@ function swZoomSet(k){SWS.zoom=k;document.querySelectorAll('#cards .zon').forEac
 function drawPv(cv,p){if(!cv||!p)return;const{w,h,rgba}=p;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rgba[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<x0)return;const id=new ImageData(new Uint8ClampedArray(rgba),w,h),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(id,0,0);
   const ctx=cv.getContext('2d'),bw=x1-x0+1,bh=y1-y0+1,k=Math.min(cv.width/bw,cv.height/bh);ctx.clearRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(t,x0,y0,bw,bh,(cv.width-bw*k)/2,(cv.height-bh*k)/2,bw*k,bh*k)}
-async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
+async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;if(!SWS.hair){if(SWS.ed)rcDraw();rcRows()}
   if(!SWS.hair){for(let i=0;i<A.sw.length;i++){if(S.swOpen!==id||SWS.A!==A)return;const cv=document.getElementById('tp_'+i);if(!cv)continue;let p=SWS.prev['t'+i];
       if(p===undefined){p=null;try{const t=A.sw[i].thumb;if(t){const j=await SW.getData(A.P,t);if(j[0]==0xff&&j[1]==0xd8){const b=await decodeThumb(j);if(b)p={img:await createImageBitmap(b)}}}}catch(e){}
         if(!p)try{p=await SW.texPreview(A,i,96)}catch(e){p=null}SWS.prev['t'+i]=p;await new Promise(r=>setTimeout(r,0))}
@@ -720,11 +755,12 @@ async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;
     const g=SW.assignFeat(A.sw.map(s=>s.feat||null));SWS.guess=g.map;SWS.off=g.off;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
 async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
-  const fill=SWS.hair?[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src})):[];if(!SWS.keep.size)return alert('하나는 남겨야 해요.');
+  const fill=SWS.hair?[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src})):[];const rcs=SWS.hair?[]:SWS.rc;if(!SWS.keep.size&&!rcs.length)return alert('하나는 남겨야 해요.');
   const dupe=!SWS.hair?[]:[...swHave()].filter(([t,a])=>a.length>1);if(dupe.length&&!confirm(`같은 EA 색으로 맞춘 스와치가 겹쳐요: ${dupe.map(([t,a])=>SW.EA_BY_TAG[t].ko+' '+a.length+'개').join(', ')}\n그래도 저장할까요?`))return;
-  if(!confirm(`이 ${SWS.hair?'헤어':'CC'}를 ${A.sw.length} → ${SWS.keep.size+fill.length}개 스와치로 정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.\n(게임은 꺼 둔 상태에서 해 주세요)`))return;
+  if(!confirm(`이 ${SWS.hair?'헤어':'CC'}를 ${A.sw.length} → ${SWS.keep.size+fill.length+rcs.length}개 스와치로 ${rcs.length?'(새 스와치 '+rcs.length+'개 포함) ':''}정리해 저장할까요?\n원본은 The Sims 4/${ODIR}에 보관해요.\n(게임은 꺼 둔 상태에서 해 주세요)`))return;
   SWS.busy='저장하는 중…';renderCards();
-  try{const r=await SW.rebuild(A,{drop,fixTags:SWS.hair&&SWS.fix,fill,assign:new Map([...SWS.assign].filter(([i])=>SWS.keep.has(i)))});const fh=await swFile(x);const cur=await fh.getFile();
+  try{const recolor=[];for(const r of rcs)recolor.push({...r,thumb:await rcThumb(A,r)});
+    const r=await SW.rebuild(A,{drop,fixTags:SWS.hair&&SWS.fix,fill,recolor,assign:new Map([...SWS.assign].filter(([i])=>SWS.keep.has(i)))});const fh=await swFile(x);const cur=await fh.getFile();
     if(cur.lastModified!==SWS.mtime)throw new Error('그사이 파일이 바뀌었어요. 다시 열어 주세요.');
     /* 원본 보관: 이미 있으면(처음 받은 상태) 그대로 둠 */
     const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
@@ -732,7 +768,7 @@ async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const dr
     const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
     const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
     const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개${SWS.hair?` (EA ${c.swatch?c.swatch.ea:'?'}/24)`:''}`];
-    if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
+    if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.recolored&&r.log.recolored.length)ch.push('리컬러 추가: '+r.log.recolored.join(' / '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
     ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
     await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])});
     await refreshAll();await swOpen(x.id)}
@@ -762,7 +798,8 @@ async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.pa
 /* ---------------- 태그 고르기 칸 ---------------- */
 const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
 const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
-document.addEventListener('input',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rc&&SWS.ed){const k=e.target.dataset.rc,v=+e.target.value;SWS.ed[k]=v;const o=$('#rcv_'+k);if(o)o.textContent=(v>0&&k!='h'?'+':'')+v+(k=='h'?'°':'');return rcDraw()}
+  if(e.target.id=='rccz'&&SWS.ed){SWS.ed.cz=e.target.checked;SWS.ed.h=SWS.ed.cz?Math.max(0,SWS.ed.h):0;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
 document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
 /* 지금 고른 CC의 종류: 하나면 그 종류, 여러 개가 다 같은 종류면 그 종류, 섞이면 공통 */
@@ -874,6 +911,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'swopen':return swOpen([...S.sel][0]);
   case'v3open':{const x=byId([...S.sel][0]);if(!x)return;try{V3.open(x,{SW,idb,file:await fileOf(x),label:x.path.split('/').pop()})}catch(e){alert('파일을 못 열었어요: '+e.message)}return}
   case'swclose':S.swOpen=null;return renderCards();
+  case'rcopen':{e.preventDefault();const i=+b.dataset.i;SWS.ed=SWS.ed&&SWS.ed.src===i&&SWS.ed.j==null?null:{src:i,h:0,s:0,l:0,cz:false};const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=SWS.ed?0:sc;return swPreviews()}
+  case'rcedit':{const j=+b.dataset.i;SWS.ed={...SWS.rc[j],j};renderCards();$('#grid').scrollTop=0;return swPreviews()}
+  case'rcclose':SWS.ed=null;{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews();
+  case'rcreset':Object.assign(SWS.ed,{h:0,s:0,l:0});{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews();
+  case'rcadd':{const e=SWS.ed;if(!e)return;const r={src:e.src,h:e.h,s:e.s,l:e.l,cz:e.cz};if(!r.cz&&!r.h&&!r.s&&!r.l)return say('값을 바꾼 뒤 추가해 주세요');r.col=rcCol(SWS.A,r);
+    if(e.j!=null)SWS.rc[e.j]=r;else SWS.rc.push(r);SWS.ed=null;{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews()}
+  case'rcdel':SWS.rc.splice(+b.dataset.i,1);{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews();
   case'swea':swPick('ea');renderCards();return swPreviews();
   case'swall':swPick('all');renderCards();return swPreviews();
   case'swinv':SWS.keep=new Set(SWS.A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));{const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc}return swPreviews();
