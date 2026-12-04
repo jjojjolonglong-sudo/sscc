@@ -54,14 +54,15 @@ const key=(t,g,i)=>t.toString(16)+':'+g.toString(16)+':'+i.toString(16);
 function rd(b){const d=new DataView(b.buffer,b.byteOffset,b.byteLength);let p=0;return{
   get p(){return p},set p(v){p=v},u8(){return b[p++]},u16(){const v=d.getUint16(p,true);p+=2;return v},u32(){const v=d.getUint32(p,true);p+=4;return v},
   i32(){const v=d.getInt32(p,true);p+=4;return v},u64(){const v=d.getBigUint64(p,true);p+=8;return v},f32(){const v=d.getFloat32(p,true);p+=4;return v},skip(n){p+=n}}}
-function tailAt(b,q,v,tgio,tgi,tx){const r=rd(b);r.p=q;const o={};
-  o.naked=r.u8();o.parent=r.u8();o.sortLayer=r.i32();const lc=r.u8();if(!lc||lc>8)return null;const lods=[];
+function tailAt(b,q,v,tgio,tgi,tx,z){const r=rd(b);r.p=q;const o={};
+  o.naked=r.u8();o.parent=r.u8();o.sortLayer=r.i32();const lc=r.u8();if((!lc&&!z)||lc>8)return null;const lods=[];
   for(let i=0;i<lc;i++){if(r.p+7>tgio)return null;const lv=r.u8();r.skip(4);const na=r.u8();if(na>8)return null;r.skip(12*na);const nk=r.u8();if(nk>16)return null;const ks=[];for(let k=0;k<nk;k++)ks.push(r.u8());lods.push({lv,ks})}
   const ns=r.u8();r.skip(ns);o.diffuse=r.u8();o.shadow=r.u8();o.comp=r.u8();o.regmap=r.u8();const no=r.u8();r.skip(5*no);o.normal=r.u8();o.spec=r.u8();
   if(v>=0x1B)r.skip(4);if(v>=0x1E)o.emis=r.u8();if(v>=42)r.skip(1);r.skip(tx);
   if(r.p!==tgio)return null;const n=tgi.length;
   const all=[...lods.flatMap(l=>l.ks),o.diffuse,o.shadow,o.regmap,o.normal,o.spec];if(all.some(k=>k>=n))return null;
-  if(!lods[0].ks.length||tgi[lods[0].ks[0]].t!==T.GEOM)return null;
+  if(lc&&(!lods[0].ks.length||tgi[lods[0].ks[0]].t!==T.GEOM))return null;
+  if(!lc&&(o.diffuse>=n||!tgi[o.diffuse]||!tgi[o.diffuse].t))return null;
   o.lods=lods;return o}
 function parseCASP(b){const r=rd(b),o={};const v=o.ver=r.u32();o.tgio=r.u32()+8;const pc=r.u32();if(pc)throw new Error('presets');
   {let n=0,s=0;for(;;){const c=r.u8();n|=(c&127)<<s;s+=7;if(c<128)break}let nm='';for(let i=0;i+1<n;i+=2)nm+=String.fromCharCode(b[r.p+i]<<8|b[r.p+i+1]);r.skip(n);o.name=nm}
@@ -78,6 +79,9 @@ function parseCASP(b){const r=rd(b),o={};const v=o.ver=r.u32();o.tgio=r.u32()+8;
   const guess=v>=46?53:0,txs=v>=52?[2,1,0,3]:v>=49?[1,2,0,3]:[0,1,2,3];
   for(const tx of txs){tail=tailAt(b,optpos+guess,v,o.tgio,o.tgi,tx);if(tail)break}
   if(!tail)outer:for(const tx of txs)for(let q=optpos;q<o.tgio-14;q++){tail=tailAt(b,q,v,o.tgio,o.tgi,tx);if(tail)break outer}
+  /* 모양 없는 CASP(메이크업 등, LOD 0개)는 마지막에만 시도 */
+  if(!tail)for(const tx of txs){tail=tailAt(b,optpos+guess,v,o.tgio,o.tgi,tx,1);if(tail)break}
+  if(!tail)outer2:for(const tx of txs)for(let q=optpos;q<o.tgio-14;q++){tail=tailAt(b,q,v,o.tgio,o.tgi,tx,1);if(tail)break outer2}
   if(!tail)throw new Error('CASP 뒷부분을 못 읽음 (판 '+v+')');
   Object.assign(o,tail);o.hairTags=o.tags.filter(x=>x.c===HAIRCOLOR_CAT);return o}
 

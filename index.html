@@ -169,6 +169,7 @@ dialog::backdrop{background:#0005}
 <div id="prog" hidden></div>
 <script src="swatch.js"></script>
 <script src="mccc.js"></script>
+<script src="view3d.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -313,13 +314,15 @@ async function eaScan(fl){
     for(const e of es){if(m.th){if(e.t!==0x3C1AF1F2)continue;const k=instKey(e),o=thumbs.get(k),sc=m.delta*10+(e.g==2?2:e.g==258?1:0);if(!o||sc>o.sc)thumbs.set(k,{f:m.f,e,sc})}
       else if(e.t===T_CASP){const k=instKey(e),o=casp.get(k);if(!o||m.delta>o.delta)casp.set(k,{f:m.f,e,delta:m.delta,pack:m.pack,key:k})}}}
   const L=[...casp.values()];const data=await readBatch(L,n=>{if(n%500==0)say(`EA 아이템 읽는 중… ${n}/${L.length}`)});
-  const G=new Map();
+  const G=new Map(),BC=[];
   for(const w of L){const raw=data.get(w.key);if(!raw)continue;let c;try{c=SW.parseCASP(raw)}catch(e){continue}
+    try{const bc=window.V3&&V3.bodyCand(c);if(bc)BC.push(bc)}catch(e){}
     if(!(c.pf&8))continue;if(c.species!=null&&c.species!==1)continue;
     const nm=c.name||w.key,pre=nm.includes('_')?nm.replace(/_[^_]*$/,''):nm,gk=pre+'|'+(c.body||0);
     let g=G.get(gk);if(!g){g={k:gk,n:pre,pk:w.pack,b:c.body||0,ag:0,c:[],ins:[]};G.set(gk,g)}
     g.ins.push(w.key);g.ag|=c.ag||0;if(g.c.length<6&&c.colors&&c.colors[0]!=null)g.c.push(c.colors[0])}
   const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
+  try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
   EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
   say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
 function eaList(){if(!EA.cat)return[];const q=S.q.trim().toLowerCase(),am=S.age?AGEM[S.age]:0;
@@ -585,6 +588,7 @@ function renderDet(){const d=$('#det');if(S.view=='mccc')return MCUI.renderMCDet
    <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
+   ${swCAS(x)&&x.status!='missing'?`<b>3D</b><span><button class=lk style="padding:0" data-a=v3open>3D로 보기 ›</button></span>`:''}
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<button class=lk data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보 ›</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
    ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=lk data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}${!(K(x)=='hair'||(x.parts||0)>1)&&(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^성별 제한/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
@@ -845,6 +849,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'crinfo':S.creator=crKey(byId([...S.sel][0]));S.sel.clear();S.top=1;break;
   case'crall':S.crAll=!S.crAll;return renderSide();
   case'swopen':return swOpen([...S.sel][0]);
+  case'v3open':{const x=byId([...S.sel][0]);if(!x)return;try{V3.open(x,{SW,idb,file:await fileOf(x),label:x.path.split('/').pop()})}catch(e){alert('파일을 못 열었어요: '+e.message)}return}
   case'swclose':S.swOpen=null;return renderCards();
   case'swea':swPick('ea');renderCards();return swPreviews();
   case'swall':swPick('all');renderCards();return swPreviews();
