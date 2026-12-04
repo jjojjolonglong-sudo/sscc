@@ -347,18 +347,27 @@ const isNumObj=v=>v&&typeof v=='object'&&!Array.isArray(v)&&Object.values(v).eve
 async function findCfg(dir,pre,dep){for await(const[n,h]of dir.entries()){if(h.kind==='file'&&n.toLowerCase()==='mc_settings.cfg')return pre+n;}
   for await(const[n,h]of dir.entries()){if(h.kind==='directory'&&dep<6){const r=await findCfg(h,pre+n+'/',dep+1);if(r)return r}}return null}
 async function fh(parts){const a=parts.split('/'),nm=a.pop();return (await dirAt(S.root,a,false)).getFileHandle(nm)}
-async function mcLoad(force){if(MC.busy||(!force&&(MC.cfg||MC.err)))return;MC.busy=true;MC.err='';
-  try{/* Options.ini */
-    try{const f=await (await S.root.getFileHandle('Options.ini')).getFile();MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini}}catch(e){MC.ini=null}
-    /* mc_settings.cfg */
-    let p=null;try{p=localStorage.getItem('sscc:mcpath')}catch(e){}
-    if(p){try{await fh('Mods/'+p)}catch(e){p=null}}
-    if(!p){const mods=await S.root.getDirectoryHandle('Mods');p=await findCfg(mods,'',0);if(p)try{localStorage.setItem('sscc:mcpath',p)}catch(e){}}
-    if(!p){MC.err='Mods 폴더에서 mc_settings.cfg를 못 찾았어요. MCCC를 한 번 켜서 게임을 실행하면 생겨요.';return}
-    const f=await (await fh('Mods/'+p)).getFile();MC.txt=await f.text();MC.mtime=f.lastModified;MC.path=p;
-    MC.cfg=JSON.parse(MC.txt);MC.orig=JSON.parse(MC.txt)}
-  catch(e){MC.err='설정 파일을 못 읽었어요: '+e.message}
-  finally{MC.busy=false}}
+/* 설정 파일 찾기: ① 이 PC에 기억한 파일 ② Mods 바로 안 ③ Mods 하위 폴더 — 못 찾으면 직접 고르기 */
+let MCP=null;
+function mcLoad(force){if(MCP)return MCP;if(!force&&(MC.cfg||MC.err))return Promise.resolve();
+  MCP=(async()=>{MC.busy=true;MC.err='';MC.cfg=null;
+  try{try{const f=await (await S.root.getFileHandle('Options.ini')).getFile();MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini}}catch(e){MC.ini=null}
+    let h=null,where='';
+    try{const k=await idb.get('mc:fh');if(k&&(await k.queryPermission({mode:'read'}))==='granted'){await k.getFile();h=k;where=k.name}}catch(e){}
+    const mods=await S.root.getDirectoryHandle('Mods');
+    if(!h){try{h=await mods.getFileHandle('mc_settings.cfg');where='Mods/mc_settings.cfg'}catch(e){}}
+    if(!h){say('MCCC 설정 파일을 찾는 중…');const p=await findCfg(mods,'',0);if(p){h=await fh('Mods/'+p);where='Mods/'+p}}
+    if(!h){MC.err='Mods 폴더에서 mc_settings.cfg를 못 찾았어요.';return}
+    await readCfg(h,where)}
+  catch(e){MC.err='설정 파일을 못 읽었어요 ('+(e.name||'')+': '+e.message+')'}
+  finally{MC.busy=false;MCP=null;say('')}})();return MCP}
+async function readCfg(h,where){const f=await h.getFile();const t=await f.text();let j;
+  try{j=JSON.parse(t.replace(/^﻿/,''))}catch(e){throw new Error('파일 내용이 JSON이 아니에요 — '+e.message)}
+  MC.h=h;MC.txt=t;MC.mtime=f.lastModified;MC.path=where;MC.cfg=j;MC.orig=JSON.parse(J(j))}
+async function pickCfg(){if(!window.showOpenFilePicker)return alert('이 브라우저는 파일 고르기를 못 해요. PC 크롬·엣지에서 열어 주세요.');
+  let h;try{let st;try{st=await S.root.getDirectoryHandle('Mods')}catch(e){}[h]=await showOpenFilePicker({startIn:st||'documents',types:[{description:'MCCC 설정',accept:{'application/json':['.cfg']}}],excludeAcceptAllOption:false})}catch(e){return}
+  try{if((await h.requestPermission({mode:'readwrite'}))!=='granted')return alert('파일을 고칠 권한이 필요해요.');
+    await readCfg(h,h.name+' (직접 고름)');MC.err='';try{await idb.set('mc:fh',h)}catch(e){}rerender()}catch(e){alert('읽지 못했어요: '+e.message)}}
 function iniParse(t){const o={};t.split(/\r?\n/).forEach(l=>{const x=l.match(/^\s*([^=\[\s][^=]*?)\s*=\s*(.*?)\s*$/);if(x)o[x[1]]=x[2]});return o}
 function iniWrite(t,o){const nl=t.includes('\r\n')?'\r\n':'\n';const done=new Set();
   let r=t.split(/\r?\n/).map(l=>{const x=l.match(/^(\s*)([^=\[\s][^=]*?)(\s*=\s*)(.*?)\s*$/);if(x&&x[2] in o){done.add(x[2]);return x[1]+x[2]+x[3]+o[x[2]]}return l}).join(nl);
@@ -410,8 +419,10 @@ function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.sc
 function renderMCTool(){$('#tool').innerHTML=`<input type=search id=mcq placeholder="설정 찾기 (한국어·영어 이름·설명)" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
   <label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=cnt></span><span class=sp></span><button data-a=mcreload>파일 다시 읽기</button>`}
 async function renderMC(){const g=$('#grid');g.classList.remove('swm');g.classList.add('mcm');const C=$('#cards');
-  if(!MC.cfg&&!MC.err){C.innerHTML='<div class=empty>MCCC 설정 파일을 찾는 중…</div>';await mcLoad();if(S.view!='mccc')return;renderMCDet();renderSideN()}
-  if(MC.err&&!MC.cfg){C.innerHTML=`<div class=eaempty><b>MCCC 설정</b><p>${E(MC.err)}</p><button data-a=mcreload>다시 찾기</button></div>`;return}
+  if(!MC.cfg&&!MC.err||MCP){C.innerHTML='<div class=empty>MCCC 설정 파일을 찾는 중…</div>';await mcLoad();if(S.view!='mccc')return;renderMCDet();renderSideN()}
+  if(!MC.cfg){C.innerHTML=`<div class=eaempty><b>MCCC 설정</b><p>${E(MC.err||'설정 파일을 못 찾았어요.')}</p>
+    <p class=mut>보통 <b>문서\\Electronic Arts\\The Sims 4\\Mods\\mc_settings.cfg</b>에 있어요. 아래 「파일 직접 고르기」로 그 파일을 한 번 골라 주면 이 PC에서 기억해요.</p>
+    <div class=bar><button class=pri data-a=mcpick>파일 직접 고르기</button><button data-a=mcreload>다시 찾기</button></div></div>`;return}
   const q=MC.q.trim().toLowerCase(),chg=new Set(changed());
   const keys=Object.keys(MC.cfg).filter(k=>!HIDE(k)&&(!MC.g||grpOf(k)==MC.g)&&(!MC.chg||chg.has(k))&&(!q||(k+' '+lab(k)+' '+dsc(k)).toLowerCase().includes(q)));
   const st=g.scrollTop;$('#cnt').textContent=keys.length+'개';
@@ -424,7 +435,7 @@ async function renderMC(){const g=$('#grid');g.classList.remove('swm');g.classLi
   g.scrollTop=S.top?0:st;S.top=0}
 function renderMCDet(){const d=$('#det');if(S.view!='mccc')return;const ch=changed(),ic=iniChanged();
   d.innerHTML=`<div class=dt>MCCC · 게임 설정</div>
-   <div class=kv><b>MCCC</b><span>${MC.path?`Mods/${E(MC.path)}<br><span class=mut style="font-size:11px">${new Date(MC.mtime).toLocaleString('ko-KR')} 파일</span>`:'<span class=mut>못 찾음</span>'}</span>
+   <div class=kv><b>MCCC</b><span>${MC.path?`${E(MC.path)} <button class=lk data-a=mcpick>다른 파일</button><br><span class=mut style="font-size:11px">${new Date(MC.mtime).toLocaleString('ko-KR')} 파일</span>`:'<span class=mut>못 찾음</span>'}</span>
    <b>게임 설정</b><span>${MC.ini?'Options.ini':'<span class=mut>못 찾음</span>'}</span></div>
    <div class=dl>바꾼 것 ${ch.length+ic.length}개</div>
    <div class=lg2>${ic.map(k=>`<div><b>Options.ini</b><br>${k=='modsdisabled'?'모드 허용':'스크립트 모드 허용'}: ${(k=='modsdisabled'?MC.ini[k]=='0':MC.ini[k]=='1')?'끔 → 켬':'켬 → 끔'}</div>`).join('')}${ch.map(k=>`<div><b>${E(lab(k))}</b> <span class=mut style="font-size:10.5px">${E(k)}</span><br>${diffTxt(k)}</div>`).join('')||(ic.length?'':'<div class=mut>아직 없어요</div>')}</div>
@@ -476,12 +487,13 @@ async function onClick(a,b){const k=b.dataset.k;
     return rerender()}
   case'mcmodson':MC.ini.modsdisabled='0';MC.ini.scriptmodsenabled='1';return rerender();
   case'mcrevert':if(!confirm('바꾼 것을 모두 취소할까요?'))return;MC.cfg=JSON.parse(J(MC.orig));if(MC.ini)MC.ini={...MC.iniOrig};return rerender();
-  case'mcreload':if((changed().length||iniChanged().length)&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;MC.cfg=null;MC.err='';await mcLoad(1);return rerender();
+  case'mcreload':if((changed().length||iniChanged().length)&&!confirm('저장 안 한 변경이 사라져요. 다시 읽을까요?'))return;$('#cards').innerHTML='<div class=empty>MCCC 설정 파일을 찾는 중…</div>';await mcLoad(1);if(!MC.cfg)alert(MC.err||'못 찾았어요.');return rerender();
+  case'mcpick':return pickCfg();
   case'mcsave':return mcSave()}}
 function rerender(){renderMC();renderMCDet();renderSideN()}
 async function backup(name,txt){const d=await dirAt(S.root,[ODIR,'mccc'],true);try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}
-async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.length)return;if(!(await needWrite()))return;
-  try{if(ch.length){const h=await fh('Mods/'+MC.path),f=await h.getFile();
+async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.length)return;if(!(await needWrite()))return;if(ch.length&&(await MC.h.queryPermission({mode:'readwrite'}))!=='granted'&&(await MC.h.requestPermission({mode:'readwrite'}))!=='granted')return alert('설정 파일을 고칠 권한이 필요해요.');
+  try{if(ch.length){const h=MC.h,f=await h.getFile();
       if(f.lastModified!==MC.mtime&&!confirm('그사이 MCCC 설정 파일이 바뀌었어요(게임이 켜져 있었나요?).\n지금 내용으로 덮어쓸까요? 「취소」를 누르면 저장하지 않아요.'))return;
       await backup('mc_settings.cfg',MC.txt);let txt=JSON.stringify(MC.cfg,null,4);if(MC.txt.includes('\r\n'))txt=txt.replace(/\n/g,'\r\n');if(/\r?\n$/.test(MC.txt))txt+=MC.txt.includes('\r\n')?'\r\n':'\n';const w=await h.createWritable();await w.write(txt);await w.close();
       MC.txt=txt;MC.mtime=(await h.getFile()).lastModified;MC.orig=JSON.parse(txt)}

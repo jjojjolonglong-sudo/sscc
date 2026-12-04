@@ -818,7 +818,7 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
- if(/^mc(code|undo|age|modson|revert|reload|save)$/.test(a))return MCUI.onClick(a,b);
+ if(/^mc(code|undo|age|modson|revert|reload|save|pick)$/.test(a))return MCUI.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
   case'install':return doInstall();
