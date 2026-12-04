@@ -341,7 +341,7 @@ Bypass_Sim_Menus:['숨길 심 메뉴'],Maximum_Rename_Length:['이름 최대 글
 Pause_on_Zone:['화면 이동 때 일시정지']};
 
 /* ---------- 상태 ---------- */
-const MC={cfg:null,orig:null,txt:'',path:null,mtime:0,ini:null,iniOrig:null,iniTxt:'',iniM:0,q:'',g:'',chg:false,err:'',busy:false,pet:false};
+const MC={a:'',cfg:null,orig:null,txt:'',path:null,mtime:0,ini:null,iniOrig:null,iniTxt:'',iniM:0,q:'',g:'',chg:false,err:'',busy:false,pet:false};
 const J=v=>JSON.stringify(v);
 const isNumObj=v=>v&&typeof v=='object'&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=='number');
 async function findCfg(dir,pre,dep){for await(const[n,h]of dir.entries()){if(h.kind==='file'&&n.toLowerCase()==='mc_settings.cfg')return pre+n;}
@@ -375,6 +375,17 @@ function iniWrite(t,o){const nl=t.includes('\r\n')?'\r\n':'\n';const done=new Se
 const changed=()=>MC.cfg?Object.keys(MC.cfg).filter(k=>J(MC.cfg[k])!==J(MC.orig[k])):[];
 const iniChanged=()=>MC.ini?['modsdisabled','scriptmodsenabled'].filter(k=>MC.ini[k]!==MC.iniOrig[k]):[];
 const grpOf=k=>GROUPS.find(g=>g[2](k))[0];
+/* ---------- 누구에게 영향? me 내 심 / npc NPC만 / all 모두 / game 게임 전체 / q 애매 ---------- */
+const WHO={me:['내 심','플레이하는 심(가구)에만 영향'],npc:['NPC만','플레이하지 않는 심에게만 — 게임이 알아서 굴리는 이야기 진행'],all:['모두','내 심과 NPC 모두'],game:['게임 전체','심과 상관없는 게임·화면 설정'],q:['?','어느 쪽인지 확실하지 않음']};
+const AUDX={npc:/^Pregnancy_((Cat|Dog|Horse)?AgePercentage|AllowAffairsPercent|AutoMarryPercent|AllowHomeless|Bypass\w+|DaysToRun|FlagGenderPreferencePercent|InsiminateGenders|LimitNS|NSAdopt\w+|OnlyNSPregnancy|(OppositeSex|SameSex)AdoptionPercent|SameSexPercentage|Pet(AgeToRun|AllowHomeless|PartnerAge|MaxHouseholdChildren)|MaxHouseholdChildren|RelationshipOnly|SameOccultOnly|SeedSimAges|TargetSimAges|Use(AttractionValues|FrameForGender|GenderPreference|SameAgeGroup|TraitsForPregnancy)|OccupancyType|AgeUpDaysLimit|EnforceFamily|Adoption(Ages|PercentMale)|RequireCASPregnancy)$|^Occult_(AbductionAllowNPC|Maximum\w+|VampireSkillOnAgeUp)$|^Dresser_(MultipleOutfit\w+|PercentMultipleOutfits|MaximumMultipleOutfits|PercentUseCustomSkinTone|SituationUseStandardOutfits|ReplaceSituationOutfits)$|^Career_(FillCareerInactiveOnly|LimitNS)$|^Club_(MonitorMembers|OpenMemberSlots|BypassPlayedHouseholds)$|^Cleaner_(CleanCulled|BypassFamilyGhosts)$|^Allow_NS_Deaths$|^Population_BypassCulling$/,
+  me:/^Pregnancy_(PauseOnPlayableLabor|NameInactive\w+)$|^Bill_|^Population_BarNights$/,
+  all:/^Decay_Ratio_|^(Friendship|Romance)_Difficulty|^Sim_Death_Only_On_Lot$|^Marriage_ManualRenameSpouses$|^Club_(MaximumClubCount|ClubMemberCount)$|^Occult_AgePercentage$/,
+  game:/^Population_(MaxSimsInZone|NumAdjustLot|AllowNoClowns|ReaperStopStalking|RandomChallenge\w+)$|^Maximum_Household_Size$|^Dresser_(CustomItemsOnly|CopyPasteFacepaint)$|^Tuner_(ArchiveInteractions|MaximumArchive)$|^Cleaner_DetailLogging$|^Neighborhood_|^Teleport_|^Game_Time_Speed$|^Full_Edit_CAS$|^Skill_Cheats_Bypass$/,
+  q:/^Cleaner_(CleanRelationships|CleanPetRelationships|LeaveRelationshipCount)$|^RelationshipCullingType$|^Adopt_/};
+const AUDG={age:'all',preg:'all',woohoo:'all',marr:'npc',rel:'npc',pop:'npc',occ:'all',look:'all',dress:'all',tuner:'all',clean:'all',club:'npc',career:'all',money:'all',save:'game',cheat:'game',ui:'game',etc:'game'};
+const AUDQ={Cleaner_CleanRelationships:'정리 대상을 고르는 값에 따라 내 심의 관계도 지워질 수 있어요.',Cleaner_CleanPetRelationships:'정리 대상을 고르는 값에 따라 달라요.',Cleaner_LeaveRelationshipCount:'관계 정리가 어느 심에게 적용되느냐에 따라 달라요.',RelationshipCullingType:'관계 정리는 주로 NPC 쪽이지만 내 심의 오래된 관계도 정리될 수 있어요.',Adopt_Neglected_Child:'방치된 아이가 내 가구 아이일 수도, NPC 가구 아이일 수도 있어요.',Adopt_No_Caregiver:'보호자가 모두 죽은 가구라면 내 가구에도 해당될 수 있어요.'};
+const audOf=k=>{if(/^Show_|^Silence_|^Logging_/.test(k))return'game';for(const a of['q','npc','me','game','all'])if(AUDX[a].test(k))return a;return AUDG[grpOf(k)]||'q'};
+const audB=k=>{const a=audOf(k);return`<span class="aud a-${a}" title="${E(WHO[a][1]+(AUDQ[k]?' — '+AUDQ[k]:''))}">${WHO[a][0]}</span>`};
 const RACE={Alien:'외계인',Hybrid:'혼혈 외계인',Human:'사람',Vampire:'뱀파이어',Mermaid:'인어',Witch:'마법사',Werewolf:'늑대인간',Fairy:'요정'},WK={AF:'성인 여자',AM:'성인 남자',EF:'노년 여자',EM:'노년 남자',TF:'청소년 여자',TM:'청소년 남자',YAF:'청년 여자',YAM:'청년 남자'};
 function auto(k){let x=k.match(/^Occult_CustomPregnancy([A-Z][a-z]+)([A-Z][a-z]+)$/);if(x)return[`아기 확률 — ${RACE[x[1]]||x[1]} + ${RACE[x[2]]||x[2]}`,'「초자연 아기 확률 직접 정하기」를 켜야 적용돼요.'];
   x=k.match(/^Appearance_DefaultWalkstyle_(\w+)$/);if(x)return[`기본 걸음걸이 — ${WK[x[1]]||x[1]}`,'비우면 심즈4 기본 걸음걸이. 이름은 MCCC 메뉴에서 고르는 걸 권해요.'];return null}
@@ -398,7 +409,7 @@ function field(k){const v=MC.cfg[k],ch=J(v)!==J(MC.orig[k]);let body;
   else if(v&&typeof v=='object')body=`<textarea class=mcj data-mj="${E(k)}" rows=2>${E(JSON.stringify(v))}</textarea>`;
   else if(typeof v=='string'&&/^-?\d+(,-?\d+)+$/.test(v)&&!opt(k)){body=`<div class=mcrow>${v.split(',').map((n,i)=>`<input type=number class="mcn sm" data-mpc="${E(k)}" data-i=${i} value="${n}">`).join('')}</div>`}
   else body=(opt(k)&&typeof v=='string'?inp(k,v).replace('class=mct','class="mct sm"'):inp(k,v))+codes(k,v);
-  return`<div class="mcf${ch?' chg':''}" data-k="${E(k)}"><div class=mch><b>${E(lab(k))}</b><code>${E(k)}</code>${ch?`<button class=lk data-a=mcundo data-k="${E(k)}">되돌리기</button>`:''}</div>${dsc(k)?`<div class=mcd>${E(dsc(k))}</div>`:''}<div class=mcb>${body}</div></div>`}
+  return`<div class="mcf${ch?' chg':''}" data-k="${E(k)}"><div class=mch><b>${E(lab(k))}</b>${audB(k)}<code>${E(k)}</code>${ch?`<button class=lk data-a=mcundo data-k="${E(k)}">되돌리기</button>`:''}</div>${dsc(k)||AUDQ[k]?`<div class=mcd>${E(dsc(k))}${AUDQ[k]?`<span class=audq> ? ${E(AUDQ[k])}</span>`:''}</div>`:''}<div class=mcb>${body}</div></div>`}
 
 /* ---------- 수명 한눈에 표 ---------- */
 function ageTable(){const c=MC.cfg,cols=[['AgeSpanShort','짧게'],['AgeSpanNormal','보통'],['AgeSpanLong','길게']].filter(x=>c[x[0]]);if(!cols.length)return'';
@@ -416,17 +427,17 @@ function quick(){const c=MC.cfg,ini=MC.ini,on=ini&&ini.modsdisabled=='0'&&ini.sc
    <div class=mut style="font-size:11.5px">· 플럼밥만 숨기는 건 Default.ini 자동 고침 파일이 계속 맡아요. 「머리 위 효과」를 끄면 말풍선까지 같이 숨겨져요.</div></div>${ageTable()}`}
 
 /* ---------- 화면 ---------- */
-function renderMCTool(){$('#tool').innerHTML=`<input type=search id=mcq placeholder="설정 찾기 (한국어·영어 이름·설명)" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
-  <label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=cnt></span><span class=sp></span><button data-a=mcreload>파일 다시 읽기</button>`}
+function renderMCTool(){$('#tool').innerHTML=`<input type=search id=mcq placeholder="설정 찾기" title="한국어·영어 이름·설명에서 찾아요" value="${E(MC.q)}"><select id=mcg><option value="">모든 묶음</option>${GROUPS.map(([k,l])=>`<option value=${k} ${MC.g==k?'selected':''}>${l}</option>`).join('')}</select>
+  <select id=mca title="누구에게 영향이 가는 설정인지"><option value="">영향: 모두 보기</option>${Object.keys(WHO).map(a=>`<option value=${a} ${MC.a==a?'selected':''}>${WHO[a][0]}${a=='npc'?' (이야기 진행)':''}</option>`).join('')}</select><label class=mcchk><input type=checkbox id=mcchg ${MC.chg?'checked':''}> 바꾼 것만</label><span class=mut id=cnt></span><span class=sp></span><button data-a=mcreload>파일 다시 읽기</button>`}
 async function renderMC(){const g=$('#grid');g.classList.remove('swm');g.classList.add('mcm');const C=$('#cards');
   if(!MC.cfg&&!MC.err||MCP){C.innerHTML='<div class=empty>MCCC 설정 파일을 찾는 중…</div>';await mcLoad();if(S.view!='mccc')return;renderMCDet();renderSideN()}
   if(!MC.cfg){C.innerHTML=`<div class=eaempty><b>MCCC 설정</b><p>${E(MC.err||'설정 파일을 못 찾았어요.')}</p>
     <p class=mut>보통 <b>문서\\Electronic Arts\\The Sims 4\\Mods\\mc_settings.cfg</b>에 있어요. 아래 「파일 직접 고르기」로 그 파일을 한 번 골라 주면 이 PC에서 기억해요.</p>
     <div class=bar><button class=pri data-a=mcpick>파일 직접 고르기</button><button data-a=mcreload>다시 찾기</button></div></div>`;return}
   const q=MC.q.trim().toLowerCase(),chg=new Set(changed());
-  const keys=Object.keys(MC.cfg).filter(k=>!HIDE(k)&&(!MC.g||grpOf(k)==MC.g)&&(!MC.chg||chg.has(k))&&(!q||(k+' '+lab(k)+' '+dsc(k)).toLowerCase().includes(q)));
+  const keys=Object.keys(MC.cfg).filter(k=>!HIDE(k)&&(!MC.g||grpOf(k)==MC.g)&&(!MC.chg||chg.has(k))&&(!MC.a||audOf(k)==MC.a)&&(!q||(k+' '+lab(k)+' '+dsc(k)).toLowerCase().includes(q)));
   const st=g.scrollTop;$('#cnt').textContent=keys.length+'개';
-  const showQuick=!q&&!MC.g&&!MC.chg;
+  const showQuick=!q&&!MC.g&&!MC.chg&&!MC.a;
   const by={};keys.forEach(k=>{const gr=grpOf(k);(by[gr]=by[gr]||[]).push(k)});
   C.innerHTML=`<div class=mcp>${showQuick?quick():''}${GROUPS.filter(([k])=>by[k]).map(([gk,gl])=>{
      let ks=by[gk];if(gk=='age'&&showQuick)ks=ks.filter(k=>!/^AgeSpan(Short|Normal|Long)$|^Use_Random_Aging$|^AgeStopHuman$|^Sims_Are_Immortal$/.test(k));
@@ -468,7 +479,7 @@ function onInput(e){const t=e.target;if(S.view!='mccc')return;
   if(t.dataset.ini){MC.ini[t.dataset.ini]=t.dataset.ini=='modsdisabled'?(t.checked?'0':'1'):(t.checked?'1':'0');renderMCDet();renderSideN()}}
 function pathOrig(path){const a=path.split('.');let o=MC.orig;for(const p of a)o=o==null?o:o[Array.isArray(o)?+p:p];return o}
 document.addEventListener('input',onInput);document.addEventListener('change',e=>{if(e.target.tagName=='SELECT'&&e.target.dataset.mp)onInput(e);
-  if(e.target.id=='mcg'){MC.g=e.target.value;S.top=1;renderMC()}if(e.target.id=='mcchg'){MC.chg=e.target.checked;S.top=1;renderMC()}});
+  if(e.target.id=='mcg'){MC.g=e.target.value;S.top=1;renderMC()}if(e.target.id=='mca'){MC.a=e.target.value;S.top=1;renderMC()}if(e.target.id=='mcchg'){MC.chg=e.target.checked;S.top=1;renderMC()}});
 let QT=null;document.addEventListener('input',e=>{if(e.target.id=='mcq'){MC.q=e.target.value;clearTimeout(QT);QT=setTimeout(()=>{S.top=1;renderMC()},180)}});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mcpet'))MC.pet=e.target.open},true);
 
