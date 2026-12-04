@@ -328,8 +328,9 @@ async function eaScan(fl){
     let g=G.get(gk);if(!g){g={k:gk,n:pre,pk:w.pack,b:c.body||0,ag:0,c:[],ins:[]};G.set(gk,g)}
     g.ins.push(w.key);g.ag|=c.ag||0;if(g.c.length<6&&c.colors&&c.colors[0]!=null)g.c.push(c.colors[0])}
   const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
-  try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
+  try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||ob.bv!==V3.BV||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
   EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
+  eaPrefetch(groups);
   say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
 function eaList(){if(!EA.cat)return[];const q=S.q.trim().toLowerCase(),am=S.age?AGEM[S.age]:0;
   return EA.cat.groups.filter(g=>{if(S.kind&&kindOf(g.b)!=S.kind)return false;const ge=(g.ag>>12)&3,gs=ge==3?'u':ge==2?'f':ge==1?'m':'';
@@ -345,14 +346,23 @@ async function renderEA(){await eaLoad();const g=$('#grid');g.classList.remove('
   const L=eaList(),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').innerHTML=L.length?L.slice(0,EA.lim).map(eaCard).join('')+(L.length>EA.lim?`<div class=eamore><button data-a=eamore>더 보기 (${L.length-EA.lim}개 남음)</button></div>`:''):'<div class=empty>해당하는 EA 아이템이 없어요</div>';
   g.scrollTop=S.top?0:st;S.top=0;eaThumbs()}
+/* 게임 폴더를 읽은 김에 모든 아이템 그림을 이 PC에 저장(보이는 것만 받던 탓에, 다음에 열면 안 본 그림은 비어 있었음) */
+async function eaPrefetch(groups){if(EA.pf)return;EA.pf=1;let n=0,got=0;
+  try{for(const g of groups){n++;const k=g.ins[0];if(await idb.get('ea:th:'+k)){got++;continue}
+      let b=null;for(const ik of g.ins){const w=EA.thumbs&&EA.thumbs.get(ik);if(!w)continue;try{const r=await getRes(w.f,w.e);if(r[0]==0xff&&r[1]==0xd8)b=await decodeThumb(r)}catch(e){}if(b)break}
+      if(b){await idb.set('ea:th:'+k,b);got++;if(EATH.get(k)==='')EATH.delete(k)}
+      if(n%200==0)say(`EA 그림 저장하는 중… ${n}/${groups.length}`)}
+    say(`EA 그림 ${got}/${groups.length}개 저장했어요${groups.length-got?` (그림이 없는 아이템 ${groups.length-got}개)`:''}`)}finally{EA.pf=0}}
 let EAIO=null;
 function eaThumbs(){if(EAIO)EAIO.disconnect();EAIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;EAIO.unobserve(e.target);eaThumb(e.target)}),{root:$('#grid'),rootMargin:'300px'});document.querySelectorAll('#cards .cd.ea').forEach(c=>EAIO.observe(c))}
 const EATH=new Map();
 async function eaThumb(el){const k=el.dataset.th,th=el.querySelector('.th');let u=EATH.get(k);
   if(u===undefined){let b=await idb.get('ea:th:'+k);
-    if(!b&&EA.thumbs&&EA.thumbs.has(k)){try{const w=EA.thumbs.get(k),r=await getRes(w.f,w.e);if(r[0]==0xff&&r[1]==0xd8)b=await decodeThumb(r);if(b)await idb.set('ea:th:'+k,b)}catch(e){}}
+    if(!b&&EA.thumbs){const g=EA.cat&&EA.cat.groups.find(x=>x.ins[0]==k),ins=g?g.ins:[k];
+      for(const ik of ins){const w=EA.thumbs.get(ik);if(!w)continue;try{const r=await getRes(w.f,w.e);if(r[0]==0xff&&r[1]==0xd8)b=await decodeThumb(r)}catch(e){}if(b)break}
+      if(b)await idb.set('ea:th:'+k,b)}
     u=b?URL.createObjectURL(b):(EA.thumbs?'':null);if(u!==null)EATH.set(k,u)}
-  if(th)th.innerHTML=u?`<img src="${u}" alt="">`:`<span class=ph>${u===''?'그림 없음':'게임 폴더를 다시 읽으면 그림이 보여요'}</span>`}
+  if(th)th.innerHTML=u?`<img src="${u}" alt="">`:`<span class=ph>${u===''?'그림 없음':'그림을 아직 못 받았어요 — 게임 폴더를 한 번 더 읽으면 모두 저장돼요'}</span>`}
 function renderEATool(){$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"><select id=eashow>${[['all','전체'],['hid','숨긴 것만'],['vis','보이는 것만']].map(([k,l])=>`<option value=${k} ${EA.show==k?'selected':''}>${l}</option>`).join('')}</select>
   <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
   ${EA.cat?'<button data-a=eaall data-k=1>보이는 것 모두 숨기기</button><button data-a=eaall data-k=0>보이는 것 모두 풀기</button>':''}`}

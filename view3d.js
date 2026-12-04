@@ -34,6 +34,7 @@ const BODY_RX=/^(y[fm])(Body|Top|Bottom|Shoes|Feet|Head)(?:_?Nude)?(?:_|$)/i;
 function bodyCand(c){const m=(c.name||'').match(BODY_RX);if(!m)return null;const part=m[2].toLowerCase()=='feet'?'shoes':m[2].toLowerCase();
   if(part!='head'&&!/nude/i.test(c.name))return null;const gs=lod0(c);if(!gs.length)return null;return{fm:m[1].toLowerCase(),part,name:c.name,gs}}
 /* 후보 중 고르기 → 각 모양 읽어 IndexedDB에 */
+const BV=3;   /* 기본 몸 뽑는 방식이 바뀌면 올림 → 다음 「게임 폴더 읽기」 때 다시 뽑음 */
 async function buildBody(cands,meta,readIndex,readBatch,idb,say,ver){
   const pick={};for(const c of cands){const k=c.fm+':'+c.part,o=pick[k];if(!o||c.name.length<o.name.length)pick[k]=c}
   const need=new Map();for(const c of Object.values(pick))for(const g of c.gs)need.set(g.i.toString(16)+':'+g.g.toString(16),null);
@@ -41,11 +42,13 @@ async function buildBody(cands,meta,readIndex,readBatch,idb,say,ver){
   for(const m of meta){if(m.th||(m.pack&&m.pack!=='BG'))continue;let es;try{es=await readIndex(m.f)}catch(e){continue}
     for(const e of es){if(e.t!==T_GEOM)continue;const k=(e.i!=null?e.i:(BigInt(e.ih)<<32n)|BigInt(e.il)).toString(16)+':'+(e.g>>>0).toString(16);if(!need.has(k))continue;const o=need.get(k);if(!o||m.delta>o.delta)need.set(k,{f:m.f,e,delta:m.delta,key:k})}}
   const L=[...need.values()].filter(Boolean);const data=await readBatch(L,()=>{});
-  const out={at:new Date().toISOString(),ver:ver||'',names:{}};
+  const out={at:new Date().toISOString(),ver:ver||'',bv:BV,names:{}};
   for(const c of Object.values(pick)){let geos=[];for(const g of c.gs){const raw=data.get(g.i.toString(16)+':'+g.g.toString(16));if(!raw)continue;try{const G=parseGEOM(raw);geos.push({i:g.i,pos:G.pos,nor:G.nor,uv:G.uv,idx:G.idx})}catch(e){}}
     /* 같은 번호의 변형(모자용 등)이 있으면 가장 큰 것만 */
     const top=G=>{let t=-1e9;for(let k=1;k<G.pos.length;k+=3)if(G.pos[k]>t)t=G.pos[k];return t};
     const by=new Map();for(const G of geos){const k=G.i.toString(16),o=by.get(k);if(!o||top(G)>top(o)+.002||(Math.abs(top(G)-top(o))<=.002&&G.pos.length>o.pos.length))by.set(k,G)}geos=[...by.values()].map(({i,...G})=>G);
+    /* 너무 작거나 납작한 모양(잘못 고른 변형)은 버림 */
+    geos=geos.filter(G=>{if(G.idx.length<60)return false;let lo=1e9,hi=-1e9;for(let k=1;k<G.pos.length;k+=3){if(G.pos[k]<lo)lo=G.pos[k];if(G.pos[k]>hi)hi=G.pos[k]}return hi-lo>.03});
     if(!geos.length)continue;(out[c.fm]=out[c.fm]||{})[c.part]=geos;out.names[c.fm+':'+c.part]=c.name}
   if(!out.yf&&!out.ym)return null;await idb.set('ea:body',out);say&&say('3D 미리보기용 기본 몸을 읽어 두었어요');return out}
 
@@ -95,14 +98,14 @@ function css(){if(document.getElementById('v3css'))return;const s=document.creat
 #v3 .cv{flex:1;position:relative;min-height:0;background:linear-gradient(#efede9,#d8d4cd)}#v3 canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}#v3 canvas:active{cursor:grabbing}
 #v3 .msg{position:absolute;left:12px;bottom:10px;font-size:12px;color:#444;background:rgba(255,255,255,.8);padding:3px 8px;max-width:75%}
 #v3 .ft{font-size:11.5px;color:#777;padding:6px 12px;border-top:1px solid var(--ln,#ccc);display:flex;gap:14px;flex-wrap:wrap}
-#v3 .x{font-size:18px;line-height:1;padding:2px 8px}`;document.head.appendChild(s)}
+#v3 .bi{font-size:11px;color:#8a8f88;margin-right:8px;white-space:nowrap}#v3 .x{font-size:18px;line-height:1;padding:2px 8px}`;document.head.appendChild(s)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 function note(t){const st=cur;if(!st)return;const m=st.root.querySelector('.msg');m.textContent=t||'';m.style.display=t?'':'none'}
 
 V.open=async function(x,opt){/* opt: {SW,file,idb,label} */
   close();css();const{SW,idb}=opt;
   const root=document.createElement('div');root.id='v3';root.innerHTML=`<div class=bx><div class=hd><b title="${esc(opt.label||'')}">${esc(opt.label||'')}</b><span class=sp></span>
-    <label><input type=checkbox id=v3body checked> 기본 몸</label><button data-v3=reset>처음 시점</button><button class=x data-v3=close title="닫기 (Esc)">×</button></div>
+    <span class=bi></span><label><input type=checkbox id=v3body checked> 기본 몸</label><button data-v3=reset>처음 시점</button><button class=x data-v3=close title="닫기 (Esc)">×</button></div>
     <div class=sws></div><div class=cv><canvas></canvas><div class=msg>불러오는 중…</div></div>
     <div class=ft><span>왼쪽 드래그: 돌리기</span><span>휠: 확대·축소</span><span>오른쪽 드래그(또는 Shift+드래그): 위아래 옮기기</span><span>두 번 클릭: 처음 시점</span></div></div>`;
   document.body.appendChild(root);
@@ -123,9 +126,11 @@ V.open=async function(x,opt){/* opt: {SW,file,idb,label} */
       for(const p of(split?['top','bottom','shoes','head']:['body','shoes','head'])){if(mine[p])B[p]=mine[p];else if(oth[p]){B[p]=oth[p];borrow.push(p)}else miss.push(p)}
       if(split&&!B.top&&!B.bottom&&(mine.body||oth.body))B.body=mine.body||oth.body}
     st.body=B&&adult?B:null;
+    {const PK={top:'윗몸',bottom:'아랫몸',body:'몸',shoes:'발',head:'머리'},nv=a=>a.reduce((t,G)=>t+G.pos.length/3,0);
+     st.root.querySelector('.bi').textContent=!body?'기본 몸 없음':B?`기본 몸 ${fm=='ym'?'남':'여'} · ${Object.keys(B).map(p=>PK[p]+' '+Math.round(nv(B[p]))).join(' · ')}${body.bv!==BV?' · 옛 방식':''}`:'기본 몸 없음'}
     const PN={top:'윗몸',bottom:'아랫몸',body:'몸',shoes:'발',head:'머리'};
     st.bodyNote=!body?'기본 몸이 아직 없어요 — 「EA 기본 아이템 숨기기」에서 「게임 폴더 읽기」를 한 번 하면 생겨요.':!adult?'기본 몸은 청소년~노년용만 있어요 (아이용은 CC만 보여요).':!B?'기본 몸을 못 찾았어요.'
-      :[borrow.length?`${fm=='ym'?'남자':'여자'} 기본 몸에 없는 부분(${borrow.map(p=>PN[p]).join('·')})은 ${fm=='ym'?'여자':'남자'} 몸으로 보여요.`:'',miss.length?`기본 몸에서 못 찾은 부분: ${miss.map(p=>PN[p]).join('·')} — 「게임 폴더 읽기」를 다시 해 보세요.`:''].filter(Boolean).join(' ');
+      :[body.bv!==BV?'기본 몸이 옛 방식으로 저장돼 있어요 — 「EA 기본 아이템 숨기기」에서 「게임 폴더 읽기」를 한 번 더 하면 새로 뽑아요.':'',borrow.length?`${fm=='ym'?'남자':'여자'} 기본 몸에 없는 부분(${borrow.map(p=>PN[p]).join('·')})은 ${fm=='ym'?'여자':'남자'} 몸으로 보여요.`:'',miss.length?`기본 몸에서 못 찾은 부분: ${miss.map(p=>PN[p]).join('·')} — 「게임 폴더 읽기」를 다시 해 보세요.`:''].filter(Boolean).join(' ');
     const bar=root.querySelector('.sws');
     bar.innerHTML=sws.map((s,i)=>`<button data-v3sw=${i} title="스와치 ${i+1}" style="background:${s.col!=null?'#'+(s.col&0xffffff).toString(16).padStart(6,'0'):'#ddd'}"></button>`).join('');
     if(sws.length<2)bar.style.display='none';
@@ -206,5 +211,5 @@ document.addEventListener('click',e=>{if(!cur)return;const b=e.target.closest('[
 document.addEventListener('change',e=>{if(cur&&e.target.id=='v3body')showSwatch(cur.sw)});
 document.addEventListener('keydown',e=>{if(cur&&e.key=='Escape'){e.stopPropagation();close()}},true);
 V.close=close;V.parseGEOM=parseGEOM;V.bodyCand=bodyCand;V.buildBody=buildBody;
-G.V3=V;
+V.BV=BV;G.V3=V;
 })(window);
