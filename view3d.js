@@ -44,7 +44,8 @@ async function buildBody(cands,meta,readIndex,readBatch,idb,say,ver){
   const out={at:new Date().toISOString(),ver:ver||'',names:{}};
   for(const c of Object.values(pick)){let geos=[];for(const g of c.gs){const raw=data.get(g.i.toString(16)+':'+g.g.toString(16));if(!raw)continue;try{const G=parseGEOM(raw);geos.push({i:g.i,pos:G.pos,nor:G.nor,uv:G.uv,idx:G.idx})}catch(e){}}
     /* 같은 번호의 변형(모자용 등)이 있으면 가장 큰 것만 */
-    const by=new Map();for(const G of geos){const k=G.i.toString(16),o=by.get(k);if(!o||G.pos.length>o.pos.length)by.set(k,G)}geos=[...by.values()].map(({i,...G})=>G);
+    const top=G=>{let t=-1e9;for(let k=1;k<G.pos.length;k+=3)if(G.pos[k]>t)t=G.pos[k];return t};
+    const by=new Map();for(const G of geos){const k=G.i.toString(16),o=by.get(k);if(!o||top(G)>top(o)+.002||(Math.abs(top(G)-top(o))<=.002&&G.pos.length>o.pos.length))by.set(k,G)}geos=[...by.values()].map(({i,...G})=>G);
     if(!geos.length)continue;(out[c.fm]=out[c.fm]||{})[c.part]=geos;out.names[c.fm+':'+c.part]=c.name}
   if(!out.yf&&!out.ym)return null;await idb.set('ea:body',out);say&&say('3D 미리보기용 기본 몸을 읽어 두었어요');return out}
 
@@ -134,7 +135,12 @@ async function showSwatch(i,first){const st=cur;if(!st||!st.alive)return;st.sw=i
   const s=st.sws[i],c=s.c,tx=await texture(i);if(!st.alive)return;
   /* LOD0 모양이 여럿이면(헤어: 전체 모양 + 모자용 잘린 모양들, 같은 번호·다른 그룹) 가장 큰 것 = 전체 모양 */
   let own=[];for(const t of lod0(c)){const e=findE(st.A.P,t);if(e&&!own.includes(e))own.push(e)}
-  if(own.length>1){const same=own.every(e=>e.i===own[0].i);if(same||c.body==2||c.body==1)own=[own.reduce((a,b)=>b.ms>a.ms?b:a)]}
+  /* 고르는 기준: 가장 위까지 올라온 모양(모자용은 정수리가 잘려 있음), 같으면 점이 많은 것 */
+  if(own.length>1){const same=own.every(e=>e.i===own[0].i);if(same||c.body==2||c.body==1){let best=null,bt=-1e9,bn=0;
+    for(const e of own){let G=geoCache.get(e);if(!G){try{G=parseGEOM(await st.SW.getData(st.A.P,e))}catch(er){continue}geoCache.set(e,G)}
+      let top=-1e9;for(let k=1;k<G.pos.length;k+=3)if(G.pos[k]>top)top=G.pos[k];
+      if(top>bt+.002||(Math.abs(top-bt)<=.002&&G.nv>bn)){best=e;bt=top;bn=G.nv}}
+    if(best)own=[best]}}
   const showBody=st.root.querySelector('#v3body').checked&&st.body;const cov=covers(c.body);
   let bparts=[],split=false;
   if(st.body){const B=st.body;split=!!(B.top&&B.bottom);for(const p of(split?['top','bottom','shoes','head']:['body','shoes','head']))if(B[p])bparts.push(p)}
