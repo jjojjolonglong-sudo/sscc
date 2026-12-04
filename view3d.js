@@ -114,9 +114,18 @@ V.open=async function(x,opt){/* opt: {SW,file,idb,label} */
     st.A=A;st.SW=SW;st.sws=sws;
     st.R=glInit(root.querySelector('canvas'));
     let body=null;try{body=await idb.get('ea:body')}catch(e){}
-    const c0=sws[0].c,ge=(c0.ag>>12)&3,fm=ge==1?'ym':'yf',adult=(c0.ag&0x78)!==0||!c0.ag;
-    const bfm=body?(body[fm]?fm:(body.yf?'yf':body.ym?'ym':null)):null;st.body=bfm&&adult?body[bfm]:null;
-    st.bodyNote=!body?'기본 몸이 아직 없어요 — 「EA 기본 아이템 숨기기」에서 「게임 폴더 읽기」를 한 번 하면 생겨요.':!adult?'기본 몸은 청소년~노년용만 있어요 (아이용은 CC만 보여요).':!bfm?'기본 몸을 못 찾았어요.':bfm!==fm?'이 성별의 기본 몸이 없어서 다른 성별 몸에 입혀 보여요.':'';
+    /* 스와치마다 연령이 다를 수 있어(아이용 CASP가 섞인 파일) → 어른용 스와치를 앞으로 */
+    sws.sort((x,y)=>isAd(y.c)-isAd(x.c));
+    const c0=sws[0].c,ge=(c0.ag>>12)&3,fm=ge==1?'ym':'yf',om=fm=='ym'?'yf':'ym',adult=isAd(c0);
+    /* 부위마다: 이 성별 몸 → 없으면 다른 성별 몸 (한 성별에 머리만 없거나 몸만 없을 때도 비지 않게) */
+    let B=null,borrow=[],miss=[];
+    if(body&&(body[fm]||body[om])){B={};const mine=body[fm]||{},oth=body[om]||{},split=!!((mine.top||oth.top)&&(mine.bottom||oth.bottom));
+      for(const p of(split?['top','bottom','shoes','head']:['body','shoes','head'])){if(mine[p])B[p]=mine[p];else if(oth[p]){B[p]=oth[p];borrow.push(p)}else miss.push(p)}
+      if(split&&!B.top&&!B.bottom&&(mine.body||oth.body))B.body=mine.body||oth.body}
+    st.body=B&&adult?B:null;
+    const PN={top:'윗몸',bottom:'아랫몸',body:'몸',shoes:'발',head:'머리'};
+    st.bodyNote=!body?'기본 몸이 아직 없어요 — 「EA 기본 아이템 숨기기」에서 「게임 폴더 읽기」를 한 번 하면 생겨요.':!adult?'기본 몸은 청소년~노년용만 있어요 (아이용은 CC만 보여요).':!B?'기본 몸을 못 찾았어요.'
+      :[borrow.length?`${fm=='ym'?'남자':'여자'} 기본 몸에 없는 부분(${borrow.map(p=>PN[p]).join('·')})은 ${fm=='ym'?'여자':'남자'} 몸으로 보여요.`:'',miss.length?`기본 몸에서 못 찾은 부분: ${miss.map(p=>PN[p]).join('·')} — 「게임 폴더 읽기」를 다시 해 보세요.`:''].filter(Boolean).join(' ');
     const bar=root.querySelector('.sws');
     bar.innerHTML=sws.map((s,i)=>`<button data-v3sw=${i} title="스와치 ${i+1}" style="background:${s.col!=null?'#'+(s.col&0xffffff).toString(16).padStart(6,'0'):'#ddd'}"></button>`).join('');
     if(sws.length<2)bar.style.display='none';
@@ -129,6 +138,7 @@ async function texture(i){const st=cur;if(st.tex.has(i))return st.tex.get(i);con
 function covers(b){if(b==6)return['top'];if(b==7)return['bottom'];if(b==5)return['top','bottom'];if(b==8)return['shoes'];if(b==36)return['bottom','shoes'];
   if(b==3||b==4||(b>=29&&b<=35)||b==37)return['head'];if(b==2||b==1)return[];return null}
 const geoCache=new WeakMap();
+const isAd=c=>(c.ag&0x78)!==0||!(c.ag&0xff);   /* 청소년~노년(또는 연령 표시 없음) */
 async function showSwatch(i,first){const st=cur;if(!st||!st.alive)return;st.sw=i;
   st.root.querySelectorAll('[data-v3sw]').forEach(b=>b.classList.toggle('on',+b.dataset.v3sw===i));
   for(const m of st.meshes)glFree(st.R,m);st.meshes=[];
@@ -141,7 +151,7 @@ async function showSwatch(i,first){const st=cur;if(!st||!st.alive)return;st.sw=i
       let top=-1e9;for(let k=1;k<G.pos.length;k+=3)if(G.pos[k]>top)top=G.pos[k];
       if(top>bt+.002||(Math.abs(top-bt)<=.002&&G.nv>bn)){best=e;bt=top;bn=G.nv}}
     if(best)own=[best]}}
-  const showBody=st.root.querySelector('#v3body').checked&&st.body;const cov=covers(c.body);
+  const showBody=st.root.querySelector('#v3body').checked&&st.body&&isAd(c);const cov=covers(c.body);
   let bparts=[],split=false;
   if(st.body){const B=st.body;split=!!(B.top&&B.bottom);for(const p of(split?['top','bottom','shoes','head']:['body','shoes','head']))if(B[p])bparts.push(p)}
   const toB=a=>[...new Set(a.map(p=>!split&&(p=='top'||p=='bottom')?'body':p))];
