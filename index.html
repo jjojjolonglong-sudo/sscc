@@ -81,6 +81,7 @@ button:disabled{opacity:.45;cursor:default}
 .tg .one{color:var(--ac);font-size:10px;margin-left:4px}.tg .ta button.on{color:var(--ac)}
 .onerow{display:flex;gap:8px;font-size:11px;color:var(--mut);padding:0 0 3px}.onerow span{cursor:pointer;padding:0 4px;border:1px solid transparent}.onerow span:hover{border-color:var(--ln)}.onerow span.on{background:var(--ac);color:#fff}.onerow .ov{color:#b3402f}.onerow .ov.on{background:#b3402f;color:#fff}
 .tmb{font-size:11px;padding:1px 6px;margin-left:6px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:400}.tmb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sb{display:inline-block;border:1px solid var(--ac);background:#fff;color:var(--ac);font-size:11.5px;font-weight:600;padding:2px 9px;margin:4px 6px 0 0;cursor:pointer;line-height:1.45;white-space:nowrap}.sb:hover{background:var(--ac);color:#fff}
 .lk{border:0;background:none;color:var(--ac);cursor:pointer;font-size:11px;padding:0 0 0 6px}.st{display:inline-block;font-size:11px;margin-left:6px;color:var(--ac)}
 .srow{display:flex;gap:6px;align-items:center;margin-bottom:3px}.srow input{flex:1;min-width:0;font-size:12px;padding:1px 6px}.srow input[type=date]{flex:0 0 auto}.srow .go{text-decoration:none;color:var(--ac)}
 .sites .sl{display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--ln);font-size:12.5px}.sites .sl a{color:var(--ac)}.sites .sl .mut{font-size:11px;flex:1}
@@ -617,12 +618,12 @@ function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();
    <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
-   ${swCAS(x)&&x.status!='missing'?`<b>3D</b><span><button class=lk style="padding:0" data-a=v3open>3D로 보기 ›</button></span>`:''}
-   <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<button class=lk data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보 ›</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
+   ${swCAS(x)&&x.status!='missing'&&K(x)=='hair'?`<b>3D</b><span><button class=sb data-a=v3open>3D로 보기</button></span>`:''}
+   <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
-   ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=lk data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}${!(K(x)=='hair'||(x.parts||0)>1)&&(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^성별 제한/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
-   ${K(x)!='hair'&&swCAS(x)&&(x.parts||0)>1?`<b>스와치</b><span>${x.parts}개${x.status=='ok'||x.status=='new'?' · <button class=lk style="padding:0" data-a=swopen>스와치 정리 ›</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
-   ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=lk style="padding:2px 0" data-a=swopen>스와치 정리 ›</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?' <button class=lk data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
+   ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=sb data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}</span>`:''}
+   ${K(x)!='hair'&&swCAS(x)&&x.status!='missing'?`<b>스와치</b><span>${x.parts||1}개<br><button class=sb data-a=v3open>${x.status=='ok'||x.status=='new'?'3D로 보기 · 스와치 정리':'3D로 보기'}</button>${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
+   ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=sb data-a=swopen>스와치 정리</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
    ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
@@ -754,6 +755,24 @@ async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;if(!SWS.hair)
   if(!SWS.guess&&S.swOpen===id&&SWS.A===A){for(let i=0;i<A.sw.length;i++)if(A.sw[i].feat===undefined&&A.sw[i].diffE){let p=null;try{p=await SW.texPreview(A,i,64)}catch(e){}A.sw[i].feat=p?SW.rgbaFeat(p):null}
     const g=SW.assignFeat(A.sw.map(s=>s.feat||null));SWS.guess=g.map;SWS.off=g.off;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
+/* 정리한 파일 쓰기: 원본 보관(처음 한 번) → 덮어쓰기 → 다시 읽어 목록 고침 → 변경 내역 */
+async function swCommit(x,buf,r,hair){const fh=await swFile(x);
+  const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+  if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(buf);await w.close()}
+  const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
+  const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
+  const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개${hair?` (EA ${c.swatch?c.swatch.ea:'?'}/24)`:''}`];
+  if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.recolored&&r.log.recolored.length)ch.push('리컬러 추가: '+r.log.recolored.join(' / '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
+  ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
+  await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])})}
+/* 3D 창 열기: 헤어가 아닌 CAS는 오른쪽에 스와치 정리·리컬러 칸 */
+async function v3Open(id){const x=byId(id);if(!x)return;let file;try{file=await fileOf(x)}catch(e){return alert('파일을 못 열었어요: '+e.message)}
+  const edit=K(x)!='hair'&&(x.status=='ok'||x.status=='new');
+  V3.open(x,{SW,idb,file,label:x.path.split('/').pop(),edit,
+    thumb:async(A,i)=>{const t=A.sw[i].thumb;if(!t)return null;const j=await SW.getData(A.P,t);if(j[0]!=0xff||j[1]!=0xd8)return null;const b=await decodeThumb(j);return b?createImageBitmap(b):null},
+    onSave:async(A,buf,plan)=>{const fh=await swFile(x),cur=await fh.getFile();if(cur.lastModified!==file.lastModified)throw new Error('그사이 파일이 바뀌었어요. 창을 닫고 다시 열어 주세요.');
+      const recolor=[];for(const r of plan.rc)recolor.push({...r,thumb:await rcThumb(A,r)});
+      const r=await SW.rebuild(A,{drop:plan.drop,fixTags:false,fill:[],recolor});await swCommit(x,buf,r,false);await refreshAll();setTimeout(()=>v3Open(id),0)}})}
 async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const drop=new Set(A.sw.map((s,i)=>i).filter(i=>!SWS.keep.has(i)));
   const fill=SWS.hair?[...SWS.fill].map(([tag,src])=>({ea:SW.EA_BY_TAG[tag],src})):[];const rcs=SWS.hair?[]:SWS.rc;if(!SWS.keep.size&&!rcs.length)return alert('하나는 남겨야 해요.');
   const dupe=!SWS.hair?[]:[...swHave()].filter(([t,a])=>a.length>1);if(dupe.length&&!confirm(`같은 EA 색으로 맞춘 스와치가 겹쳐요: ${dupe.map(([t,a])=>SW.EA_BY_TAG[t].ko+' '+a.length+'개').join(', ')}\n그래도 저장할까요?`))return;
@@ -762,16 +781,7 @@ async function swSave(){const x=byId(S.swOpen),A=SWS.A;if(!x||!A)return;const dr
   try{const recolor=[];for(const r of rcs)recolor.push({...r,thumb:await rcThumb(A,r)});
     const r=await SW.rebuild(A,{drop,fixTags:SWS.hair&&SWS.fix,fill,recolor,assign:new Map([...SWS.assign].filter(([i])=>SWS.keep.has(i)))});const fh=await swFile(x);const cur=await fh.getFile();
     if(cur.lastModified!==SWS.mtime)throw new Error('그사이 파일이 바뀌었어요. 다시 열어 주세요.');
-    /* 원본 보관: 이미 있으면(처음 받은 상태) 그대로 둠 */
-    const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
-    if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(SWS.buf);await w.close()}
-    const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
-    const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
-    const ch=[`스와치 정리: ${r.count.before} → ${r.count.after}개${SWS.hair?` (EA ${c.swatch?c.swatch.ea:'?'}/24)`:''}`];
-    if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.recolored&&r.log.recolored.length)ch.push('리컬러 추가: '+r.log.recolored.join(' / '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
-    ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
-    await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])});
-    await refreshAll();await swOpen(x.id)}
+    await swCommit(x,SWS.buf,r,SWS.hair);await refreshAll();await swOpen(x.id)}
   catch(e){SWS.busy='';SWS.err='';renderCards();alert('저장 못 했어요: '+e.message)}}
 /* 성별·체형 제한 고치기: 파일의 모든 스와치에 같은 값, 원본은 sscc_원본에 처음 한 번만 */
 async function lockApply(ids,want,label){let done=0,skip=0;
@@ -909,7 +919,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'crinfo':S.creator=crKey(byId([...S.sel][0]));S.sel.clear();S.top=1;break;
   case'crall':S.crAll=!S.crAll;return renderSide();
   case'swopen':return swOpen([...S.sel][0]);
-  case'v3open':{const x=byId([...S.sel][0]);if(!x)return;try{V3.open(x,{SW,idb,file:await fileOf(x),label:x.path.split('/').pop()})}catch(e){alert('파일을 못 열었어요: '+e.message)}return}
+  case'v3open':return v3Open([...S.sel][0]);
   case'swclose':S.swOpen=null;return renderCards();
   case'rcopen':{e.preventDefault();const i=+b.dataset.i;SWS.ed=SWS.ed&&SWS.ed.src===i&&SWS.ed.j==null?null:{src:i,h:0,s:0,l:0,cz:false};const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=SWS.ed?0:sc;return swPreviews()}
   case'rcedit':{const j=+b.dataset.i;SWS.ed={...SWS.rc[j],j};renderCards();$('#grid').scrollTop=0;return swPreviews()}
