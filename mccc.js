@@ -441,7 +441,7 @@ function renderMCDet(){const d=$('#det');if(S.view!='mccc')return;const ch=chang
    <div class=lg2>${ic.map(k=>`<div><b>Options.ini</b><br>${k=='modsdisabled'?'모드 허용':'스크립트 모드 허용'}: ${(k=='modsdisabled'?MC.ini[k]=='0':MC.ini[k]=='1')?'끔 → 켬':'켬 → 끔'}</div>`).join('')}${ch.map(k=>`<div><b>${E(lab(k))}</b> <span class=mut style="font-size:10.5px">${E(k)}</span><br>${diffTxt(k)}</div>`).join('')||(ic.length?'':'<div class=mut>아직 없어요</div>')}</div>
    <div class=bar style="flex-direction:column;align-items:stretch;gap:6px;margin-top:12px"><button class=pri data-a=mcsave ${ch.length+ic.length?'':'disabled'}>저장</button><button data-a=mcrevert ${ch.length+ic.length?'':'disabled'}>바꾼 것 모두 취소</button></div>
    <p class=mut style="font-size:11.5px;line-height:1.6;margin-top:12px">· <b>게임을 끈 상태에서</b> 저장하세요. 게임이 켜져 있으면 MCCC가 끌 때 자기 설정으로 다시 덮어쓸 수 있어요.<br>
-   · 처음 저장할 때 원래 파일을 <b>${ODIR}/</b>에 한 번 보관해요.<br>· 이름은 sscc가 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
+   · 처음 저장할 때 원래 파일을 <b>${ODIR}/mccc/</b>에 한 번 보관해요(mc_settings_원본.txt — 되돌릴 땐 이름을 mc_settings.cfg로 바꿔 Mods에 넣으면 돼요).<br>· 이름은 sscc가 한국어로 옮긴 것이라 바람별 님 한글화와 조금 다를 수 있어요. 원래 이름(영어)을 같이 적어 두었어요.<br>
    · 회색 글씨 약자(A·N·YA 등)는 MCCC 파일에 실제로 적히는 값이에요.</p>`}
 const short=v=>{const s=typeof v=='object'?JSON.stringify(v):String(v);return s===''?'(비움)':v===true?'켬':v===false?'끔':s.length>60?s.slice(0,60)+'…':s};
 function diffTxt(k){const a=MC.orig[k],b=MC.cfg[k];
@@ -495,9 +495,9 @@ async function backup(name,txt){const d=await dirAt(S.root,[ODIR,'mccc'],true);t
 async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.length)return;if(!(await needWrite()))return;if(ch.length&&(await MC.h.queryPermission({mode:'readwrite'}))!=='granted'&&(await MC.h.requestPermission({mode:'readwrite'}))!=='granted')return alert('설정 파일을 고칠 권한이 필요해요.');
   try{if(ch.length){const h=MC.h,f=await h.getFile();
       if(f.lastModified!==MC.mtime&&!confirm('그사이 MCCC 설정 파일이 바뀌었어요(게임이 켜져 있었나요?).\n지금 내용으로 덮어쓸까요? 「취소」를 누르면 저장하지 않아요.'))return;
-      await backup('mc_settings.cfg',MC.txt);let txt=JSON.stringify(MC.cfg,null,4);if(MC.txt.includes('\r\n'))txt=txt.replace(/\n/g,'\r\n');if(/\r?\n$/.test(MC.txt))txt+=MC.txt.includes('\r\n')?'\r\n':'\n';const w=await h.createWritable();await w.write(txt);await w.close();
+      await backup('mc_settings_원본.txt',MC.txt);let txt=JSON.stringify(MC.cfg,null,4);if(MC.txt.includes('\r\n'))txt=txt.replace(/\n/g,'\r\n');if(/\r?\n$/.test(MC.txt))txt+=MC.txt.includes('\r\n')?'\r\n':'\n';const w=await h.createWritable();await w.write(txt);await w.close();
       MC.txt=txt;MC.mtime=(await h.getFile()).lastModified;MC.orig=JSON.parse(txt)}
-    if(ic.length){const h=await S.root.getFileHandle('Options.ini');await backup('Options.ini',MC.iniTxt);const o={};ic.forEach(k=>o[k]=MC.ini[k]);
+    if(ic.length){const h=await S.root.getFileHandle('Options.ini');await backup('Options_원본.txt',MC.iniTxt);const o={};ic.forEach(k=>o[k]=MC.ini[k]);
       const txt=iniWrite(MC.iniTxt,o);const w=await h.createWritable();await w.write(txt);await w.close();MC.iniTxt=txt;MC.iniOrig={...MC.ini}}
     say(`저장했어요 (MCCC ${ch.length}개${ic.length?' · 모드 허용':''})`);rerender()}
   catch(e){alert('저장하지 못했어요: '+e.message)}}
