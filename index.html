@@ -765,10 +765,23 @@ async function swCommit(x,buf,r,hair){const fh=await swFile(x);
   if(r.log.drop.length)ch.push('뺀 스와치: '+r.log.drop.join(', '));if(r.log.filled.length)ch.push('채운 색(다시 칠함): '+r.log.filled.join(', '));if(r.log.matched.length)ch.push('색 맞춤(텍스처 보고): '+r.log.matched.join(', '));if(r.log.recolored&&r.log.recolored.length)ch.push('리컬러 추가: '+r.log.recolored.join(' / '));if(r.log.fixed.length)ch.push('색 태그 고침: '+r.log.fixed.join(', '));
   ch.push(`크기: ${fmt(x.size||0)} → ${fmt(nf.size)}`);ch.push(had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`);
   await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:ch}])})}
+/* 3D용 '내 기본 피부': Mods 안에서 게임 피부 그림(성인 남녀 바탕·덧그림)을 바꿔 넣은 패키지를 찾음 — 찾은 경로는 이 PC에 기억 */
+const SKH=new Set(['36c865290b1f4e79','0a136ca1147b1772','58f8275474e1ae00','a3ec609a2dab31d3']),SKT=new Set([0x3453CF95,0x2BC04EDF,0x00B2D882,0xBA856C78]);
+let SKP=null;
+async function skinPkg(){if(SKP)return SKP.ok?SKP:null;
+  const tryIt=async x=>{try{const f=await fileOf(x),es=await readIndex(f),m=new Map();
+      for(const e of es){if(!SKT.has(e.t))continue;const h=((BigInt(e.ih)<<32n)|BigInt(e.il)).toString(16).padStart(16,'0');if(SKH.has(h))m.set(h,e)}
+      if(!m.size)return null;return{ok:1,name:fname(x.path),path:x.path,get:async h=>{const e=m.get(h);if(!e)return null;return decomp(new Uint8Array(await f.slice(e.off,e.off+e.fs).arrayBuffer()),e.cp)}}}catch(e){return null}};
+  let saved=null;try{saved=localStorage.getItem('sscc:skinpkg')}catch(e){}
+  const pool=S.items.filter(x=>x.status!='missing'&&x.status!='quarantine'&&/\.package$/i.test(x.path));
+  if(saved){const x=pool.find(x=>x.path==saved);if(x){const r=await tryIt(x);if(r)return SKP=r}}
+  const cand=pool.filter(x=>/skin|default/i.test(x.path)&&(x.size||0)>2e6).sort((a,b)=>(K(a)=='mod'?0:1)-(K(b)=='mod'?0:1)||(b.size||0)-(a.size||0)).slice(0,15);
+  for(const x of cand){const r=await tryIt(x);if(r){try{localStorage.setItem('sscc:skinpkg',x.path)}catch(e){}return SKP=r}}
+  SKP={ok:0};return null}
 /* 3D 창 열기: 헤어가 아닌 CAS는 오른쪽에 스와치 정리·리컬러 칸 */
 async function v3Open(id){const x=byId(id);if(!x)return;let file;try{file=await fileOf(x)}catch(e){return alert('파일을 못 열었어요: '+e.message)}
   const edit=K(x)!='hair'&&(x.status=='ok'||x.status=='new');
-  V3.open(x,{SW,idb,file,label:x.path.split('/').pop(),edit,
+  V3.open(x,{SW,idb,file,label:x.path.split('/').pop(),edit,skinPkg,
     thumb:async(A,i)=>{const t=A.sw[i].thumb;if(!t)return null;const j=await SW.getData(A.P,t);if(j[0]!=0xff||j[1]!=0xd8)return null;const b=await decodeThumb(j);return b?createImageBitmap(b):null},
     onSave:async(A,buf,plan)=>{const fh=await swFile(x),cur=await fh.getFile();if(cur.lastModified!==file.lastModified)throw new Error('그사이 파일이 바뀌었어요. 창을 닫고 다시 열어 주세요.');
       const recolor=[];for(const r of plan.rc)recolor.push({...r,thumb:await rcThumb(A,r)});

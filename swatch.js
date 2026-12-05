@@ -148,7 +148,7 @@ function setLock(b,c,want){const o=new Uint8Array(b);if(want.g!=null)o[c.pfPos]=
 /* ---------- 분석 ---------- */
 async function analyze(buf){const P=readPkg(buf);const have=new Map(P.es.map(e=>[key(e.t,e.g,e.i),e]));const sw=[];
   for(const e of P.es){if(e.t!==T.CASP)continue;let c;try{c=parseCASP(await getData(P,e))}catch(er){sw.push({e,err:er.message});continue}
-    const dt=c.tgi[c.diffuse],de=dt&&dt.t?have.get(key(dt.t,dt.g,dt.i)):null;
+    const dt=c.tgi[c.diffuse],de=dt&&dt.t?(have.get(key(dt.t,dt.g,dt.i))||[T.RLE2,T.LRLE,T.DST].map(t=>have.get(key(t,dt.g,dt.i))).find(Boolean)||null):null;   /* CASP는 RLE2라고 적어 두고 실제는 LRLE로 들어 있는 경우(메이크업 등) */
     const col=c.colors[0]??null,byC=col!=null?eaByColor(col):null,tag=oneTag(c),byT=tag!=null?EA_BY_TAG[tag]:null;
     sw.push({e,c,col,ea:byC,tagEA:byT,tagOK:!!(byC&&byT&&byC.tag===byT.tag),diffuse:dt,diffE:de,ext:!!(dt&&dt.t===T.RLE2&&!de),thumb:P.es.find(x=>(x.t===T.THUMB||x.t===T.THUMB2)&&x.i===e.i)||null})}
   /* 같은 EA 색이 둘 이상이면 첫 번째(태그까지 맞는 것 우선)만 EA로 */
