@@ -980,8 +980,10 @@ document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.clos
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
 /* 지금 고른 CC의 종류: 하나면 그 종류, 여러 개가 다 같은 종류면 그 종류, 섞이면 공통 */
 function ctxKind(pk){const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel],ks=[...new Set(ids.map(i=>byId(i)&&K(byId(i))))];const cnt={};ids.forEach(i=>{const x=byId(i);if(x){const k=K(x);if(KN[k]&&k!='bad')cnt[k]=(cnt[k]||0)+1}});return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||''}   /* 여러 종류가 섞이면 가장 많은 종류 가지에 (공통 가지는 없앰) */
-function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › '),ck=ctxKind(pk),rk=t=>t.kind==ck&&ck?0:!t.kind?1:2;
-  let L=allPaths().filter(x=>!q||x.p.toLowerCase().includes(q)).sort((a,b)=>rk(TAGS[a.id])-rk(TAGS[b.id])||a.p.localeCompare(b.p,'ko')).slice(0,40);
+function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › '),ck=ctxKind(pk),rk=t=>t.kind==ck&&ck?0:t.kind=='master'?2:1;
+  /* 고른 CC의 종류 가지 태그만(여러 종류를 골랐으면 그 종류들 모두) + 마스터 태그 */
+  const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel],ks=new Set(ids.map(i=>byId(i)&&K(byId(i))).filter(Boolean)),okK=t=>!ks.size||ks.has(t.kind)||t.kind=='master';
+  let L=allPaths().filter(x=>okK(TAGS[x.id])&&(!q||x.p.toLowerCase().includes(q))).sort((a,b)=>rk(TAGS[a.id])-rk(TAGS[b.id])||a.p.localeCompare(b.p,'ko')).slice(0,40);
   let l=pk.querySelector('.pkl');if(!l){l=document.createElement('div');l.className='pkl';pk.appendChild(l)}
   const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
   l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
