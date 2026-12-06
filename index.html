@@ -573,7 +573,7 @@ function diff(o,c,size){const ch=[],g=v=>gTxt(v)||'없음',a=v=>ageTxt(v)||'없�
 async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
 
 /* ---------------- 거르기 ---------------- */
-const SUBK=new Set(['makeup','acc']);   /* 게임 분류(부위)를 하위 가지로 보여 줄 종류 */
+const SUBK=new Set(['makeup','acc','skin','socks']);   /* 게임 분류(부위)를 하위 가지로 보여 줄 종류 */
 function counts(){const c={set:0,lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},body:{},gender:{},age:{},tag:{}};const dupH={};
   S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
   S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
@@ -631,7 +631,7 @@ function renderSide(){const m=modeOf();
       return`<div class="tg kr${isK&&S.kind==k?' on':''}${k=='master'?' mstr':''}" ${isK?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}${one?'<span class=one title="바로 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${isK?C.kind[k]||0:''}</span>
         <span class=ta>${isK?`<button data-a=tone data-id="${kk}" title="${one?'하나만 끄기':'하나만: 바로 아래 태그는 CC 하나에 하나만'}" class="${one?'on':''}">◉</button>`:''}<button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${one&&C.one[kk]?`<div class=onerow style="padding-left:22px"><span data-a=miss data-id="${kk}" data-m=m class="${S.miss&&S.miss.id==kk&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[kk].m}</span>${C.one[kk].o?`<span data-a=miss data-id="${kk}" data-m=o class="ov${S.miss&&S.miss.id==kk&&S.miss.m=='o'?' on':''}">겹침 ${C.one[kk].o}</span>`:''}</div>`:''}${has&&op?subs.map(b=>`<div class="tg bsub${S.body==b?' on':''}" data-a=bsub data-k=${b} data-kr="${k}" style="padding-left:22px"><span class=tw></span><span class=tn>${E(BODY[b]||'#'+b)}<span class=gm title="게임 분류">게임</span></span><span class=n>${C.body[b]}</span></div>`).join('')+tree(kk,1):''}`},
       A=KINDS.filter(k=>!NOTCAS.includes(k[0])&&vis(k)),B=KINDS.filter(k=>NOTCAS.includes(k[0])&&vis(k));
-      return`<div class=tsub>마스터 · 플레이별 켜고 끄기</div>${row(['master','마스터'])}<div class=tsub>CAS</div>${[...A,['','공통']].map(row).join('')}${B.length?`<div class=tsub>오브젝트 · 스크립트 · 모드</div>${B.map(row).join('')}`:''}`})()}</div>
+      return`<div class=tsub>마스터 · 플레이별 켜고 끄기</div>${row(['master','마스터'])}<div class=tsub>CAS</div>${A.map(row).join('')}${B.length?`<div class=tsub>오브젝트 · 스크립트 · 모드</div>${B.map(row).join('')}`:''}`})()}</div>
     ${(()=>{const L=Object.entries(C.cr).sort((a,b)=>(CRN[a[0]]||a[0]).localeCompare(CRN[b[0]]||b[0],'en',{sensitivity:'base',numeric:true})),sh=L;   /* 이름 abc 순, 모두 보이기 */
       return`<div class="sh fold" data-a=crfold title="${S.crFold?'펼치기':'접기'}"><span class=fa>${S.crFold?'▸':'▾'}</span>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${(S.crFold?sh.filter(([k])=>k==S.creator):sh).map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
@@ -979,7 +979,7 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.spn!
 document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
 /* 지금 고른 CC의 종류: 하나면 그 종류, 여러 개가 다 같은 종류면 그 종류, 섞이면 공통 */
-function ctxKind(pk){const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel],ks=[...new Set(ids.map(i=>byId(i)&&K(byId(i))))];return ks.length==1&&KN[ks[0]]&&!['object','script','mod','bad'].includes(ks[0])?ks[0]:''}
+function ctxKind(pk){const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel],ks=[...new Set(ids.map(i=>byId(i)&&K(byId(i))))];const cnt={};ids.forEach(i=>{const x=byId(i);if(x){const k=K(x);if(KN[k]&&k!='bad')cnt[k]=(cnt[k]||0)+1}});return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||''}   /* 여러 종류가 섞이면 가장 많은 종류 가지에 (공통 가지는 없앰) */
 function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=pk.querySelector('input').value.trim(),q=v.toLowerCase().replace(/\s*[>›]\s*/g,' › '),ck=ctxKind(pk),rk=t=>t.kind==ck&&ck?0:!t.kind?1:2;
   let L=allPaths().filter(x=>!q||x.p.toLowerCase().includes(q)).sort((a,b)=>rk(TAGS[a.id])-rk(TAGS[b.id])||a.p.localeCompare(b.p,'ko')).slice(0,40);
   let l=pk.querySelector('.pkl');if(!l){l=document.createElement('div');l.className='pkl';pk.appendChild(l)}
