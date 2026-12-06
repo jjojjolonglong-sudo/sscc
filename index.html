@@ -51,6 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 .tg.on{background:var(--acl);color:var(--ac);font-weight:700}
 .tg.drop{outline:2px solid var(--ac);outline-offset:-2px}
 .tg.kr{font-weight:600}.tg.kr .tn{font-size:13px}
+.tg.kr.ms .tn{color:#b0641a}a.nv{display:flex;text-decoration:none;color:inherit}
 /* 가운데: 도구 줄(고정) + 카드 */
 #tool{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #tool input[type=search]{width:220px}
@@ -182,7 +183,6 @@ dialog::backdrop{background:#0005}
 <div id="app"></div>
 <div id="prog" hidden></div>
 <script src="swatch.js"></script>
-<script src="mccc.js"></script>
 <script src="view3d.js"></script>
 <script src="gallery.js"></script>
 <script>
@@ -196,6 +196,7 @@ dialog::backdrop{background:#0005}
    ========================================================================= */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QDIR='sscc_격리',ODIR='sscc_원본';
+/* MCCC는 smsm 플레이 탭으로 옮김(12-06) */
 const S={crFold:(()=>{try{return!!localStorage.getItem('sscc:crfold')}catch(_){return false}})(),tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',age:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,mr:null,off:new Set((()=>{try{return JSON.parse(localStorage.getItem('sscc:off')||'[]')}catch(_){return[]}})()),perm:'',scanning:false};
 const uid=()=>Core.ses()&&Core.ses().user.id;
 const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
@@ -423,7 +424,7 @@ function idx(){IDX=Object.fromEntries(S.items.map(x=>[x.id,x]));CRI=Object.fromE
   KIDS={};S.tags.forEach(t=>{const k=t.parent_id||('k:'+(t.kind||''));(KIDS[k]=KIDS[k]||[]).push(t)});   /* 맨 윗가지 태그는 'k:종류'(공통은 'k:') 아래 */for(const k in KIDS)KIDS[k].sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'ko'));
   /* 종류도 '하나만' 묶음이 될 수 있게 가상 노드 'k:종류' */const KO=new Set((S.kopt||[]).filter(r=>r.one).map(r=>r.kind));KINDS.forEach(([k,l])=>{TAGS['k:'+k]={id:'k:'+k,kind:k,name:l,one:KO.has(k),virtual:1,parent_id:null}})}
 const byId=id=>IDX[id];
-const tpath=id=>{const a=[];let t=TAGS[id],g=0,k=t&&t.kind;if(t&&t.virtual)return t.name;while(t&&g++<10){a.unshift(t.name);t=TAGS[t.parent_id]}if(k&&KN[k])a.unshift(KN[k]);return a.join(' › ')};
+const tpath=id=>{const a=[];let t=TAGS[id],g=0,k=t&&t.kind;if(t&&t.virtual)return t.name;while(t&&g++<10){a.unshift(t.name);t=TAGS[t.parent_id]}if(k&&KN[k])a.unshift(KN[k]);else if(k=='master')a.unshift('마스터');return a.join(' › ')};
 /* '하나만' 묶음: 태그 tid를 달면 같은 묶음의 다른 갈래 태그는 빠져야 함 */
 const pnode=t=>!t||t.virtual?null:t.parent_id?TAGS[t.parent_id]:(t.kind?TAGS['k:'+t.kind]:null);
 const conflictsOf=tid=>{const out=new Set();let c=TAGS[tid],a=pnode(c),g=0;while(a&&g++<10){if(a.one){const keep=desc(c.id);desc(a.id).forEach(t=>{if(t!=a.id&&!keep.has(t))out.add(t)})}c=a;a=pnode(a)}return out};
@@ -530,21 +531,21 @@ function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}${nv('mccc','MCCC · 게임 설정',MCUI.count()||'')}${nv('gal','갤러리 (가족)',GLUI.count())}
+  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}<a class=nv href="https://jjojjolonglong-sudo.github.io/smsm/" target=_blank title="플레이마다 따로 — smsm 플레이 탭으로 옮겼어요">MCCC · 게임 설정 → smsm<span class=n>↗</span></a>${nv('gal','갤러리 (가족)',GLUI.count())}
     <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
     <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${(()=>{const NOTCAS=['object','script','mod','bad'],vis=([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length,
-      row=([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one;
-      return`<div class="tg kr${k&&S.kind==k?' on':''}" ${k?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}${one?'<span class=one title="바로 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${k?C.kind[k]||0:''}</span>
-        <span class=ta>${k?`<button data-a=tone data-id="${kk}" title="${one?'하나만 끄기':'하나만: 바로 아래 태그는 CC 하나에 하나만'}" class="${one?'on':''}">◉</button>`:''}<button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${one&&C.one[kk]?`<div class=onerow style="padding-left:22px"><span data-a=miss data-id="${kk}" data-m=m class="${S.miss&&S.miss.id==kk&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[kk].m}</span>${C.one[kk].o?`<span data-a=miss data-id="${kk}" data-m=o class="ov${S.miss&&S.miss.id==kk&&S.miss.m=='o'?' on':''}">겹침 ${C.one[kk].o}</span>`:''}</div>`:''}${has&&op?tree(kk,1):''}`},
+      row=([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one,isK=k&&k!='master';
+      return`<div class="tg kr${isK&&S.kind==k?' on':''}${k=='master'?' ms':''}" ${isK?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}${one?'<span class=one title="바로 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${isK?C.kind[k]||0:''}</span>
+        <span class=ta>${isK?`<button data-a=tone data-id="${kk}" title="${one?'하나만 끄기':'하나만: 바로 아래 태그는 CC 하나에 하나만'}" class="${one?'on':''}">◉</button>`:''}<button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${one&&C.one[kk]?`<div class=onerow style="padding-left:22px"><span data-a=miss data-id="${kk}" data-m=m class="${S.miss&&S.miss.id==kk&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[kk].m}</span>${C.one[kk].o?`<span data-a=miss data-id="${kk}" data-m=o class="ov${S.miss&&S.miss.id==kk&&S.miss.m=='o'?' on':''}">겹침 ${C.one[kk].o}</span>`:''}</div>`:''}${has&&op?tree(kk,1):''}`},
       A=KINDS.filter(k=>!NOTCAS.includes(k[0])&&vis(k)),B=KINDS.filter(k=>NOTCAS.includes(k[0])&&vis(k));
-      return`<div class=tsub>CAS</div>${[...A,['','공통']].map(row).join('')}${B.length?`<div class=tsub>오브젝트 · 스크립트 · 모드</div>${B.map(row).join('')}`:''}`})()}</div>
+      return`<div class=tsub>마스터 · 플레이별 켜고 끄기</div>${row(['master','마스터'])}<div class=tsub>CAS</div>${[...A,['','공통']].map(row).join('')}${B.length?`<div class=tsub>오브젝트 · 스크립트 · 모드</div>${B.map(row).join('')}`:''}`})()}</div>
     ${(()=>{const L=Object.entries(C.cr).sort((a,b)=>(CRN[a[0]]||a[0]).localeCompare(CRN[b[0]]||b[0],'en',{sensitivity:'base',numeric:true})),sh=L;   /* 이름 abc 순, 모두 보이기 */
       return`<div class="sh fold" data-a=crfold title="${S.crFold?'펼치기':'접기'}"><span class=fa>${S.crFold?'▸':'▾'}</span>제작자 <span class=mut style="font-weight:400;margin-left:4px">${L.length}</span><span class=sp></span>${S.creator?'<button class=ib data-a=cr data-k="" style="font-size:11px">해제</button>':''}</div>
       ${(S.crFold?sh.filter(([k])=>k==S.creator):sh).map(([k,n])=>`<div class="nv${S.creator==k?' on':''}" data-a=cr data-k="${E(k)}">${E(CRN[k]||k)}<span class=n>${n}</span></div>`).join('')}
 `})()}`}
-function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')return renderEATool();if(S.view=='mccc')return MCUI.renderMCTool();const n=S.sel.size,v=S.view;
+function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')return renderEATool();const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}${!n&&v=='missing'&&counts().missing?'<button class=danger data-a=forgetall>보이는 것 모두 목록에서 지우기</button>':''}</span>`}
@@ -553,7 +554,7 @@ function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
 const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
-function renderCards(){$('#grid').classList.toggle('mcm',S.view=='mccc');$('#grid').classList.toggle('glm',S.view=='gal');if(S.view=='gal')return GLUI.renderCards();if(S.view=='mccc')return MCUI.renderMC();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+function renderCards(){$('#grid').classList.toggle('glm',S.view=='gal');if(S.view=='gal')return GLUI.renderCards();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?(S.miss?(S.miss.m=='o'?'겹친 CC가 없어요':'빠진 CC가 없어요 — 모두 채웠어요'):'해당하는 CC가 없어요'):'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
@@ -613,7 +614,7 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
    <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q-ms?`<button data-a=bulkq>격리 (${its.length-q-ms})</button>`:''}${ms?`<button class=danger data-a=bulkforget>목록에서 지우기 (${ms})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
-function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();if(S.view=='mccc')return MCUI.renderMCDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
+function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
@@ -821,7 +822,7 @@ async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.pa
   await refreshAll()}
 
 /* ---------------- 태그 고르기 칸 ---------------- */
-const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
+const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통'||f=='마스터')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
 const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rc&&SWS.ed){const k=e.target.dataset.rc,v=+e.target.value;SWS.ed[k]=v;const o=$('#rcv_'+k);if(o)o.textContent=(v>0&&k!='h'?'+':'')+v+(k=='h'?'°':'');return rcDraw()}
   if(e.target.id=='rccz'&&SWS.ed){SWS.ed.cz=e.target.checked;SWS.ed.h=SWS.ed.cz?Math.max(0,SWS.ed.h):0;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
@@ -858,7 +859,7 @@ async function pkChoose(pk,on){if(pk.dataset.pk.startsWith('cr')){const v=(on&&o
   const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel];await addTag(ids,id);const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus()}
 /* '길이>롱'을 kind 가지(또는 공통) 아래에 차례로 만들기. 첫 칸이 종류 이름('헤어')이나 '공통'이면 그 가지로 */
 async function ensurePath(v,kind,pid0){const parts=v.split(/\s*[>›]\s*/).map(s=>s.trim()).filter(Boolean);let pid=pid0||null;kind=kind||'';
-  if(!pid&&parts.length){const f=parts[0].toLowerCase(),k=KINDS.find(([,l])=>l.toLowerCase()==f);if(k){kind=k[0];parts.shift()}else if(f=='공통'){kind='';parts.shift()}}
+  if(!pid&&parts.length){const f=parts[0].toLowerCase(),k=KINDS.find(([,l])=>l.toLowerCase()==f);if(k){kind=k[0];parts.shift()}else if(f=='공통'){kind='';parts.shift()}else if(f=='마스터'){kind='master';parts.shift()}}
   if(pid)kind=TAGS[pid].kind||'';
   S.open.add('k:'+kind);
   for(const n of parts){let t=S.tags.find(t=>(t.parent_id||null)==pid&&(pid||(t.kind||'')==kind)&&t.name.toLowerCase()==n.toLowerCase());
@@ -915,7 +916,6 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
- if(/^mc(code|undo|age|modson|revert|reload|save|pick)$/.test(a))return MCUI.onClick(a,b);
  if(/^gl(pick|reload|quar|restore|del)$/.test(a))return GLUI.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
@@ -972,7 +972,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'tone':{e.stopPropagation();const t=TAGS[id],v=!t.one;if(t.virtual){await Core.rest('sscc_kind?on_conflict=user_id,kind',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid(),kind:t.kind,one:v,updated_at:new Date().toISOString()})});S.kopt=(S.kopt||[]).filter(r=>r.kind!=t.kind).concat({kind:t.kind,one:v})}
     else await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({one:v})});t.one=v;
     if(v)S.open.add(id);idx();const st=counts().one[id];renderSide();if(v&&st&&st.o)alert(`「${tpath(id)}」 아래 태그가 둘 이상 붙은 CC가 ${st.o}개 있어요.\n왼쪽 '겹침 ${st.o}'을 눌러 골라 정리해 주세요.`);return}
-  case'tadd':{e.stopPropagation();const kr=b.dataset.kr,where=id?tpath(id):(kr?KN[kr]:'공통');const n=prompt(`「${where}」 아래에 만들 태그 이름 (길이>롱 처럼 쓰면 계층으로)`);if(!n||!n.trim())return;
+  case'tadd':{e.stopPropagation();const kr=b.dataset.kr,where=id?tpath(id):(kr=='master'?'마스터':kr?KN[kr]:'공통');const n=prompt(`「${where}」 아래에 만들 태그 이름 (길이>롱 처럼 쓰면 계층으로)`);if(!n||!n.trim())return;
     await ensurePath(n.trim(),id?TAGS[id].kind||'':kr,id||null);S.open.add(id||'k:'+(kr||''));saveOpen();return renderSide()}
   case'tren':{e.stopPropagation();const t=TAGS[id],n=prompt('새 이름',t.name);if(!n||!n.trim()||n.trim()==t.name)return;await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({name:n.trim()})});t.name=n.trim();idx();renderSide();return renderDet()}
   case'tdel':{e.stopPropagation();const D=desc(id),n=S.it.filter(r=>D.has(r.tag_id)).length;if(!confirm(`태그 「${tpath(id)}」${D.size>1?`와 하위 태그 ${D.size-1}개`:''}를 지울까요?${n?`\n붙어 있던 ${n}곳에서 빠져요(CC 파일은 그대로).`:''}`))return;
