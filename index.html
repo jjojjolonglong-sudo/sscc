@@ -67,6 +67,16 @@ button:disabled{opacity:.45;cursor:default}
 .cd .nm{padding:4px 6px 0;font-size:11.5px;line-height:1.3;height:34px;overflow:hidden;word-break:break-all}
 .cd .kd{padding:0 6px 5px;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd.sel{outline:2px solid var(--ac);outline-offset:-1px}
+.gled{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}.gledh{display:flex;gap:10px;align-items:center}.gledh b{font-size:15px}
+.gled .edbulk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px;border:1px solid var(--ln);background:var(--card)}.gled .edbulk>b{flex-basis:100%;font-size:12.5px}
+.gled .edbulk label{margin:0;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}.gled .edbulk select{font-size:12px}
+.gled .edtw{overflow:auto;border:1px solid var(--ln);background:var(--card)}
+.edt{border-collapse:collapse;font-size:12.5px;width:100%}.edt th,.edt td{padding:3px 6px;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap;vertical-align:middle}
+.edt thead th{position:sticky;top:0;background:var(--card);z-index:1;font-size:11.5px;font-weight:600}.edt tbody th{text-align:left;font-weight:600}.edt tbody th .mut{font-weight:400;font-size:11px;margin-left:6px}
+.edt input[type=checkbox]{margin:0;vertical-align:middle;accent-color:var(--ac)}.edt td .mut{margin-left:2px;font-size:11px}.edt tr.off{opacity:.4}.edt tr.on{background:var(--acl)}.edt td.chg{background:#ffe98a}
+.edt td.fc{padding:2px}.edt td.fc img{width:34px;height:34px;display:block;object-fit:cover}.edt select{font-size:12px}
+.gled .bar{display:flex;gap:6px;align-items:center}.gled .sp{flex:1}
+#main.gledon{grid-template-columns:var(--side) 1fr}#main.gledon #det,#main.gledon #dsz{display:none}.edt thead th{white-space:normal;line-height:1.25;min-width:42px}
 .cd .bdg{position:absolute;top:4px;left:4px;font-size:10px;padding:0 4px;background:var(--new);color:#fff;font-weight:700}
 .cd .bdg.q{background:var(--mut)}.cd .bdg.m{background:var(--bad)}
 .cd .ck{position:absolute;top:5px;right:5px;width:20px;height:20px;border:1.5px solid #9aa09a;background:rgba(255,255,255,.92);display:none;z-index:2;cursor:pointer;opacity:.55;transition:opacity .1s}
@@ -647,7 +657,7 @@ function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.items>1?'세트 '+x.items+'개':x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
 const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
-function renderCards(){$('#grid').classList.toggle('glm',S.view=='gal');if(S.view=='gal')return GLUI.renderCards();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
+function renderCards(){$('#grid').classList.toggle('glm',S.view=='gal');$('#main').classList.remove('gledon');if(S.view=='gal')return GLUI.renderCards();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
   $('#cards').classList.toggle('multi',S.multi||S.sel.size>1);
   $('#cards').innerHTML=L.length?L.map(x=>card(x)).join(''):`<div class=empty>${S.items.length?(S.miss?(S.miss.m=='o'?'겹친 CC가 없어요':'빠진 CC가 없어요 — 모두 채웠어요'):'해당하는 CC가 없어요'):'위의 「스캔」을 누르면 Mods 폴더의 CC를 읽어 와요'}</div>`;
   g.scrollTop=S.top?0:st;S.top=0;watchThumbs()}
@@ -1074,7 +1084,7 @@ if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='easho
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
- if(/^gl(pick|reload|quar|restore|del)$/.test(a))return GLUI.onClick(a,b);
+ if(/^gl(pick|reload|quar|restore|del|opt|edx|eclr|ego|orig|ea)$/.test(a))return GLUI.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
   case'install':return doInstall();
