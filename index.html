@@ -30,7 +30,10 @@ button:disabled{opacity:.45;cursor:default}
 #app{height:100%}
 #main{position:relative;display:grid;grid-template-columns:var(--side) 1fr var(--det);height:calc(100vh - var(--hd));height:calc(100dvh - var(--hd))}
 #side,#grid,#det{overflow:auto;min-height:0}
-#side{border-right:1px solid var(--ln);padding:8px 0 70px}
+#side{border-right:1px solid var(--ln);padding:0 0 70px}
+.mbar{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-bottom:1px solid var(--ln)}
+.mbar button{border:0;border-right:1px solid var(--ln);background:none;padding:11px 0 9px;font-weight:800;font-size:12.5px;letter-spacing:.08em;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;border-radius:0}
+.mbar button:last-child{border-right:0}.mbar button:hover{color:var(--fg)}.mbar button.on{color:var(--ac);border-bottom-color:var(--ac);background:var(--card,#fff)}
 #dsz{position:absolute;top:0;bottom:0;right:calc(var(--det) - 4px);width:8px;cursor:col-resize;z-index:5}#dsz:hover,#dsz.on{background:linear-gradient(90deg,transparent 3px,var(--ac) 3px,var(--ac) 5px,transparent 5px)}
 #det{border-left:1px solid var(--ln);background:var(--card);padding:14px 14px 40px}
 .sh{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;padding:12px 14px 4px;display:flex;align-items:center}
@@ -373,8 +376,7 @@ async function eaThumb(el){const k=el.dataset.th,th=el.querySelector('.th');let 
       if(b)await idb.set('ea:th:'+k,b)}
     u=b?URL.createObjectURL(b):(EA.thumbs?'':null);if(u!==null)EATH.set(k,u)}
   if(th)th.innerHTML=u?`<img src="${u}" alt="">`:`<span class=ph>${u===''?'그림 없음':'그림을 아직 못 받았어요 — 게임 폴더를 한 번 더 읽으면 모두 저장돼요'}</span>`}
-function renderEATool(){$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"><select id=eashow>${[['all','전체'],['hid','숨긴 것만'],['vis','보이는 것만']].map(([k,l])=>`<option value=${k} ${EA.show==k?'selected':''}>${l}</option>`).join('')}</select>
-  <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
+function renderEATool(){$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"> <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
   ${EA.cat?'<button data-a=eaall data-k=1>보이는 것 모두 숨기기</button><button data-a=eaall data-k=0>보이는 것 모두 풀기</button>':''}`}
 function renderEADet(d){const c=EA.cat,b=EA.built,pend=eaPending();
   d.innerHTML=`<div class=dt>EA 기본 아이템 숨기기</div>
@@ -527,13 +529,27 @@ function render(){
     <div id=main><nav id=side></nav><section id=grid><div id=tool></div><div id=cards></div></section><aside id=det></aside><div id=dsz title="끌어서 폭 바꾸기 (두 번 누르면 처음 폭)"></div></div>`;instBtn();detW()}
   $('#scanb').disabled=S.scanning;$('#scanb').textContent=S.scanning?'스캔 중…':'스캔';
   renderSide();renderTool();renderCards();renderDet()}
-function renderSide(){const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==k?' on':''}" data-a=view data-k=${k}>${dot&&n?'<span class=dot></span>':''}${l}<span class=n>${n}</span></div>`;
+/* 왼쪽 맨 위 모드: MOD(내 CC) · BASIC(EA 기본 아이템 숨기기) · TRAY(갤러리) */
+const MODES=[['mod','MOD','내 CC (Mods 폴더)'],['basic','BASIC','EA 기본 아이템 숨기기'],['tray','TRAY','갤러리 (Tray 폴더)']];
+const modeOf=()=>S.view=='ea'?'basic':S.view=='gal'?'tray':'mod';
+const modeBar=()=>`<div class=mbar>${MODES.map(([k,l,t])=>`<button class="${modeOf()==k?'on':''}" data-a=mode data-k=${k} title="${t}">${l}</button>`).join('')}</div>`;
+function eaCounts(){const C={all:0,hid:0,kind:{},gender:{},age:{}};if(!EA.cat)return C;
+  EA.cat.groups.forEach(g=>{C.all++;if(EA.hide.has(g.k))C.hid++;const k=kindOf(g.b);C.kind[k]=(C.kind[k]||0)+1;const ge=(g.ag>>12)&3,gs=ge==3?'u':ge==2?'f':ge==1?'m':'';if(gs)C.gender[gs]=(C.gender[gs]||0)+1;AGEG.forEach(([a,,m])=>{if(g.ag&m)C.age[a]=(C.age[a]||0)+1})});return C}
+/* MOD·BASIC이 같이 쓰는 칸: 성별·연령 */
+function sideGA(C){return`<div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
+    <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}`}
+function renderSide(){const m=modeOf();
+  if(m=='basic'){const C=eaCounts(),nv=(k,l,n)=>`<div class="nv${EA.show==k?' on':''}" data-a=eashow data-k=${k}>${l}<span class=n>${n}</span></div>`;
+    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all||'')}${nv('hid','숨긴 것',EA.hide.size)}${nv('vis','보이는 것',C.all?C.all-C.hid:'')}${sideGA(C)}
+     <div class=sh>종류<span class=sp></span>${S.kind?'<button class=ib data-a=kind data-k="'+S.kind+'" style="font-size:11px">해제</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k=${k}>${l}<span class=n>${C.kind[k]}</span></div>`).join('')||'<div class="nv mut" style="cursor:default">게임 폴더를 읽으면 보여요</div>'}`;return}
+  if(m=='tray'){const G=GLUI._,L=G.list||[],nv=(on,a,k,l,n)=>`<div class="nv${on?' on':''}" data-a=${a} data-k=${k}>${l}${n!==undefined?`<span class=n>${n}</span>`:''}</div>`;
+    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv(!G.showQ,'glv','lib','갤러리 가족',G.list?L.filter(h=>!h.q).length:'')}${nv(G.showQ,'glv','q','격리한 가족',G.list?L.filter(h=>h.q).length:'')}
+     <div class=sh>정렬</div>${nv(G.sort!='name','glsort','new','최근 저장순')}${nv(G.sort=='name','glsort','name','이름순')}`;return}
+  const C=counts(),nv=(k,l,n,dot)=>`<div class="nv${S.view==k?' on':''}" data-a=view data-k=${k}>${dot&&n?'<span class=dot></span>':''}${l}<span class=n>${n}</span></div>`;
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}<div class=sh>게임 기본</div>${nv('ea','EA 기본 아이템 숨기기',EA.hide.size)}${nv('gal','갤러리 (가족)',GLUI.count())}
-    <div class=sh>성별</div>${[['','전체'],['f','여 (+공용)'],['m','남 (+공용)'],['u','공용만']].map(([k,l])=>`<div class="nv${S.gender==k?' on':''}" data-a=gender data-k="${k}">${l}${k?`<span class=n>${k=='u'?C.gender.u||0:(C.gender[k]||0)+(C.gender.u||0)}</span>`:''}</div>`).join('')}
-    <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}
+  $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}${sideGA(C)}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${(()=>{const NOTCAS=['object','script','mod','bad'],vis=([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length,
       row=([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one,isK=k&&k!='master';
@@ -924,8 +940,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'scan':return scan();
   case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){const sh=await shareRoot(true);if(sh==='perm')return;S.root=h;S.mr=sh||h;S.pending=null;render();if(!S.items.length)scan()}return}
   case'view':S.view=k;S.sel.clear();S.top=1;EA.lim=300;break;
+  case'mode':{if(modeOf()==k)break;if(S.view!='ea'&&S.view!='gal')S.lastMod=S.view;S.view=k=='basic'?'ea':k=='tray'?'gal':(S.lastMod||'all');S.sel.clear();S.top=1;EA.lim=300;S.swOpen=null;break}
+  case'eashow':EA.show=k;S.top=1;EA.lim=300;break;
+  case'glv':GLUI._.showQ=k=='q';GLUI._.sel=null;break;
+  case'glsort':GLUI._.sort=k;break;
   case'eapick':{const on=!EA.hide.has(k);eaQueue(k,on);b.classList.toggle('hid',on);const bd=b.querySelector('.bdg');if(on&&!bd)b.insertAdjacentHTML('afterbegin','<span class="bdg q">숨김</span>');if(!on&&bd)bd.remove();
-    const sn=document.querySelector('#side [data-a=view][data-k=ea] .n');if(sn)sn.textContent=EA.hide.size;renderDet();
+    {const h=document.querySelector('#side [data-a=eashow][data-k=hid] .n'),v=document.querySelector('#side [data-a=eashow][data-k=vis] .n');if(h)h.textContent=EA.hide.size;if(v&&EA.cat)v.textContent=EA.cat.groups.length-EA.hide.size}renderDet();
     if(EA.show!='all'){b.remove();const c=$('#cnt');if(c)c.textContent=(parseInt(c.textContent)||1)-1+'개'}return}
   case'eamore':EA.lim+=600;return renderCards();
   case'eaall':{await eaFlush();const L=eaList().map(g=>g.k),on=k=='1';if(!L.length)return;if(!confirm(`보이는 ${L.length}개를 모두 ${on?'숨길':'풀'}까요?`))return;await eaToggle(L,on);return render()}

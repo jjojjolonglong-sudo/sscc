@@ -62,8 +62,7 @@ function visible(){const q=GL.q.trim().toLowerCase();let L=(GL.list||[]).filter(
   if(q)L=L.filter(h=>(h.name+' '+h.desc+' '+h.sims.map(simName).join(' ')).toLowerCase().includes(q));
   L.sort(GL.sort=='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):(a,b)=>(b.at||b.mt)-(a.at||a.mt));return L}
 function renderTool(){$('#tool').innerHTML=`<input type=search id=glq placeholder="가족·심 이름 찾기" value="${E(GL.q)}">
-  <select id=gls><option value=new ${GL.sort=='new'?'selected':''}>최근 저장순</option><option value=name ${GL.sort=='name'?'selected':''}>이름순</option></select>
-  <label class=mcchk><input type=checkbox id=glqv ${GL.showQ?'checked':''}> 격리한 가족</label><span class=mut id=cnt></span><span class=sp></span><button data-a=glreload>다시 읽기</button>`}
+<span class=mut id=cnt></span><span class=sp></span><button data-a=glreload>다시 읽기</button>`}
 async function renderCards(){const g=$('#grid');g.classList.remove('swm','mcm');g.classList.add('glm');const C=$('#cards');
   if(!GL.list){C.innerHTML='<div class=empty>갤러리를 읽는 중…</div>';await load();if(S.view!='gal')return;renderSideN()}
   if(GL.err){C.innerHTML=`<div class=eaempty><b>갤러리</b><p>${E(GL.err)}</p><button data-a=glreload>다시 읽기</button></div>`;return}
@@ -90,7 +89,7 @@ function renderDet(){const d=$('#det');const h=(GL.list||[]).find(x=>x.id==GL.se
    <div class=glsims>${h.sims.map((s,j)=>`<div class=gls><div class=ph>${s.sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div><div>${E(simName(s))}</div></div>`).join('')}</div>
    <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`<button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
   if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d)}
-function renderSideN(){const n=document.querySelector('#side [data-a=view][data-k=gal] .n');if(n)n.textContent=GL.list?GL.list.filter(h=>!h.q).length:''}
+function renderSideN(){if(document.querySelector('#side [data-a=glv]'))G.renderSide()}
 
 /* ---------- 옮기기 ---------- */
 async function move(h,toQ){if(!(await needWrite()))return false;const src=await trayDir(!toQ,false),dst=await trayDir(toQ,true);if(!src||!dst)throw new Error('폴더를 못 열었어요');
