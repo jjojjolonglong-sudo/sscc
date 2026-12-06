@@ -85,6 +85,7 @@ button:disabled{opacity:.45;cursor:default}
 .tg .one{color:var(--ac);font-size:10px;margin-left:4px}.tg .ta button.on{color:var(--ac)}
 .onerow{display:flex;gap:8px;font-size:11px;color:var(--mut);padding:0 0 3px}.onerow span{cursor:pointer;padding:0 4px;border:1px solid transparent}.onerow span:hover{border-color:var(--ln)}.onerow span.on{background:var(--ac);color:#fff}.onerow .ov{color:#b3402f}.onerow .ov.on{background:#b3402f;color:#fff}
 .tmb{font-size:11px;padding:1px 6px;margin-left:6px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-weight:400}.tmb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.spr{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.spt{width:88px;height:88px;flex:none;border:1px solid var(--ln);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}.spt img{max-width:100%;max-height:100%}.spt .ph{font-size:11px;color:var(--mut)}.spi{flex:1;min-width:0}.spi .srow{margin-top:6px}.spi .srow input{flex:1}
 .sb{display:inline-block;border:1px solid var(--ac);background:#fff;color:var(--ac);font-size:11.5px;font-weight:600;padding:2px 9px;margin:4px 6px 0 0;cursor:pointer;line-height:1.45;white-space:nowrap}.sb:hover{background:var(--ac);color:#fff}
 .lk{border:0;background:none;color:var(--ac);cursor:pointer;font-size:11px;padding:0 0 0 6px}.st{display:inline-block;font-size:11px;margin-left:6px;color:var(--ac)}
 .srow{display:flex;gap:6px;align-items:center;margin-bottom:3px}.srow input{flex:1;min-width:0;font-size:12px;padding:1px 6px}.srow input[type=date]{flex:0 0 auto}.srow .go{text-decoration:none;color:var(--ac)}
@@ -264,7 +265,8 @@ async function classify(file,path){
   const ca=es.filter(e=>e.t===T_CASP);o.parts=ca.length;
   if(ca.length){try{const raw=await getRes(file,ca[0]),c=parseCASP(raw);if(window.SW)try{o.lock=SW.lockOf(SW.parseCASP(raw))}catch(e){}o.name=c.name||null;o.body=c.body||null;o.kind=c.body?kindOf(c.body):'cas';
       const g=(c.ag>>12)&3;o.gender=g==3?'u':g==2?'f':g==1?'m':null;o.ages=c.ag&0xff||null}catch(e){o.kind='cas'}
-    if(o.kind=='hair'&&window.SW){try{o.swatch=await SW.quick(file)}catch(e){o.swatch=null}}}
+    if(o.kind=='hair'&&window.SW){try{o.swatch=await SW.quick(file)}catch(e){o.swatch=null}}
+    o.items=1;if(ca.length>1&&window.SW){const cs=[];for(const e of ca){try{cs.push(SW.parseCASP(await getRes(file,e)))}catch(er){cs.push(null)}}try{o.items=SW.groupItems(cs).length||1}catch(e){}}}   /* 한 파일 안 아이템 수(스와치는 하나로) — 2 이상이면 세트 파일 */
   else if(es.some(e=>e.t===T_COBJ)){o.kind='object';o.parts=es.filter(e=>e.t===T_COBJ).length}
   return o}
 
@@ -464,7 +466,7 @@ async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
     let i=0;
     for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
       const fl=await f.h.getFile(),old=byPath[f.path];
-      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&(!old.swatch||old.swatch.v!==2)&&old.status!='quarantine')||(old.parts>0&&old.lock==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
+      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&(!old.swatch||old.swatch.v!==2)&&old.status!='quarantine')||(old.parts>0&&old.lock==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine')||(old.parts>0&&old.items==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
       if(old&&!retry&&old.size==fl.size&&old.mtime==fl.lastModified&&old.status!='missing'&&old.status!='quarantine')continue;
       const c=await classify(fl,f.path);
       if(old&&(old.size!=fl.size||old.mtime!=fl.lastModified)){const ch=diff(old,c,fl.size);if(ch.length)logs.push({user_id:uid(),item_id:old.id,changes:ch})}
@@ -499,17 +501,17 @@ function diff(o,c,size){const ch=[],g=v=>gTxt(v)||'없음',a=v=>ageTxt(v)||'없�
 async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
 
 /* ---------------- 거르기 ---------------- */
-function counts(){const c={lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},age:{},tag:{}};const dupH={};
+function counts(){const c={set:0,lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},age:{},tag:{}};const dupH={};
   S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
   S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
-    c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(x.lock>0&&swCAS(x))c.lock++;if(K(x)=='hair'&&x.swatch&&!swOK(x.swatch))c.swfix++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
+    c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(x.items>1)c.set++;if(x.lock>0&&swCAS(x))c.lock++;if(K(x)=='hair'&&x.swatch&&!swOK(x.swatch))c.swfix++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
     c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;if(x.ages)for(const[k,,m]of AGEG)if(x.ages&m)c.age[k]=(c.age[k]||0)+1;
     const up=new Set();(TOF[x.id]||[]).forEach(t=>{let y=TAGS[t],g=0;while(y&&g++<10){up.add(y.id);y=TAGS[y.parent_id]}});up.forEach(t=>c.tag[t]=(c.tag[t]||0)+1)});   /* 위 태그 숫자 = 하위 태그까지 합친 CC 수 */
   c.one={};[...S.tags.filter(t=>t.one),...KINDS.map(([k])=>TAGS['k:'+k]).filter(t=>t&&t.one)].forEach(a=>{let m=0,o=0;S.items.forEach(x=>{if(!oneScope(a,x))return;const n=oneState(a,x);if(!n)m++;else if(n>1)o++});c.one[a.id]={m,o}});
   c.dupH=dupH;return c}
 function list(){const C=counts();let L=S.items;const v=S.view;
   if(v=='quarantine')L=L.filter(x=>x.status=='quarantine');else if(v=='missing')L=L.filter(x=>x.status=='missing');
-  else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src);if(v=='lock')L=L.filter(x=>x.lock>0&&swCAS(x));if(v=='swfix')L=L.filter(x=>K(x)=='hair'&&x.swatch&&!swOK(x.swatch))}
+  else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src);if(v=='set')L=L.filter(x=>x.items>1);if(v=='lock')L=L.filter(x=>x.lock>0&&swCAS(x));if(v=='swfix')L=L.filter(x=>K(x)=='hair'&&x.swatch&&!swOK(x.swatch))}
   if(S.kind)L=L.filter(x=>K(x)==S.kind);
   if(S.age)L=L.filter(x=>x.ages&AGEM[S.age]);
   if(S.gender)L=L.filter(x=>S.gender=='u'?x.gender=='u':x.gender==S.gender||x.gender=='u');
@@ -549,7 +551,7 @@ function renderSide(){const m=modeOf();
   const tree=(pid,dep)=>(KIDS[pid]||[]).map(t=>{const has=(KIDS[t.id]||[]).length,op=S.open.has(t.id);
     return`<div class="tg${S.tf.has(t.id)?' on':''}" data-a=tag data-id=${t.id} draggable=true style="padding-left:${8+dep*14}px"><span class=tw data-a=fold data-id=${t.id}>${has?(op?'▾':'▸'):''}</span><span class=tn>${E(t.name)}${t.one?'<span class=one title="이 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${C.tag[t.id]||''}</span>
       <span class=ta><button data-a=tone data-id=${t.id} title="${t.one?'하나만 끄기':'하나만: 이 아래 태그는 CC 하나에 하나만'}" class="${t.one?'on':''}">◉</button><button data-a=tadd data-id=${t.id} title="하위 태그">＋</button><button data-a=tren data-id=${t.id} title="이름 바꾸기">✎</button><button data-a=tdel data-id=${t.id} title="지우기">×</button></span></div>${t.one&&C.one[t.id]?`<div class=onerow style="padding-left:${30+dep*14}px"><span data-a=miss data-id=${t.id} data-m=m class="${S.miss&&S.miss.id==t.id&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[t.id].m}</span>${C.one[t.id].o?`<span data-a=miss data-id=${t.id} data-m=o class="ov${S.miss&&S.miss.id==t.id&&S.miss.m=='o'?' on':''}">겹침 ${C.one[t.id].o}</span>`:''}</div>`:''}${has&&op?tree(t.id,dep+1):''}`}).join('');
-  $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}${sideGA(C)}
+  $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${C.set?nv('set','세트 파일 (아이템 여러 개)',C.set):''}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}${sideGA(C)}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${(()=>{const NOTCAS=['object','script','mod','bad'],vis=([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length,
       row=([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one,isK=k&&k!='master';
@@ -567,7 +569,7 @@ function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}${!n&&v=='missing'&&counts().missing?'<button class=danger data-a=forgetall>보이는 것 모두 목록에서 지우기</button>':''}</span>`}
 function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':S.off.has(x.path)?'<span class="bdg m" title="smsm: 지금 플레이에서 끈 CC">꺼짐</span>':'';
   const u=TH.get(thKey(x));
-  return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
+  return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.items>1?'세트 '+x.items+'개':x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
 const swBadge=x=>{const w=x.swatch;if(K(x)!='hair'||!w)return'';return swOK(w)?' <span class="swb ok" title="EA 24색 그대로">EA</span>':` <span class=swb title="EA 색 ${w.ea}/24 · EA 아닌 스와치 ${w.x}개${w.bt?' · 색 태그 틀림 '+w.bt:''}">EA ${w.ea}/24${w.x?' +'+w.x:''}</span>`};
 function renderCards(){$('#grid').classList.toggle('glm',S.view=='gal');if(S.view=='gal')return GLUI.renderCards();if(S.view=='ea')return renderEA();if(S.swOpen)return renderSwatch();$('#grid').classList.remove('swm');const L=list(),g=$('#grid'),st=g.scrollTop;$('#cnt').textContent=L.length+'개';
@@ -630,13 +632,49 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
    <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
    <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q-ms?`<button data-a=bulkq>격리 (${its.length-q-ms})</button>`:''}${ms?`<button class=danger data-a=bulkforget>목록에서 지우기 (${ms})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
-function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
+/* ---------------- 세트 파일 나누기: 한 파일 안의 아이템마다 파일 하나로 (스와치는 그대로 같이) ---------------- */
+function splitName(base,g,k){const t=String(g.name||'').split('_').filter(w=>w&&!/^\d{6,}$/.test(w)&&!/^[a-z]{1,2}[A-Z]/.test(w));if(t.length>1)t.shift();   /* 앞 제작자 이름·yfBottom 같은 연령+부위·끝 날짜 숫자 빼기 */
+  const part=(t.slice(0,2).join('_')||KN[kindOf(g.body)]||'아이템'+(k+1)).replace(/[\\/:*?"<>|]/g,'_');return base+'_'+part}
+async function splitOpen(x){say('파일 안 아이템을 읽는 중…');try{const fh=await swFile(x),buf=await (await fh.getFile()).arrayBuffer(),A=await SW.analyze(buf.slice(0)),gs=SW.groupItems(A.sw.map(s=>s.c||null));
+    if(gs.length<2){say('');await patch(x.id,{items:gs.length||1});return alert('이 파일 안에는 아이템이 하나뿐이에요(색 '+A.sw.length+'개). 나눌 게 없어요.')}
+    const base=fname(x.path).replace(/\.package$/i,''),names=gs.map((g,k)=>splitName(base,g,k));const seen={};names.forEach((n,k)=>{const l=n.toLowerCase();if(seen[l])names[k]=n+'_'+(k+1);seen[l]=1});
+    S.split={id:x.id,buf,A,gs,names,th:[]};say('');renderDet();
+    for(let k=0;k<gs.length;k++){const s=A.sw[gs[k].idx[0]];if(!s||!s.thumb)continue;try{const b=await decodeThumb(await SW.getData(A.P,s.thumb));S.split&&(S.split.th[k]=URL.createObjectURL(b))}catch(e){}}
+    if(S.split)renderDet()}catch(e){say('');alert('파일을 읽지 못했어요: '+e.message)}}
+function renderSplit(d){const Z=S.split,x=IDX[Z.id];
+  d.innerHTML=`<div class=dt>${E(fname(x.path))}</div><div class=dl style="margin-top:6px">아이템별로 나누기 · ${Z.gs.length}개</div>
+   <p class=mut style="font-size:12px;line-height:1.6;margin:4px 0 10px">이 파일 안에 아이템이 ${Z.gs.length}개 들어 있어요. 나누면 아이템마다 파일이 하나씩 생기고(색깔 스와치는 그대로 같이), 원래 파일은 <b>${ODIR}</b>에 보관해요. 태그·제작자·다운로드 주소는 새 파일들에 그대로 옮겨요.</p>
+   ${Z.gs.map((g,k)=>`<div class=spr><div class=spt>${Z.th[k]?`<img src="${Z.th[k]}" alt="">`:'<span class=ph>그림 없음</span>'}</div><div class=spi><b>${E(KN[kindOf(g.body)]||'아이템')}</b> <span class=mut>· 색 ${g.idx.length}개</span><div class=mut style="font-size:11px;word-break:break-all">${E(g.name||'')}</div>
+     <div class=srow><input data-spn=${k} value="${E(Z.names[k])}" autocomplete=off><span class=mut style="font-size:11px">.package</span></div></div></div>`).join('')}
+   <div class=bar style="margin-top:12px"><button class=pri data-a=splitgo>나누기 (${Z.gs.length}개 파일로)</button><button data-a=splitx>취소</button></div>
+   <p class=mut style="font-size:11px;margin-top:8px">게임을 끈 상태에서 해 주세요. 두 아이템이 같이 쓰는 자료는 양쪽 파일에 다 들어가요.</p>`}
+async function splitCommit(){const Z=S.split,x=IDX[Z.id];if(!x)return;
+  const names=Z.names.map(n=>n.trim().replace(/\.package$/i,'').replace(/[\\/:*?"<>|]/g,'_')+'.package'),a=x.path.split('/'),nm=a.pop();
+  if(names.some(n=>n=='.package'))return alert('파일 이름이 비어 있어요');
+  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return alert('파일 이름이 겹쳐요. 서로 다르게 고쳐 주세요.');
+  if(names.some(n=>n.toLowerCase()==nm.toLowerCase()))return alert('원래 파일과 같은 이름은 못 써요.');
+  if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');
+  const dir=await dirAt(S.mr,['Mods',...a],false);for(const n of names){try{await dir.getFileHandle(n);return alert('같은 이름 파일이 이미 있어요: '+n)}catch(e){}}
+  if(!confirm(`「${nm}」을 아이템 ${names.length}개 파일로 나눌까요?\n\n${names.join('\n')}\n\n원래 파일은 ${ODIR}에 보관돼요. (게임을 끈 상태에서)`))return;
+  say('나누는 중…');try{const out=SW.splitItems(Z.A,Z.gs);
+    const bd=await dirAt(S.mr,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+    if(!had){const w=await (await bd.getFileHandle(nm,{create:true})).createWritable();await w.write(Z.buf);await w.close()}
+    const rows=[];for(let k=0;k<out.length;k++){const fh=await dir.getFileHandle(names[k],{create:true}),w=await fh.createWritable();await w.write(out[k].bytes);await w.close();
+      const nf=await fh.getFile(),p=[...a,names[k]].join('/'),c=await classify(nf,p);rows.push({user_id:uid(),path:p,size:nf.size,mtime:nf.lastModified,...c,status:'ok',creator_fix:x.creator_fix||null,src:x.src||null,src_date:x.src_date||null,memo:x.memo||null,updated_at:new Date().toISOString()})}
+    const fh0=await gfh(dir,nm);await dir.removeEntry(fh0.name);
+    const ins=await Core.rest('sscc_item?on_conflict=user_id,path',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(sameKeys(rows))});
+    const ids=(Array.isArray(ins)?ins:[]).map(r=>r.id),tg=TOF[x.id]||[];
+    if(ids.length&&tg.length)await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(ids.flatMap(i=>tg.map(t=>({item_id:i,tag_id:t}))))});
+    if(ids.length)await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(ids.map(i=>({user_id:uid(),item_id:i,changes:[`세트 나누기: 「${nm}」에서 나옴 (아이템 ${names.length}개 중 하나)`,had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`]})))});
+    S.split=null;await forgetIds([x.id]);S.sel=new Set(ids.slice(0,1));say(`${names.length}개 파일로 나눴어요`);render()}
+  catch(e){say('');alert('나누지 못했어요: '+e.message+'\n(원래 파일은 '+ODIR+'에 보관됐는지 확인해 주세요)')}}
+function renderDet(){const d=$('#det');if(S.split&&S.sel.size==1&&[...S.sel][0]==S.split.id&&S.view!='gal'&&S.view!='ea')return renderSplit(d);if(S.view=='gal')return GLUI.renderDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
    <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
-   ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개</span>`:''}
+   ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개${x.items>1?` · <b style="color:var(--ac)">아이템 ${x.items}개</b><br><button class=sb data-a=splitopen>아이템별로 나누기</button>`:''}</span>`:''}
    ${swCAS(x)&&x.status!='missing'&&K(x)=='hair'?`<b>3D</b><span><button class=sb data-a=v3open>3D로 보기</button></span>`:''}
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
@@ -840,7 +878,7 @@ async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.pa
 /* ---------------- 태그 고르기 칸 ---------------- */
 const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통'||f=='마스터')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
 const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.rc&&SWS.ed){const k=e.target.dataset.rc,v=+e.target.value;SWS.ed[k]=v;const o=$('#rcv_'+k);if(o)o.textContent=(v>0&&k!='h'?'+':'')+v+(k=='h'?'°':'');return rcDraw()}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.spn!=null&&S.split){S.split.names[+e.target.dataset.spn]=e.target.value;return}if(e.target.dataset&&e.target.dataset.rc&&SWS.ed){const k=e.target.dataset.rc,v=+e.target.value;SWS.ed[k]=v;const o=$('#rcv_'+k);if(o)o.textContent=(v>0&&k!='h'?'+':'')+v+(k=='h'?'°':'');return rcDraw()}
   if(e.target.id=='rccz'&&SWS.ed){SWS.ed.cz=e.target.checked;SWS.ed.h=SWS.ed.cz?Math.max(0,SWS.ed.h):0;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
 document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
@@ -962,6 +1000,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'crall':S.crAll=!S.crAll;return renderSide();
   case'swopen':return swOpen([...S.sel][0]);
   case'v3open':return v3Open([...S.sel][0]);
+  case'splitopen':return splitOpen(byId([...S.sel][0]));
+  case'splitgo':return splitCommit();
+  case'splitx':S.split=null;return renderDet();
   case'swclose':S.swOpen=null;return renderCards();
   case'rcopen':{e.preventDefault();const i=+b.dataset.i;SWS.ed=SWS.ed&&SWS.ed.src===i&&SWS.ed.j==null?null:{src:i,h:0,s:0,l:0,cz:false};const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=SWS.ed?0:sc;return swPreviews()}
   case'rcedit':{const j=+b.dataset.i;SWS.ed={...SWS.rc[j],j};renderCards();$('#grid').scrollTop=0;return swPreviews()}

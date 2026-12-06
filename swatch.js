@@ -266,6 +266,30 @@ function assignFeat(feats,none=8){const idx=feats.map((f,i)=>f?i:-1).filter(i=>i
   return{map,off}}
 const rankFeat=(f,off)=>f?EA.map(e=>({ea:e,d:fdist(f,e,off||[0,0,0,0,0,0])})).sort((a,b)=>a.d-b.d):EA.map(e=>({ea:e,d:0}));
 /* 새 package 만들기: list=[{t,g,i:BigInt,data:Uint8Array(압축 전)}] */
+/* ---------- 세트 파일 나누기: 한 .package 안의 여러 아이템을 아이템마다 파일 하나로 (스와치는 같이) ----------
+   같은 아이템 = 같은 부위 + 같은 모양(LOD0 메시). 모양 없는 것(메이크업 등)은 부위 + 내부 이름(마지막 '_' 앞). */
+function itemKey(c){const g=(c.lods&&c.lods[0]?c.lods[0].ks:[]).map(k=>c.tgi[k]).filter(t=>t&&t.t===T.GEOM).map(t=>t.i.toString(16)).sort().join(',');
+  return c.body+'|'+(g||'n:'+String(c.name||'').replace(/_\d{8,}$/,'').replace(/_[^_]*$/,''))}
+function groupItems(cs){const m=new Map(),out=[];cs.forEach((c,i)=>{if(!c){return}const k=itemKey(c);if(!m.has(k)){m.set(k,out.length);out.push({k,idx:[],body:c.body,ag:c.ag,name:c.name})}out[m.get(k)].idx.push(i)});
+  cs.forEach((c,i)=>{if(!c&&out.length)out[0].idx.push(i)});return out}   /* 못 읽은 CASP는 첫 아이템에 */
+async function countItems(P){const cs=[];for(const e of P.es)if(e.t===T.CASP){try{cs.push(parseCASP(await getData(P,e)))}catch(er){cs.push(null)}}return groupItems(cs).length}
+/* A = analyze() 결과, groups = groupItems 결과(인덱스는 A.sw 순서). 아이템마다 새 파일 바이트를 만들어 돌려줌 —
+   그 아이템 CASP·썸네일 + 그 CASP들이 가리키는 자료 + 어느 CASP도 안 가리키는 자료(공용으로 보고 모든 파일에), 다른 아이템만 쓰는 자료는 뺌. 자료는 압축된 그대로 복사 */
+function splitItems(A,groups){const P=A.P,refBy=new Map();
+  groups.forEach((g,gi)=>g.idx.forEach(i=>{const s=A.sw[i];if(!s||!s.c)return;for(const t of s.c.tgi){for(const ty of [t.t,T.RLE2,T.LRLE,T.DST]){const k=key(ty,t.g,t.i);if(!refBy.has(k))refBy.set(k,new Set());refBy.get(k).add(gi)}}}));
+  const caspOf=new Map();groups.forEach((g,gi)=>g.idx.forEach(i=>caspOf.set(A.sw[i].e.i,gi)));
+  return groups.map((g,gi)=>{const es=P.es.filter(e=>{if(e.t===T.CASP)return caspOf.get(e.i)===gi;
+      if((e.t===T.THUMB||e.t===T.THUMB2||e.t===T.THUMB3)&&caspOf.has(e.i))return caspOf.get(e.i)===gi;
+      const r=refBy.get(key(e.t,e.g,e.i));return!r||r.has(gi)});
+    return{bytes:rawPkg(P,es),n:es.length}})}
+function rawPkg(P,es){const parts=[],idx=[];let off=96;
+  for(const e of es){const data=P.u.subarray(e.off,e.off+e.fs);parts.push(data);idx.push({t:e.t,g:e.g,i:e.i,off,fs:data.length,ms:e.ms,cp:e.cp});off+=data.length}
+  const ib=new Uint8Array(4+idx.length*32),iv=new DataView(ib.buffer);let p=4;
+  for(const x of idx){iv.setUint32(p,x.t,true);iv.setUint32(p+4,x.g,true);iv.setUint32(p+8,Number(x.i>>32n),true);iv.setUint32(p+12,Number(x.i&0xffffffffn),true);
+    iv.setUint32(p+16,x.off,true);iv.setUint32(p+20,(x.fs|0x80000000)>>>0,true);iv.setUint32(p+24,x.ms,true);iv.setUint16(p+28,x.cp,true);iv.setUint16(p+30,1,true);p+=32}
+  const hd=new Uint8Array(P.header),hv=new DataView(hd.buffer);hv.setUint32(36,idx.length,true);hv.setUint32(44,ib.length,true);
+  if(P.use64){hv.setUint32(40,0,true);hv.setUint32(64,off,true);hv.setUint32(68,0,true)}else hv.setUint32(40,off,true);
+  const out=new Uint8Array(off+ib.length);out.set(hd,0);let q=96;for(const d of parts){out.set(d,q);q+=d.length}out.set(ib,q);return out}
 async function writePkg(list){const parts=[],idx=[];let off=96;
   for(const x of list){const z=await deflate(x.data);parts.push(z);idx.push({t:x.t,g:x.g,i:x.i,off,fs:z.length,ms:x.data.length,cp:0x5a42});off+=z.length}
   const ib=new Uint8Array(4+idx.length*32),iv=new DataView(ib.buffer);let p=4;
@@ -274,5 +298,5 @@ async function writePkg(list){const parts=[],idx=[];let off=96;
   const hd=new Uint8Array(96),hv=new DataView(hd.buffer);hv.setUint32(0,0x46504244,true);hv.setUint32(4,2,true);hv.setUint32(8,1,true);
   hv.setUint32(36,idx.length,true);hv.setUint32(44,ib.length,true);hv.setUint32(60,3,true);hv.setUint32(64,off,true);
   const out=new Uint8Array(off+ib.length);out.set(hd,0);let q=96;for(const d of parts){out.set(d,q);q+=d.length}out.set(ib,q);return out}
-G.SW={adjust,recolorPreview,writePkg,lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
+G.SW={groupItems,countItems,splitItems,itemKey,adjust,recolorPreview,writePkg,lockOf,rgbaFeat,assignFeat,rankFeat,texLabCached:(A,i)=>A.sw[i].tlab||null,assignFit,assignAll,rgbaLab,guess,texLab,quick,T,EA,EA_BY_TAG,hex,rgbOf,eaByColor,readPkg,getData,parseCASP,analyze,summary,rebuild,pickSource,fillPreview,texPreview,rle2Preview,recolorRLE2,mapper,lab};
 })(typeof window!=='undefined'?window:globalThis);
