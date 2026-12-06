@@ -210,11 +210,12 @@ const say=t=>{const m=$('#scanmsg');if(m)m.textContent=t||''};
 const prog=(a,b)=>{const p=$('#prog');if(!b){p.hidden=true;return}p.hidden=false;p.style.width=(100*a/b)+'%'};
 
 /* ---------------- 종류 (CASP body type 번호 → 이름) ---------------- */
-const BODY={1:'모자',2:'헤어',3:'머리',4:'얼굴',5:'전신',6:'상의',7:'하의',8:'신발',10:'귀걸이',11:'안경',12:'목걸이',13:'장갑',14:'팔찌',15:'팔찌',16:'피어싱',17:'피어싱',18:'피어싱',19:'피어싱',20:'피어싱',21:'피어싱',22:'반지',23:'반지',24:'반지',25:'반지',26:'반지',27:'반지',29:'립',30:'아이섀도',31:'아이라이너',32:'블러셔',33:'페이스페인트',34:'눈썹',35:'눈',36:'양말',37:'마스카라'};
+/* 게임 부위(BodyType) — EA 파이썬 sims.outfits.outfit_enums.BodyType 그대로(0~117) */
+const BODY={1:'모자',2:'헤어',3:'머리',4:'치아',5:'전신',6:'상의',7:'하의',8:'신발',9:'허리띠',10:'귀걸이',11:'안경',12:'목걸이',13:'장갑',14:'왼 손목',15:'오른 손목',16:'입술 피어싱(왼)',17:'입술 피어싱(오른)',18:'코 피어싱(왼)',19:'코 피어싱(오른)',20:'눈썹 피어싱(왼)',21:'눈썹 피어싱(오른)',22:'검지 반지(왼)',23:'검지 반지(오른)',24:'약지 반지(왼)',25:'약지 반지(오른)',26:'중지 반지(왼)',27:'중지 반지(오른)',28:'수염',29:'립스틱',30:'아이섀도',31:'아이라이너',32:'블러셔',33:'페이스페인트',34:'눈썹',35:'눈 색',36:'양말',37:'속눈썹',38:'이마 주름',39:'주근깨',40:'보조개(왼)',41:'보조개(오른)',42:'스타킹',43:'입술 점(왼)',44:'입술 점(오른)',45:'타투 왼팔 아래',46:'타투 왼팔 위',47:'타투 오른팔 아래',48:'타투 오른팔 위',49:'타투 왼다리',50:'타투 오른다리',51:'타투 등 아래',52:'타투 등 위',53:'타투 가슴 아래',54:'타투 가슴 위',55:'볼 점(왼)',56:'볼 점(오른)',57:'입가 주름',58:'피부 오버레이',59:'털(동물)',60:'귀(동물)',61:'꼬리',62:'코 색',63:'눈 색(보조)',64:'오컬트 눈썹',65:'오컬트 눈가',66:'오컬트 눈꺼풀',67:'오컬트 입',68:'오컬트 왼볼',69:'오컬트 오른볼',70:'오컬트 목 흉터',71:'팔뚝 흉터',72:'여드름',73:'손톱',74:'발톱',75:'머리색 덮어쓰기',76:'물린 자국',77:'몸 주근깨',78:'팔 털',79:'다리 털',80:'가슴 털',81:'등 털',82:'왼팔 흉터',83:'오른팔 흉터',84:'가슴 흉터',85:'등 흉터',86:'왼다리 흉터',87:'오른다리 흉터',88:'등 장식',89:'사춘기 여드름',90:'얼굴 흉터',91:'얼굴 반점',92:'등 반점',93:'가슴 반점',94:'팔 반점',95:'얼굴 점',96:'가슴 점',97:'등 점',98:'다리 반점',99:'튼살(앞)',100:'튼살(뒤)',101:'안장',102:'굴레',103:'고삐',104:'담요',105:'발굽 색',106:'갈기',107:'꼬리털',108:'앞머리털',109:'발목털',110:'뿔',111:'꼬리 뿌리',112:'오컬트 반점',113:'타투 머리',114:'날개',115:'머리 장식',116:'피부 광택'};
 const KINDS=[['hair','헤어'],['top','상의'],['bottom','하의'],['full','전신'],['shoes','신발'],['hat','모자'],['acc','액세서리'],['makeup','메이크업'],['skin','피부·눈·타투'],['socks','양말·스타킹'],['cas','기타 CAS'],['object','오브젝트'],['script','스크립트'],['mod','모드·튜닝'],['bad','읽기 실패']];
 const KN=Object.fromEntries(KINDS);
 const K=x=>x.kind_fix||x.kind;   /* 직접 고친 종류가 있으면 그것 */
-function kindOf(b){if(b==2)return'hair';if(b==6)return'top';if(b==7)return'bottom';if(b==5)return'full';if(b==8)return'shoes';if(b==1)return'hat';if(b>=9&&b<=28)return'acc';if((b>=29&&b<=34)||b==37)return'makeup';if(b==36)return'socks';if(b==35||b>=38)return'skin';return'cas'}
+function kindOf(b){if(b==2||b==28)return'hair';if(b==6)return'top';if(b==7)return'bottom';if(b==5)return'full';if(b==8)return'shoes';if(b==1)return'hat';if((b>=9&&b<=27)||b==88||b==114||b==115)return'acc';if((b>=29&&b<=34)||b==37)return'makeup';if(b==36||b==42)return'socks';if(b==35||(b>=38&&b<=58)||(b>=62&&b<=100)||b==112||b==113||b==116)return'skin';return'cas'}
 const AGEG=[['inf','영아',0x81],['tod','유아',2],['chi','어린이',4],['tya','청소년~노년',0x78]],AGEM=Object.fromEntries(AGEG.map(g=>[g[0],g[2]]));
 const AGES=[[0x80,'영아'],[2,'유아'],[4,'어린이'],[8,'청소년'],[0x10,'청년'],[0x20,'중년'],[0x40,'노년']];
 const ageTxt=a=>{if(!a)return'';const L=AGES.filter(([b])=>a&b).map(x=>x[1]);return (a&0x78)==0x78&&!(a&6)?'청소년~노년':L.join('·')};
@@ -260,8 +261,8 @@ function parseCASP(b){const d=new DataView(b.buffer,b.byteOffset,b.byteLength),v
 const T_CASP=0x034AEECB,T_COBJ=0x319E4F1D,T_CTH=0x3C1AF1F2,T_OTH=0x3C2A8647;
 function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 async function classify(file,path){
-  const o={kind:'mod',body:null,gender:null,ages:null,name:null,parts:0,ihash:null};
-  if(/\.ts4script$/i.test(path)){o.kind='script';return o}
+  const o={kind:'mod',body:null,gender:null,ages:null,name:null,parts:0,ihash:null,clips:0};
+  if(/\.ts4script$/i.test(path)){o.kind='script';o.clips=null;return o}
   let es;try{es=await readIndex(file)}catch(e){o.kind='bad';return o}
   const ks=es.map(e=>e.t.toString(16)+e.g.toString(16)+e.ih.toString(16)+e.il.toString(16)).sort();o.ihash=fnv(ks.join('|'))+'-'+es.length;
   const ca=es.filter(e=>e.t===T_CASP);o.parts=ca.length;
@@ -270,6 +271,8 @@ async function classify(file,path){
     if(o.kind=='hair'&&window.SW){try{o.swatch=await SW.quick(file)}catch(e){o.swatch=null}}
     o.items=1;if(ca.length>1&&window.SW){const cs=[];for(const e of ca){try{cs.push(SW.parseCASP(await getRes(file,e)))}catch(er){cs.push(null)}}try{o.items=SW.groupItems(cs).length||1}catch(e){}}}   /* 한 파일 안 아이템 수(스와치는 하나로) — 2 이상이면 세트 파일 */
   else if(es.some(e=>e.t===T_COBJ)){o.kind='object';o.parts=es.filter(e=>e.t===T_COBJ).length}
+  /* 애니메이션(클립 0x6B20C4F3·상태 기계 0x02D5DF13)이 든 파일은 CAS 파츠가 섞여 있어도 '모드' (예: WickedWhims 애니메이션 + 몸 파츠) */
+  o.clips=es.filter(e=>e.t===0x6B20C4F3||e.t===0x02D5DF13).length;if(o.clips)o.kind='mod';
   return o}
 
 /* ---------------- 썸네일: 파일 속 JPEG(+ALFA 마스크) → 이 PC의 IndexedDB ---------------- */
@@ -468,7 +471,7 @@ async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
     let i=0;
     for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
       const fl=await f.h.getFile(),old=byPath[f.path];
-      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&(!old.swatch||old.swatch.v!==2)&&old.status!='quarantine')||(old.parts>0&&old.lock==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine')||(old.parts>0&&old.items==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
+      const retry=old&&((old.kind=='cas'&&!old.body)||(old.kind=='hair'&&(!old.swatch||old.swatch.v!==2)&&old.status!='quarantine')||(old.parts>0&&old.lock==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine')||(old.parts>0&&old.items==null&&old.kind!='object'&&old.kind!='bad'&&old.status!='quarantine')||(old.clips==null&&old.kind!='script'&&old.kind!='bad'&&old.status!='quarantine'));   /* 예전 판에서 종류를 못 읽은 파일은 한 번 더 */
       if(old&&!retry&&old.size==fl.size&&old.mtime==fl.lastModified&&old.status!='missing'&&old.status!='quarantine')continue;
       const c=await classify(fl,f.path);
       if(old&&(old.size!=fl.size||old.mtime!=fl.lastModified)){const ch=diff(old,c,fl.size);if(ch.length)logs.push({user_id:uid(),item_id:old.id,changes:ch})}
@@ -681,7 +684,8 @@ function renderDet(){const d=$('#det');if(S.split&&S.sel.size==1&&[...S.sel][0]=
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
    <div class=kv><b>종류</b><span>${E(KN[K(x)]||K(x))}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
-   ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개${x.items>1?` · <b style="color:var(--ac)">아이템 ${x.items}개</b><br><button class=sb data-a=splitopen>아이템별로 나누기</button>`:''}</span>`:''}
+   ${x.clips?`<b>들어 있는 것</b><span>애니메이션 ${x.clips}개${x.parts?` · CAS 몸 파츠 ${x.parts}개`:''}<br><span class=mut style="font-size:11px">애니메이션과 그 파츠가 함께 있어야 동작해서 나누지 않아요</span></span>`:''}
+   ${x.parts&&!x.clips?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개${x.items>1?` · <b style="color:var(--ac)">아이템 ${x.items}개</b><br><button class=sb data-a=splitopen>아이템별로 나누기</button>`:''}</span>`:''}
    ${swCAS(x)&&x.status!='missing'&&K(x)=='hair'?`<b>3D</b><span><button class=sb data-a=v3open>3D로 보기</button></span>`:''}
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(S.pcr!==undefined?S.pcr:creatorOf(x))}" placeholder="제작자 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px${S.pcr!==undefined?';border-style:dashed;border-color:var(--ac)':''}"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(S.psrc!==undefined?S.psrc:x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off${stIn(S.psrc)}>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${S.psrcd!==undefined?S.psrcd:x.src_date||''}"${stIn(S.psrcd)}></div></span>
