@@ -25,6 +25,11 @@ function parseTray(b){const top=pb(b,8,b.length),str=(L,f)=>{const x=L.find(z=>z
    파일 = u32 2 · u32 L1(4번 바이트부터 첫 덩어리 끝까지) · u32 0 · u32 N(protobuf 길이) · protobuf · 나머지(그림 등, 그대로)
    protobuf: 1 가구 → 6 심(반복) → 1 심 번호(fixed64)·5 이름·6 성·7 성별(4096 남·8192 여)·30→10→1 특성 목록(packed varint) */
 const OPT={lact:[274985,275052],stand:[136876,137718],attrM:[276493,276495],attrF:[276492,276494],explore:[276496,276497],wooM:[291674,292093],wooF:[291675,292092],jEmo:[361821,361822],jPhy:[361819,361820],jWoo:[373825,373826],bound:[361823,361824],frame:[136877,136878],cloth:[136879,136880]};
+const STK={1:'baby',128:'infant',2:'toddler',4:'child',8:'teen',16:'young_adult',32:'adult',64:'elder'},STO=[1,128,2,4,8,16,32,64];
+/* 지금 게임 플레이의 수명(smsm이 MCCC·게임 수명에서 맞춰 둔 smsm_lifetime) — smsm_공용/지금플레이.txt로 플레이를 알아냄 */
+async function lifeLoad(){try{const fh=await S.mr.getFileHandle('지금플레이.txt'),cur=JSON.parse(await(await fh.getFile()).text());if(!cur||!cur.id)return null;
+  const [lt]=await Core.rest(`smsm_lifetime?play=eq.${cur.id}&select=*`),[pl]=await Core.rest(`smsm_play?id=eq.${cur.id}&select=goal,folder`);
+  return lt?{name:(pl&&(pl.goal||pl.folder))||cur.name||cur.folder||'',d:lt}:null}catch(e){return null}}
 const SELK={frame:1,cloth:1},AGN={1:'아기',128:'영아',2:'유아',4:'어린이',8:'청소년',16:'청년',32:'중년',64:'노년'};
 const EDC=[['lact','모유 수유'],['stand','서서 소변'],['attrM','끌림 남'],['attrF','끌림 여'],['explore','지향 알아가는 중'],['wooM','우후 남'],['wooF','우후 여'],['jEmo','정서 질투'],['jPhy','신체 질투'],['jWoo','우후 질투'],['bound','경계선 알아가는 중'],['frame','신체 골격'],['cloth','선호 패션']];
 const RL={preg:'임신 가능',impreg:'임신시킴',none:'임신 불가',both:'임신 가능·시킴'};
@@ -143,10 +148,11 @@ const hbFile=h=>h.files.find(f=>f.x==='householdbinary');
 async function origDir(create){try{return await dirAt(S.mr,[ODIR,'Tray'],!!create)}catch(e){return null}}
 async function hasOrig(h){const d=await origDir(false);if(!d)return false;try{await d.getFileHandle(hbFile(h).n);return true}catch(e){return false}}
 async function edOpen(h){const f=await hbFile(h).h.getFile(),b=new Uint8Array(await f.arrayBuffer());
-  const r=hbRead(b);GL.ed={id:h.id,r,b,mt:f.lastModified,sz:f.size,ch:new Map(),sel:new Set(),orig:await hasOrig(h)};renderCards();renderDet()}
+  const r=hbRead(b),life=await lifeLoad();GL.ed={id:h.id,r,b,life,mt:f.lastModified,sz:f.size,ch:new Map(),sel:new Set(),orig:await hasOrig(h)};renderCards();renderDet()}
 const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
 const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'?e.repro!==undefined:!!(e.opt&&k in e.opt))};
 const dOf=s=>s.prog==null?null:Math.floor(s.prog);
+const LNo=s=>{const L=GL.ed&&GL.ed.life&&s.stage!=null&&GL.ed.life.d[STK[s.stage]];return L>0?+L:null};
 function eSet(s,k,v){const M=GL.ed.ch;let e=M.get(s.id)||{};if(k=='days'){if(v===dOf(s)||v==null)delete e.prog;else e.prog=v+(s.prog!=null?s.prog-Math.floor(s.prog):0)}else if(k=='first'||k=='last'){if(v===s[k])delete e[k];else e[k]=v}else if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}else{e.opt=e.opt||{};if(v===s.opt[k])delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
   if(e.repro===undefined&&!e.opt&&e.first===undefined&&e.last===undefined&&e.prog===undefined)M.delete(s.id);else M.set(s.id,e)}
 const nmV=(s,k)=>{const e=GL.ed.ch.get(s.id);return e&&e[k]!==undefined?e[k]:s[k]};
@@ -158,13 +164,18 @@ function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),
     if(k=='repro')return`<td class="${c.trim()}"><select data-gk=repro data-gs=${s.id} ${dis}>${s.repro==null&&!eCh(s,k)?'<option value="">—</option>':''}${['preg','impreg','none'].map(x=>`<option value=${x} ${v==x?'selected':''}>${RL[x]}</option>`).join('')}${v=='both'?'<option value=both selected>'+RL.both+'</option>':''}</select></td>`;
     if(SELK[k])return`<td class="${c.trim()}"><select data-gk=${k} data-gs=${s.id} ${dis}>${v==null?'<option value="">?</option>':''}<option value=1 ${v===true?'selected':''}>남</option><option value=0 ${v===false?'selected':''}>여</option></select></td>`;
     return`<td class="${c.trim()}"><input type=checkbox data-gk=${k} data-gs=${s.id} ${v?'checked':''} ${dis}>${v==null&&!eCh(s,k)?'<span class=mut>?</span>':''}</td>`};
-  const age=s=>{const e=E2.ch.get(s.id),ch=e&&e.prog!==undefined,d=ch?Math.floor(e.prog):dOf(s);return`<td class="agc${ch?' chg':''}">${s.stage!=null?AGN[s.stage]||'':''}${d==null?'':` <input type=number min=0 step=1 class=gday data-gd=${s.id} value=${d}>일 지남`}</td>`};
+  const LN=s=>{const L=E2.life&&s.stage!=null&&E2.life.d[STK[s.stage]];return L>0?+L:null};
+  const age=s=>{const e=E2.ch.get(s.id),ch=e&&e.prog!==undefined,d=ch?Math.floor(e.prog):dOf(s),L=LN(s),nm=s.stage!=null?AGN[s.stage]||'':'';
+    if(d==null)return`<td class=agc>${nm}</td>`;
+    if(L==null)return`<td class="agc${ch?' chg':''}">${nm} <input type=number min=0 step=1 class=gday data-gd=${s.id} value=${d}>일 지남</td>`;
+    const over=d>=L;return`<td class="agc${ch?' chg':''}${over?' over':''}" title="${nm} 수명 ${L}일 · ${d}일 지남">${nm} <input type=number min=0 max=${L} step=1 class=gday data-gr=${s.id} value=${Math.max(0,L-d)}>일 남음 <span class=mut>/ ${L}일</span>${over?`<em>${d-L}일 넘음 — 불러오면 바로 다음 연령</em>`:''}</td>`};
+  const lifeBar=E2.life?`<div class=glife><b>지금 수명</b><span class=mut>(플레이 「${E(E2.life.name)}」)</span>${STO.map(k=>`<span>${AGN[k]} <b>${E2.life.d[STK[k]]??'—'}</b>일</span>`).join('')}</div>`:`<div class=glife><span class=mut>지금 게임 플레이의 수명을 못 찾았어요 — 그 연령에서 '지난 날'로 고쳐요. (smsm 플레이 탭에서 지금 플레이가 정해져 있으면 수명이 보여요)</span></div>`;
   const all=r.sims.filter(s=>s.tl);
   C.innerHTML=`<div class=gled><div class=gledh><button data-a=gledx>‹ 갤러리</button><label class=ghn>가족 이름<input class="gnm${E2.hn!==undefined?' chg':''}" id=ghn value="${E(E2.hn!==undefined?E2.hn:r.name)}"></label><span class=mut>심 편집 · 체크 = 켬, ? = 파일에 값 없음</span></div>
    <div class=edbulk><b>고른 ${ns}명에게</b><label><span>임신</span><select id=gb_repro><option value="">그대로</option>${['preg','impreg','none'].map(x=>`<option value=${x}>${RL[x]}</option>`).join('')}</select></label>
     ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=gb_${k}><option value="">그대로</option><option value=1>${SELK[k]?'남':'켬'}</option><option value=0>${SELK[k]?'여':'끔'}</option></select></label>`).join('')}
-    <button data-a=glea ${ns?'':'disabled'}>고른 심에 적용</button></div>
-   <div class=edtw><table class=edt><thead><tr><th><input type=checkbox data-gall ${all.length&&all.every(s=>E2.sel.has(s.id))?'checked':''}></th><th></th><th>이름</th><th>성</th><th></th><th>연령 · 지난 날</th><th>임신</th>${EDC.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+    ${E2.life?`<label><span>남은 날</span><input type=number min=0 id=gb_rem class=gday style="margin:0;width:5.5em;height:28px;box-sizing:border-box" placeholder="그대로"></label>`:''}<button data-a=glea ${ns?'':'disabled'}>고른 심에 적용</button></div>
+   ${lifeBar}<div class=edtw><table class=edt><thead><tr><th><input type=checkbox data-gall ${all.length&&all.every(s=>E2.sel.has(s.id))?'checked':''}></th><th></th><th>이름</th><th>성</th><th></th><th>${E2.life?'연령 · 남은 날':'연령 · 지난 날'}</th><th>임신</th>${EDC.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
    ${r.sims.map(s=>`<tr class="${s.tl?'':'off'}${E2.sel.has(s.id)?' on':''}"><td><input type=checkbox data-gsel=${s.id} ${s.tl?'':'disabled'} ${E2.sel.has(s.id)?'checked':''}></td><td class=fc>${face(s)}</td><td class=nmc>${nmc(s,'first')}</td><td class=nmc>${nmc(s,'last')}</td><td class=mut>${s.male==null?'':s.male?'남':'여'}</td>${age(s)}${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`).join('')}
    </tbody></table></div>
    <p class=mut style="font-size:12px;line-height:1.6">바꾼 칸은 노랗게 보여요. 처음 저장할 때 원래 파일을 <b>${ODIR}/Tray</b>에 한 번 보관해요. 게임을 끈 상태에서 하세요.${r.sims.some(s=>!s.tl)?' 회색 줄은 특성 목록이 없는 심이라 고칠 수 없어요.':''}</p>
@@ -230,8 +241,11 @@ async function onClick(a,b){const k=b.dataset.k;
   case'glego':return edSave();
   case'glorig':return edOrig();
   case'glea':{const v={},rp=$('#gb_repro').value;EDC.forEach(([k])=>{const x=$('#gb_'+k).value;if(x!=='')v[k]=x=='1'});
-    if(!rp&&!Object.keys(v).length)return alert('바꿀 값을 하나 이상 고르세요');
-    for(const id of GL.ed.sel){const s=GL.ed.r.sims.find(z=>z.id==id);if(!s||!s.tl)continue;if(rp)eSet(s,'repro',rp);for(const kk in v)eSet(s,kk,v[kk])}return renderEd()}
+    const rb=$('#gb_rem'),rem=rb&&rb.value!==''?Math.max(0,Math.floor(+rb.value)):null;
+    if(!rp&&!Object.keys(v).length&&rem==null)return alert('바꿀 값을 하나 이상 고르세요');
+    for(const id of GL.ed.sel){const s=GL.ed.r.sims.find(z=>z.id==id);if(!s)continue;
+      if(rem!=null&&s.prog!=null){const L=LNo(s);if(L!=null)eSet(s,'days',Math.max(0,L-rem))}
+      if(!s.tl)continue;if(rp)eSet(s,'repro',rp);for(const kk in v)eSet(s,kk,v[kk])}return renderEd()}
   case'glpick':if(GL.ed){if(edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 다른 가족을 볼까요?'))return;GL.ed=null;GL.sel=k;renderCards();return renderDet()}GL.sel=GL.sel==k?null:k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));renderDet();return;
   case'glreload':GL.list=null;GL.url.forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u)));GL.url.clear();return rerender();
   case'glquar':case'glrestore':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;
@@ -247,6 +261,7 @@ document.addEventListener('change',e=>{const t=e.target;if(GL.ed&&t.closest&&t.c
     if(t.hasAttribute('data-gall')){r.sims.filter(s=>s.tl).forEach(s=>t.checked?GL.ed.sel.add(s.id):GL.ed.sel.delete(s.id));return renderEd()}
     if(t.dataset.gn){eSet(S2(t.dataset.gs),t.dataset.gn,t.value.trim());return renderEd()}
     if(t.id=='ghn'){const v=t.value.trim();if(v===r.name)delete GL.ed.hn;else GL.ed.hn=v;return renderEd()}
+    if(t.dataset.gr){const s=S2(t.dataset.gr),L=LNo(s);if(t.value===''||L==null)return renderEd();eSet(s,'days',Math.max(0,L-Math.floor(+t.value)));return renderEd()}
     if(t.dataset.gd){const v=t.value===''?null:Math.max(0,Math.floor(+t.value));eSet(S2(t.dataset.gd),'days',v);return renderEd()}
     if(t.dataset.gk){const k=t.dataset.gk;eSet(S2(t.dataset.gs),k,k=='repro'?t.value:SELK[k]?t.value==='1':t.checked);return renderEd()}}if(e.target.id=='gls'){GL.sort=e.target.value;renderCards()}if(e.target.id=='glqv'){GL.showQ=e.target.checked;GL.sel=null;renderCards();renderDet()}});
 G.GLUI={renderTool,renderCards,renderDet,onClick,count:()=>GL.list?GL.list.filter(h=>!h.q).length:'',_:GL,parseTray};
