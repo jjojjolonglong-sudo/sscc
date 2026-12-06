@@ -625,10 +625,10 @@ async function forgetIds(ids){say('목록에서 지우는 중…');try{for(let a
     await Core.rest(`sscc_item?id=in.(${s})`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
   S.sel.clear();say(`${ids.length}개를 목록에서 지웠어요`)}catch(e){alert('지우지 못했어요: '+e.message)}await refreshAll()}
 /* 상세 칸에서 고친 것은 바로 반영하지 않고 모았다가 맨 아래 「저장」으로 (하나·여러 개 모두). 저장하면 선택이 풀려요 */
-function stReset(){S.pend=[];S.prm=new Set();S.psrc=undefined;S.psrcd=undefined;S.pcr=undefined;S.pmemo=undefined}
-const dirty=()=>!!(S.pend&&S.pend.length||S.prm&&S.prm.size||S.psrc!==undefined||S.psrcd!==undefined||S.pcr!==undefined||S.pmemo!==undefined);
+function stReset(){S.pend=[];S.prm=new Set();S.psrc=undefined;S.psrcd=undefined;S.pcr=undefined;S.pmemo=undefined;S.pbody=undefined}
+const dirty=()=>!!(S.pbody!==undefined||S.pend&&S.pend.length||S.prm&&S.prm.size||S.psrc!==undefined||S.psrcd!==undefined||S.pcr!==undefined||S.pmemo!==undefined);
 function stKey(){const key=[...S.sel].sort().join();if(S.pk!==key){S.pk=key;stReset()}}
-function saveBar(n){const parts=[S.pend.length?'태그 더하기 '+S.pend.length:'',S.prm.size?'태그 빼기 '+S.prm.size:'',S.pcr!==undefined?'제작자':'',S.psrc!==undefined||S.psrcd!==undefined?'다운로드':'',S.pmemo!==undefined?'메모':''].filter(Boolean);
+function saveBar(n){const parts=[S.pend.length?'태그 더하기 '+S.pend.length:'',S.prm.size?'태그 빼기 '+S.prm.size:'',S.pcr!==undefined?'제작자':'',S.psrc!==undefined||S.psrcd!==undefined?'다운로드':'',S.pmemo!==undefined?'메모':'',S.pbody!==undefined?'게임 분류 → '+(BODY[S.pbody]||S.pbody):''].filter(Boolean);
   return`<div class=savebar><button class=pri data-a=tagsave ${parts.length?'':'disabled'}>저장${n>1?` (${n}개)`:''}</button><button data-a=tagcancel ${parts.length?'':'disabled'}>취소</button><span class=mut>${parts.length?'바뀐 것: '+parts.join(' · '):'고친 뒤 저장을 눌러야 반영돼요'}</span></div>`}
 const stIn=v=>v!==undefined?' style="border-style:dashed;border-color:var(--ac)"':'';
 function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={};stKey();its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
@@ -638,6 +638,7 @@ function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),c
    ${S.pend.length?`<div class=chips style="margin-top:6px">${S.pend.map((p,i)=>`<span class="chip pend" title="${E(p.id?tpath(p.id):p.v)}">＋ ${E(p.id?TAGS[p.id].name:p.v.split(/\s*[>›]\s*/).pop())}${p.id?'':'<span class=mut style="font-size:10.5px;margin-left:3px">새 태그</span>'}<button data-a=pendrm data-i=${i}>×</button></span>`).join('')}</div>`:''}
    <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 빼기, 다시 누르면 취소)</span></div><div class=chips>${ts.map(t=>`<span class="chip${S.prm.has(t)?' off':''}" title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>${S.prm.has(t)?'↺':'×'}</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
    <div class=dl>종류 <span style="font-weight:400">(게임 분류: ${(()=>{const c={};its.forEach(x=>{const l=(KINDS.find(k=>k[0]==K(x))||[,K(x)||'?'])[1];c[l]=(c[l]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([l,n])=>E(l)+' '+n).join(' · ')})()})</span></div>
+   ${its.length&&its.every(bodyEditable)?`<div class=dl>게임 분류 바꾸기 <span style="font-weight:400">(파일을 고쳐 써요)</span></div>${bodySel('','bbody')}`:''}
    <div class=dl>다운로드 주소 <span style="font-weight:400">(저장 때 고른 CC 모두에)</span></div><div class=srow><input id=bsrc value="${E(S.psrc||'')}" placeholder="받은 페이지 주소 (지금: 있음 ${its.filter(x=>x.src).length} · 없음 ${its.filter(x=>!x.src).length})" autocomplete=off${stIn(S.psrc)}></div>
    ${(()=>{const L=its.filter(x=>swCAS(x)&&x.lock>0).length;return L?`<div class=dl>성별 제한 <span style="font-weight:400">(반대 성별·체형 금지가 걸린 것 ${L}개)</span></div><div class=bar style="margin-top:4px"><button data-a=lkfreeall>${L}개 공용으로 (둘 다 풀기)</button></div>`:''})()}
    <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input value="${E(S.pcr||'')}" placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px${S.pcr!==undefined?';border-style:dashed;border-color:var(--ac)':''}"></div></span></div>
@@ -683,7 +684,7 @@ function renderDet(){const d=$('#det');if(S.split&&S.sel.size==1&&[...S.sel][0]=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
   const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];stKey();
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
-   <div class=kv><b>종류</b><span>${E(KN[K(x)]||K(x))}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
+   <div class=kv><b>종류</b><span>${E(KN[K(x)]||K(x))}${bodyEditable(x)?`<br>${bodySel(x.body,'bodyfix')}<br><span class=mut style="font-size:11px">게임 분류를 바꾸면 파일을 고쳐 써요(원본은 ${ODIR}에)</span>`:''}${!bodyEditable(x)&&x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
    ${x.clips?`<b>들어 있는 것</b><span>애니메이션 ${x.clips}개${x.parts?` · CAS 몸 파츠 ${x.parts}개`:''}<br><span class=mut style="font-size:11px">애니메이션과 그 파츠가 함께 있어야 동작해서 나누지 않아요</span></span>`:''}
    ${x.parts&&!x.clips?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개${x.items>1?` · <b style="color:var(--ac)">아이템 ${x.items}개</b><br><button class=sb data-a=splitopen>아이템별로 나누기</button>`:''}</span>`:''}
@@ -691,8 +692,8 @@ function renderDet(){const d=$('#det');if(S.split&&S.sel.size==1&&[...S.sel][0]=
    <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(S.pcr!==undefined?S.pcr:creatorOf(x))}" placeholder="제작자 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px${S.pcr!==undefined?';border-style:dashed;border-color:var(--ac)':''}"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
    <b>다운로드</b><span><div class=srow><input id=src value="${E(S.psrc!==undefined?S.psrc:x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off${stIn(S.psrc)}>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${S.psrcd!==undefined?S.psrcd:x.src_date||''}"${stIn(S.psrcd)}></div></span>
    ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=sb data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}</span>`:''}
-   ${K(x)!='hair'&&swCAS(x)&&x.status!='missing'?`<b>스와치</b><span>${x.parts||1}개<br><button class=sb data-a=v3open>${x.status=='ok'||x.status=='new'?'3D로 보기 · 스와치 정리':'3D로 보기'}</button>${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
-   ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=sb data-a=swopen>스와치 정리</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
+   ${K(x)!='hair'&&swCAS(x)&&x.status!='missing'?`<b>스와치</b><span>${x.parts||1}개<br><button class=sb data-a=v3open>${x.status=='ok'||x.status=='new'?'3D로 보기 · 스와치 정리':'3D로 보기'}</button>${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한|^게임 분류/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
+   ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=sb data-a=swopen>스와치 정리</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한|^게임 분류/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}${S.off.has(x.path)?'<br><span class=mut>지금 플레이에서는 꺼 둠 (smsm 플레이 설정)</span>':''}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
    ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
@@ -878,6 +879,22 @@ async function lockApply(ids,want,label){let done=0,skip=0;
       await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:[`성별 제한: ${label} (스와치 ${r.log.lock}개)`,had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`]}])});done++}
     catch(e){alert(fname(x.path)+': 못 고쳤어요 — '+e.message)}}
   say(`성별 제한: ${done}개 고침${skip?` · ${skip}개는 이미 그대로`:''}`);await refreshAll()}
+/* 게임 분류(부위) 바꾸기 — 파일 안 모든 스와치의 BodyType 값을 바꿔 씀. 원본은 sscc_원본에 처음 한 번 */
+const BODYOPT=[['makeup','메이크업',[29,30,31,32,33,34,37]],['skin','피부·눈·타투',[35,63,38,39,40,41,43,44,55,56,57,58,62,72,77,89,90,91,92,93,94,95,96,97,98,99,100,45,46,47,48,49,50,51,52,53,54,113,71,82,83,84,85,86,87,76,78,79,80,81,73,74,116,64,65,66,67,68,69,70,112]],['socks','양말·스타킹',[36,42]],['acc','액세서리',[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,88,114,115]]];
+const bodyEditable=x=>swCAS(x)&&['makeup','skin','socks','acc'].includes(kindOf(x.body||0))&&(x.status=='ok'||x.status=='new');
+async function bodyApply(ids,body){let done=0,skip=0;
+  for(const id of ids){const x=byId(id);if(!x||!bodyEditable(x))continue;say(`게임 분류 바꾸는 중… ${done+skip+1}/${ids.length}`);
+    try{const fh=await swFile(x),f0=await fh.getFile(),buf=await f0.arrayBuffer(),A=await SW.analyze(buf);
+      const r=await SW.rebuild(A,{drop:new Set(),fixTags:false,fill:[],body});if(!r.log.body){skip++;continue}
+      const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.mr,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+      if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(buf);await w.close()}
+      const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
+      const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob)await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}
+      await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});
+      await Core.rest('sscc_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{user_id:uid(),item_id:x.id,changes:[`게임 분류: ${r.log.bodyFrom.map(b=>BODY[b]||'#'+b).join('·')} → ${BODY[body]||'#'+body} (스와치 ${r.log.body}개)`,had?`원본은 ${ODIR}에 이미 있어 그대로 둠`:`원본 보관: ${ODIR}/${x.path}`]}])});done++}
+    catch(e){alert(fname(x.path)+': 게임 분류를 못 바꿨어요 — '+e.message)}}
+  say(`게임 분류: ${done}개 바꿈${skip?` · ${skip}개는 이미 그 분류`:''}`)}
+const bodySel=(cur,id)=>`<select id=${id} class=ks${S.pbody!==undefined?' style="border-style:dashed;border-color:var(--ac)"':''}>${id=='bbody'?`<option value="">그대로</option>`:''}${BODYOPT.map(([k,l,bs])=>`<optgroup label="${l}">${bs.map(b=>`<option value=${b} ${(S.pbody!==undefined?S.pbody:cur)==b?'selected':''}>${E(BODY[b])}</option>`).join('')}</optgroup>`).join('')}</select>`;
 const lockLabel=w=>[w.g!=null?(w.g?'반대 성별 금지 켬':'반대 성별 금지 풂'):'',w.f!=null?(w.f?'반대 체형 금지 켬':'반대 체형 금지 풂'):''].filter(Boolean).join(' · ');
 async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.path.split('/'),nm=a.pop();
   let src;try{src=await (await dirAt(S.mr,[ODIR,...a],false)).getFileHandle(nm)}catch(e){return alert(`${ODIR}에 원본이 없어요.`)}
@@ -977,6 +994,7 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
    if(a=='swfix'){SWS.fix=e.target.checked;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
    if(a=='swfill'){const tag=+e.target.dataset.k;if(e.target.checked){const src=await SW.pickSource(SWS.A,SW.EA_BY_TAG[tag]);if(src==null){e.target.checked=false;return alert('다시 칠할 텍스처가 이 파일 안에 없어요 (EA 텍스처 참조 헤어).')}SWS.fill.set(tag,src)}else SWS.fill.delete(tag);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}}
   if(e.target.id=='crkadd'){const v=e.target.value;if(!v)return;const c=CRI[S.creator]||{kinds:[]};await saveCreator(S.creator,{kinds:[...new Set([...(c.kinds||[]),v])]});return renderDet()}
+  if(e.target.id=='bodyfix'||e.target.id=='bbody'){const v=e.target.value;if(e.target.id=='bodyfix'){const x=byId([...S.sel][0]);S.pbody=+v==x.body?undefined:+v}else S.pbody=v?+v:undefined;return renderDet()}
   if(e.target.id=='src'||e.target.id=='srcd'){const x=byId([...S.sel][0]),v=e.target.value.trim();if(e.target.id=='src'){const n=v&&!/^https?:/i.test(v)?'https://'+v:v;S.psrc=n==(x.src||'')?undefined:n}else S.psrcd=v==(x.src_date||'')?undefined:v;return renderDet()}
   if(e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):undefined;return renderDet()}
   if(e.target.id=='crsu'){return}
@@ -1069,6 +1087,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
         for(const tid of S.prm)await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});
         const o={};if(S.psrc!==undefined)o.src=S.psrc||null;if(S.psrcd!==undefined)o.src_date=S.psrcd||null;if(S.pmemo!==undefined)o.memo=S.pmemo||null;
         if(Object.keys(o).length)await Core.rest(`sscc_item?id=in.(${ids.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});
+        if(S.pbody!==undefined){const nb=S.pbody;if(confirm(`게임 분류를 「${BODY[nb]}」(으)로 바꿔 파일을 고쳐 쓸까요? (${ids.length}개 · 원본은 ${ODIR}에 보관 · 게임은 꺼 둔 상태에서)`))await bodyApply(ids,nb)}
         if(S.pcr!==undefined)for(const i of ids){const x=byId(i),auto=creatorOf({...x,creator_fix:null}),nm=S.pcr.trim();await Core.rest(`sscc_item?id=eq.${i}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({creator_fix:!nm||nm==auto?null:nm})})}
     }catch(err){alert('저장 실패: '+err.message)}
     stReset();S.sel.clear();S.last=null;S.pk=null;await refreshAll();selClasses();renderTool();renderDet();say(`${ids.length}개에 저장했어요 · 선택은 풀었어요`);return}

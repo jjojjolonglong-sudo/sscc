@@ -69,7 +69,7 @@ function parseCASP(b){const r=rd(b),o={};const v=o.ver=r.u32();o.tgio=r.u32()+8;
   r.skip(4+2+4+4);o.pfPos=r.p;o.pf=b[r.p];r.skip(1);if(v>=39){o.pf2=b[r.p];r.skip(1)}else o.pf2=null;r.skip(8);if(v>=41)r.skip(8);r.skip(v>=36?8:4);if(v>=50)r.skip(2);if(v>=51)r.skip(12);
   o.tagCountPos=r.p;const tc=r.u32();o.tagSize=v>=37?6:4;o.tags=[];
   for(let i=0;i<tc;i++){const pos=r.p,c=r.u16(),val=v>=37?r.u32():r.u16();o.tags.push({c,v:val,pos})}
-  r.skip(12);if(v>=43)r.skip(4);r.skip(1);o.body=r.u32();o.bodySub=r.i32();o.ag=r.u32();if(v>=0x20)r.skip(4);
+  r.skip(12);if(v>=43)r.skip(4);r.skip(1);o.bodyPos=r.p;o.body=r.u32();o.bodySub=r.i32();o.ag=r.u32();if(v>=0x20)r.skip(4);
   if(v>=34)r.skip(12);else{const u=r.u8();if(u>0)r.skip(1)}
   o.colPos=r.p;const nc=r.u8();o.colors=[];for(let i=0;i<nc;i++)o.colors.push(r.u32()>>>0);
   r.skip(2);if(v>=28)r.skip(8);if(v>=30){const n=r.u8();if(n>0)r.skip(12)}if(v>=31)r.skip(4);if(v>=38)r.skip(8);if(v>=39)r.skip(8);
@@ -204,6 +204,11 @@ async function rebuild(A,plan){const P=A.P,keep=A.sw.filter((s,i)=>!plan.drop.ha
       const nb=setLock(cur,c,plan.lock);if(lockOf(parseCASP(nb))!==lockOf(c)){repl.set(k,nb);n++}}
     for(const a of add)if(a.t===T.CASP){const c=parseCASP(a.data);a.data=setLock(a.data,c,plan.lock)}
     log.lock=n}
+  /* 게임 분류(부위, BodyType) 바꾸기: 남는 모든 스와치 CASP의 body 값만 */
+  if(plan.body!=null){let n=0,from=new Set();for(const s of keep){if(!s.c)continue;const k=key(s.e.t,s.e.g,s.e.i);const cur=repl.get(k)||new Uint8Array(await getData(P,s.e));const c=parseCASP(cur);
+      if(c.body!==plan.body){from.add(c.body);const nb=new Uint8Array(cur);new DataView(nb.buffer).setUint32(c.bodyPos,plan.body,true);repl.set(k,nb);n++}}
+    for(const a of add)if(a.t===T.CASP){const c=parseCASP(a.data);new DataView(a.data.buffer,a.data.byteOffset,a.data.byteLength).setUint32(c.bodyPos,plan.body,true)}
+    log.body=n;log.bodyFrom=[...from]}
   /* 남는 CASP가 안 쓰는 텍스처·썸네일은 같이 뺌 (뼈대·메시는 그대로) */
   const used=new Set();for(const s of keep)if(s.c)for(const t of s.c.tgi)used.add(key(t.t,t.g,t.i));for(const a of add){if(a.t===T.RLE2)used.add(key(a.t,a.g,a.i));if(a.tgi)for(const t of a.tgi)used.add(key(t.t,t.g,t.i))}
   const dropI=new Set(drop.map(s=>s.e.i)),dropRef=new Set();for(const s of drop)if(s.c)for(const t of s.c.tgi)dropRef.add(key(t.t,t.g,t.i));
