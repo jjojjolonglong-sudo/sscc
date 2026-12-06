@@ -51,7 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 .tg .ta{display:none;margin-left:auto;padding-left:4px}   /* 버튼은 줄 오른쪽 끝에 (이름을 누를 때 잘못 눌리지 않게) */
 .tg .ta button{border:0;background:none;padding:0 3px;color:var(--mut);font-size:12px}
 @media(hover:hover){.tg:hover{background:#eceee9}.tg:hover .ta{display:flex}.tg:hover .n{display:none}}
-.tg.on{background:var(--acl);color:var(--ac);font-weight:700}
+.tg .gm{font-size:9.5px;color:var(--mut);border:1px solid var(--ln);padding:0 3px;margin-left:5px;font-weight:400;vertical-align:1px}.tg.bsub .tn{font-weight:400}.tg.on{background:var(--acl);color:var(--ac);font-weight:700}
 .tg.drop{outline:2px solid var(--ac);outline-offset:-2px}
 .tg.kr{font-weight:600}.tg.kr .tn{font-size:13px}
 .tg.kr.mstr .tn{color:#b0641a}
@@ -506,18 +506,19 @@ function diff(o,c,size){const ch=[],g=v=>gTxt(v)||'없음',a=v=>ageTxt(v)||'없�
 async function patch(id,o){await Core.rest(`sscc_item?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});const it=IDX[id];if(it)Object.assign(it,o)}
 
 /* ---------------- 거르기 ---------------- */
-function counts(){const c={set:0,lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},gender:{},age:{},tag:{}};const dupH={};
+const SUBK=new Set(['makeup','acc']);   /* 게임 분류(부위)를 하위 가지로 보여 줄 종류 */
+function counts(){const c={set:0,lock:0,swfix:0,nosrc:0,cr:{},all:0,new:0,untag:0,dup:0,mod:0,quarantine:0,missing:0,kind:{},body:{},gender:{},age:{},tag:{}};const dupH={};
   S.items.forEach(x=>{if(x.ihash&&x.status!='missing')dupH[x.ihash]=(dupH[x.ihash]||0)+1});
   S.items.forEach(x=>{if(x.status=='missing'){c.missing++;return}if(x.status=='quarantine'){c.quarantine++;return}
     c.all++;{const k=crKey(x);if(k)c.cr[k]=(c.cr[k]||0)+1}if(x.status=='new')c.new++;if(LOG[x.id])c.mod++;if(!(TOF[x.id]||[]).length)c.untag++;if(!x.src)c.nosrc++;if(x.items>1)c.set++;if(x.lock>0&&swCAS(x))c.lock++;if(K(x)=='hair'&&x.swatch&&!swOK(x.swatch))c.swfix++;if(x.ihash&&dupH[x.ihash]>1)c.dup++;
-    c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;if(x.ages)for(const[k,,m]of AGEG)if(x.ages&m)c.age[k]=(c.age[k]||0)+1;
+    c.kind[K(x)]=(c.kind[K(x)]||0)+1;if(x.body)c.body[x.body]=(c.body[x.body]||0)+1;if(x.gender)c.gender[x.gender]=(c.gender[x.gender]||0)+1;if(x.ages)for(const[k,,m]of AGEG)if(x.ages&m)c.age[k]=(c.age[k]||0)+1;
     const up=new Set();(TOF[x.id]||[]).forEach(t=>{let y=TAGS[t],g=0;while(y&&g++<10){up.add(y.id);y=TAGS[y.parent_id]}});up.forEach(t=>c.tag[t]=(c.tag[t]||0)+1)});   /* 위 태그 숫자 = 하위 태그까지 합친 CC 수 */
   c.one={};[...S.tags.filter(t=>t.one),...KINDS.map(([k])=>TAGS['k:'+k]).filter(t=>t&&t.one)].forEach(a=>{let m=0,o=0;S.items.forEach(x=>{if(!oneScope(a,x))return;const n=oneState(a,x);if(!n)m++;else if(n>1)o++});c.one[a.id]={m,o}});
   c.dupH=dupH;return c}
 function list(){const C=counts();let L=S.items;const v=S.view;
   if(v=='quarantine')L=L.filter(x=>x.status=='quarantine');else if(v=='missing')L=L.filter(x=>x.status=='missing');
   else{L=L.filter(x=>x.status=='ok'||x.status=='new');if(v=='new')L=L.filter(x=>x.status=='new');if(v=='untag')L=L.filter(x=>!(TOF[x.id]||[]).length);if(v=='dup')L=L.filter(x=>x.ihash&&C.dupH[x.ihash]>1);if(v=='mod')L=L.filter(x=>LOG[x.id]);if(v=='nosrc')L=L.filter(x=>!x.src);if(v=='set')L=L.filter(x=>x.items>1);if(v=='lock')L=L.filter(x=>x.lock>0&&swCAS(x));if(v=='swfix')L=L.filter(x=>K(x)=='hair'&&x.swatch&&!swOK(x.swatch))}
-  if(S.kind)L=L.filter(x=>K(x)==S.kind);
+  if(S.kind)L=L.filter(x=>K(x)==S.kind);if(S.body)L=L.filter(x=>x.body==S.body);
   if(S.age)L=L.filter(x=>x.ages&AGEM[S.age]);
   if(S.gender)L=L.filter(x=>S.gender=='u'?x.gender=='u':x.gender==S.gender||x.gender=='u');
   for(const tg of S.tf){if(!TAGS[tg])continue;const D=desc(tg);L=L.filter(x=>(TOF[x.id]||[]).some(t=>D.has(t)))}   /* 고른 태그를 모두 가진 CC만 */
@@ -559,9 +560,9 @@ function renderSide(){const m=modeOf();
   $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all)}${nv('new','새 CC',C.new,1)}${nv('untag','태그 없음',C.untag)}${nv('dup','중복',C.dup)}${nv('mod','수정한 CC',C.mod)}${C.set?nv('set','세트 파일 (아이템 여러 개)',C.set):''}${nv('nosrc','다운로드 주소 없음',C.nosrc)}${nv('swfix','EA 스와치 안 맞는 헤어',C.swfix)}${nv('lock','성별·체형 제한 있음',C.lock)}${nv('quarantine','격리됨',C.quarantine)}${C.missing?nv('missing','사라짐',C.missing):''}${sideGA(C)}
     <div class=sh>종류 · 태그<span class=sp></span>${S.kind||S.tf.size?'<button class=ib data-a=clr style="font-size:11px">해제</button>':''}<button class="tmb${S.tmulti?' on':''}" data-a=tmulti title="켜면 태그를 누를 때마다 더해서, 모두 가진 CC만 보여요">${S.tmulti?'겹쳐 거르기 켬':'겹쳐 거르기'}</button></div>
     <div id=tree>${(()=>{const NOTCAS=['object','script','mod','bad'],vis=([k])=>C.kind[k]||(KIDS['k:'+k]||[]).length,
-      row=([k,l])=>{const kk='k:'+k,has=(KIDS[kk]||[]).length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one,isK=k&&k!='master';
+      row=([k,l])=>{const kk='k:'+k,subs=SUBK.has(k)?Object.keys(C.body).map(Number).filter(b=>kindOf(b)==k).sort((a,b)=>a-b):[],has=(KIDS[kk]||[]).length+subs.length,op=S.open.has(kk),v=TAGS[kk],one=k&&v&&v.one,isK=k&&k!='master';
       return`<div class="tg kr${isK&&S.kind==k?' on':''}${k=='master'?' mstr':''}" ${isK?`data-a=kind data-k=${k}`:`data-a=fold data-id="${kk}"`} data-kr="${k}" style="padding-left:2px"><span class=tw data-a=fold data-id="${kk}">${has?(op?'▾':'▸'):''}</span><span class=tn>${l}${one?'<span class=one title="바로 아래 태그는 CC 하나에 하나만">◉</span>':''}</span><span class=n>${isK?C.kind[k]||0:''}</span>
-        <span class=ta>${isK?`<button data-a=tone data-id="${kk}" title="${one?'하나만 끄기':'하나만: 바로 아래 태그는 CC 하나에 하나만'}" class="${one?'on':''}">◉</button>`:''}<button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${one&&C.one[kk]?`<div class=onerow style="padding-left:22px"><span data-a=miss data-id="${kk}" data-m=m class="${S.miss&&S.miss.id==kk&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[kk].m}</span>${C.one[kk].o?`<span data-a=miss data-id="${kk}" data-m=o class="ov${S.miss&&S.miss.id==kk&&S.miss.m=='o'?' on':''}">겹침 ${C.one[kk].o}</span>`:''}</div>`:''}${has&&op?tree(kk,1):''}`},
+        <span class=ta>${isK?`<button data-a=tone data-id="${kk}" title="${one?'하나만 끄기':'하나만: 바로 아래 태그는 CC 하나에 하나만'}" class="${one?'on':''}">◉</button>`:''}<button data-a=tadd data-kr="${k}" title="${l} 아래에 태그 만들기">＋</button></span></div>${one&&C.one[kk]?`<div class=onerow style="padding-left:22px"><span data-a=miss data-id="${kk}" data-m=m class="${S.miss&&S.miss.id==kk&&S.miss.m=='m'?'on':''}">빠짐 ${C.one[kk].m}</span>${C.one[kk].o?`<span data-a=miss data-id="${kk}" data-m=o class="ov${S.miss&&S.miss.id==kk&&S.miss.m=='o'?' on':''}">겹침 ${C.one[kk].o}</span>`:''}</div>`:''}${has&&op?subs.map(b=>`<div class="tg bsub${S.body==b?' on':''}" data-a=bsub data-k=${b} data-kr="${k}" style="padding-left:22px"><span class=tw></span><span class=tn>${E(BODY[b]||'#'+b)}<span class=gm title="게임 분류">게임</span></span><span class=n>${C.body[b]}</span></div>`).join('')+tree(kk,1):''}`},
       A=KINDS.filter(k=>!NOTCAS.includes(k[0])&&vis(k)),B=KINDS.filter(k=>NOTCAS.includes(k[0])&&vis(k));
       return`<div class=tsub>마스터 · 플레이별 켜고 끄기</div>${row(['master','마스터'])}<div class=tsub>CAS</div>${[...A,['','공통']].map(row).join('')}${B.length?`<div class=tsub>오브젝트 · 스크립트 · 모드</div>${B.map(row).join('')}`:''}`})()}</div>
     ${(()=>{const L=Object.entries(C.cr).sort((a,b)=>(CRN[a[0]]||a[0]).localeCompare(CRN[b[0]]||b[0],'en',{sensitivity:'base',numeric:true})),sh=L;   /* 이름 abc 순, 모두 보이기 */
@@ -570,7 +571,7 @@ function renderSide(){const m=modeOf();
 `})()}`}
 function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')return renderEATool();const n=S.sel.size,v=S.view;
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
-    <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
+    <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${S.body?`<span class=chip>${E(BODY[S.body]||'#'+S.body)}<button data-a=bsub data-k=${S.body}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}${!n&&v=='missing'&&counts().missing?'<button class=danger data-a=forgetall>보이는 것 모두 목록에서 지우기</button>':''}</span>`}
 function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':S.off.has(x.path)?'<span class="bdg m" title="smsm: 지금 플레이에서 끈 CC">꺼짐</span>':'';
   const u=TH.get(thKey(x));
@@ -1000,7 +1001,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'eamore':EA.lim+=600;return renderCards();
   case'eaall':{await eaFlush();const L=eaList().map(g=>g.k),on=k=='1';if(!L.length)return;if(!confirm(`보이는 ${L.length}개를 모두 ${on?'숨길':'풀'}까요?`))return;await eaToggle(L,on);return render()}
   case'eabuild':return eaBuild();
-  case'kind':if(S.tmulti||b.closest('.fch')){S.kind=S.kind==k?'':k;if(S.kind)S.miss=null}else{const same=S.kind==k&&!S.tf.size;S.tf.clear();S.miss=null;S.kind=same?'':k}S.top=1;break;
+  case'kind':S.body=0;if(S.tmulti||b.closest('.fch')){S.kind=S.kind==k?'':k;if(S.kind)S.miss=null}else{const same=S.kind==k&&!S.tf.size;S.tf.clear();S.miss=null;S.kind=same?'':k}S.top=1;break;
   case'gender':S.gender=k;S.top=1;break;
   case'age':S.age=k;S.top=1;break;
   case'fold':e.stopPropagation();S.open.has(id)?S.open.delete(id):S.open.add(id);saveOpen();return renderSide();
@@ -1040,7 +1041,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'crsrm':{const c=CRI[S.creator];if(!c)return;const a=[...c.sites];a.splice(+b.dataset.i,1);await saveCreator(S.creator,{sites:a});return renderDet()}
   case'crkind':{const c=CRI[S.creator]||{kinds:[]},a=new Set(c.kinds||[]);a.has(k)?a.delete(k):a.add(k);await saveCreator(S.creator,{kinds:[...a]});return renderDet()}
   case'crnosrc':S.view='nosrc';S.top=1;break;
-  case'clr':S.kind='';S.tf.clear();S.creator='';S.miss=null;S.top=1;break;
+  case'bsub':{const b=+k;if(S.body==b){S.body=0}else{S.body=b;S.kind=kindOf(b);S.tf.clear();S.miss=null}S.top=1;break}
+  case'clr':S.body=0;S.kind='';S.tf.clear();S.creator='';S.miss=null;S.top=1;break;
   case'miss':S.miss=S.miss&&S.miss.id==id&&S.miss.m==b.dataset.m?null:{id,m:b.dataset.m};if(S.miss){S.tf.clear();S.kind='';S.creator=''}S.top=1;break;
   case'tone':{e.stopPropagation();const t=TAGS[id],v=!t.one;if(t.virtual){await Core.rest('sscc_kind?on_conflict=user_id,kind',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid(),kind:t.kind,one:v,updated_at:new Date().toISOString()})});S.kopt=(S.kopt||[]).filter(r=>r.kind!=t.kind).concat({kind:t.kind,one:v})}
     else await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({one:v})});t.one=v;
