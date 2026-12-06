@@ -249,7 +249,7 @@ function parseCASP(b){const d=new DataView(b.buffer,b.byteOffset,b.byteLength),v
   /* 태그 개수 위치가 CASP 판(버전)마다 달라요: 52판+ 54, 50~51판 42, 41~49판 40, 그 전 32. 안 맞으면 근처를 차례로 */
   const pref=v>=52?54:v>=50?42:v>=41?40:32,offs=[pref];for(let o=24;o<64;o+=2)if(o!==pref)offs.push(o);
   for(const off of offs){let q=ne+off;if(q+4>b.length)continue;const c=d.getUint32(q,true);if(c>600)continue;q+=4;let ok=true;
-    for(let i=0;i<c;i++){if(q+6>b.length){ok=false;break}if(d.getUint16(q,true)>0x800||d.getUint32(q+2,true)>0xFFFFF){ok=false;break}q+=6}
+    for(let i=0;i<c;i++){if(q+6>b.length){ok=false;break}if(d.getUint16(q,true)>0x800){ok=false;break}q+=6}
     if(!ok)continue;q+=12;if(v>=43)q+=4;q+=1;
     for(const sub of[4,0]){if(q+8+sub>b.length)continue;const body=d.getUint32(q,true),ag=d.getUint32(q+4+sub,true);
       if(body>0&&body<=200&&(ag&0xff)&&((ag>>12)&3)&&ag<0x10000)return{name,body,ag}}}
