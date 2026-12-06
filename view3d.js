@@ -301,7 +301,7 @@ async function showSwatch(i,first){const st=cur;if(!st||!st.alive)return;st.sw=i
   st.sktCur=st.body?await skinTex(st.fm):null;if(!st.alive)return;
   if(showBody)for(const p of bparts){if(hide.has(p))continue;for(const G of st.body[p])add(G,'body',null)}
   st.note='';
-  if(own.length){for(const e of own){let G=geoCache.get(e);if(!G){try{G=parseGEOM(await st.SW.getData(st.A.P,e))}catch(er){continue}geoCache.set(e,G)}const m=add(G,'cc',tx);m.sk=[5,6,7,8,36].includes(c.body)}}
+  if(own.length){for(const e of own){let G=geoCache.get(e);if(!G){try{G=parseGEOM(await st.SW.getData(st.A.P,e))}catch(er){continue}geoCache.set(e,G)}const m=add(G,'cc',tx);m.sk=[5,6,7,8,36,42,117].includes(c.body)}}
   else if(tx){const tgt=toB(cov||['top','bottom','shoes','body']).filter(p=>bparts.includes(p));
     if(st.body&&tgt.length){for(const p of tgt)for(const G of st.body[p])add(G,'ov',tx)}
     else st.note='이 CC는 모양 없이 그림만 있어서 기본 몸이 있어야 보여요.'}
