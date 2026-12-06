@@ -69,10 +69,12 @@ button:disabled{opacity:.45;cursor:default}
 .cd.sel{outline:2px solid var(--ac);outline-offset:-1px}
 .cd .bdg{position:absolute;top:4px;left:4px;font-size:10px;padding:0 4px;background:var(--new);color:#fff;font-weight:700}
 .cd .bdg.q{background:var(--mut)}.cd .bdg.m{background:var(--bad)}
-.cd .ck{position:absolute;top:4px;right:4px;width:16px;height:16px;border:1px solid var(--ln);background:#fff;display:none}
-.cd.sel .ck,#cards.multi .cd .ck{display:block}
+.cd .ck{position:absolute;top:5px;right:5px;width:20px;height:20px;border:1.5px solid #9aa09a;background:rgba(255,255,255,.92);display:block;z-index:2;cursor:pointer;opacity:.55;transition:opacity .1s}
+.cd:hover .ck,#cards.multi .cd .ck,.cd.sel .ck{opacity:1}.cd .ck:hover{border-color:var(--ac)}
+.cd.sel::after{content:'';position:absolute;inset:0;background:rgba(47,125,94,.08);pointer-events:none}
+#det:has(.savebar){display:flex;flex-direction:column;padding-bottom:0}#det:has(.savebar)>*{flex:none}.savebar{position:sticky;bottom:0;margin:auto -14px 0;padding:10px 14px 12px;background:var(--card);border-top:1px solid var(--ln);display:flex;gap:6px;align-items:center;z-index:5;box-shadow:0 -4px 10px rgba(0,0,0,.04)}#det:has(.savebar)>.savebar{margin-top:auto}#det:has(.savebar)>.bar:has(+.savebar){margin-bottom:18px}.savebar .mut{font-size:11.5px;margin-left:4px;line-height:1.4}.savebar button[disabled]{opacity:.45;cursor:default}
 .cd.sel .ck{background:var(--ac);border-color:var(--ac)}
-.cd.sel .ck::after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cd.sel .ck::after{content:'';position:absolute;left:5px;top:1px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .empty{padding:40px 20px;color:var(--mut);text-align:center}
 /* 오른쪽 상세 */
 .dth{background:#eef0ec;aspect-ratio:1;max-height:320px;width:100%;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
@@ -618,19 +620,24 @@ async function forgetIds(ids){say('목록에서 지우는 중…');try{for(let a
     await Core.rest(`sscc_item_tag?item_id=in.(${s})`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
     await Core.rest(`sscc_item?id=in.(${s})`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
   S.sel.clear();say(`${ids.length}개를 목록에서 지웠어요`)}catch(e){alert('지우지 못했어요: '+e.message)}await refreshAll()}
-function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={},key=ids.slice().sort().join();if(S.pk!==key){S.pk=key;S.pend=[];S.prm=new Set();S.pkind='';S.psrc=null}its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+/* 상세 칸에서 고친 것은 바로 반영하지 않고 모았다가 맨 아래 「저장」으로 (하나·여러 개 모두). 저장하면 선택이 풀려요 */
+function stReset(){S.pend=[];S.prm=new Set();S.psrc=undefined;S.psrcd=undefined;S.pcr=undefined;S.pmemo=undefined}
+const dirty=()=>!!(S.pend&&S.pend.length||S.prm&&S.prm.size||S.psrc!==undefined||S.psrcd!==undefined||S.pcr!==undefined||S.pmemo!==undefined);
+function stKey(){const key=[...S.sel].sort().join();if(S.pk!==key){S.pk=key;stReset()}}
+function saveBar(n){const parts=[S.pend.length?'태그 더하기 '+S.pend.length:'',S.prm.size?'태그 빼기 '+S.prm.size:'',S.pcr!==undefined?'제작자':'',S.psrc!==undefined||S.psrcd!==undefined?'다운로드':'',S.pmemo!==undefined?'메모':''].filter(Boolean);
+  return`<div class=savebar><button class=pri data-a=tagsave ${parts.length?'':'disabled'}>저장${n>1?` (${n}개)`:''}</button><button data-a=tagcancel ${parts.length?'':'disabled'}>취소</button><span class=mut>${parts.length?'바뀐 것: '+parts.join(' · '):'고친 뒤 저장을 눌러야 반영돼요'}</span></div>`}
+const stIn=v=>v!==undefined?' style="border-style:dashed;border-color:var(--ac)"':'';
+function renderMulti(d){const ids=[...S.sel],its=ids.map(byId).filter(Boolean),cnt={};stKey();its.forEach(x=>(TOF[x.id]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
   const ts=Object.keys(cnt).filter(t=>TAGS[t]).sort((a,b)=>cnt[b]-cnt[a]||tpath(a).localeCompare(tpath(b),'ko')),q=its.filter(x=>x.status=='quarantine').length,nw=its.filter(x=>x.status=='new').length,ms=its.filter(x=>x.status=='missing').length;
   d.innerHTML=`<div class=dt>${ids.length}개 선택</div><div class=mstrip>${its.slice(0,24).map(x=>`<div class=ms data-id=${x.id}></div>`).join('')}${its.length>24?`<span class=mut>외 ${its.length-24}</span>`:''}</div>
    <div class=dl>태그 한꺼번에 달기</div><div class=pk data-pk=bulk><input placeholder="타이핑 후 엔터 — 고른 CC 모두에 (없으면 새로)" autocomplete=off></div>
    ${S.pend.length?`<div class=chips style="margin-top:6px">${S.pend.map((p,i)=>`<span class="chip pend" title="${E(p.id?tpath(p.id):p.v)}">＋ ${E(p.id?TAGS[p.id].name:p.v.split(/\s*[>›]\s*/).pop())}${p.id?'':'<span class=mut style="font-size:10.5px;margin-left:3px">새 태그</span>'}<button data-a=pendrm data-i=${i}>×</button></span>`).join('')}</div>`:''}
    <div class=dl>붙어 있는 태그 <span style="font-weight:400">(× = 빼기, 다시 누르면 취소)</span></div><div class=chips>${ts.map(t=>`<span class="chip${S.prm.has(t)?' off':''}" title="${E(tpath(t))}">${E(TAGS[t].name)}<span class=mut style="font-size:10.5px;margin-left:3px">${cnt[t]==its.length?'모두':cnt[t]+'/'+its.length}</span><button data-a=untagall data-id=${t}>${S.prm.has(t)?'↺':'×'}</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
-   <div class=dl>종류 <span style="font-weight:400">(지금: ${(()=>{const c={};its.forEach(x=>{const l=(KINDS.find(k=>k[0]==K(x))||[,K(x)||'?'])[1];c[l]=(c[l]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([l,n])=>E(l)+' '+n).join(' · ')})()})</span></div>
-   <select id=bkfix class=ks style="${S.pkind?'border-style:dashed;border-color:var(--ac)':''}"><option value=''>그대로</option>${KINDS.map(([k,l])=>`<option value=${k}${S.pkind==k?' selected':''}>${l}(으)로 바꾸기</option>`).join('')}</select>
-   ${S.pend.length||S.prm.size||S.pkind||S.psrc?`<div class=bar style="margin-top:10px"><button class=pri data-a=tagsave>저장 (${[S.pend.length?'태그 더하기 '+S.pend.length:'',S.prm.size?'태그 빼기 '+S.prm.size:'',S.pkind?'종류 바꾸기':'',S.psrc?'다운로드 주소':''].filter(Boolean).join(' · ')})</button><button data-a=tagcancel>취소</button></div>`:''}
-   <div class=dl>다운로드 주소 <span style="font-weight:400">(엔터 → 저장 때 고른 CC 모두에)</span></div><div class=srow><input id=bsrc value="${E(S.psrc||'')}" placeholder="받은 페이지 주소 (지금: 있음 ${its.filter(x=>x.src).length} · 없음 ${its.filter(x=>!x.src).length})" autocomplete=off style="${S.psrc?'border-style:dashed;border-color:var(--ac)':''}"></div>
+   <div class=dl>종류 <span style="font-weight:400">(게임 분류: ${(()=>{const c={};its.forEach(x=>{const l=(KINDS.find(k=>k[0]==K(x))||[,K(x)||'?'])[1];c[l]=(c[l]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([l,n])=>E(l)+' '+n).join(' · ')})()})</span></div>
+   <div class=dl>다운로드 주소 <span style="font-weight:400">(저장 때 고른 CC 모두에)</span></div><div class=srow><input id=bsrc value="${E(S.psrc||'')}" placeholder="받은 페이지 주소 (지금: 있음 ${its.filter(x=>x.src).length} · 없음 ${its.filter(x=>!x.src).length})" autocomplete=off${stIn(S.psrc)}></div>
    ${(()=>{const L=its.filter(x=>swCAS(x)&&x.lock>0).length;return L?`<div class=dl>성별 제한 <span style="font-weight:400">(반대 성별·체형 금지가 걸린 것 ${L}개)</span></div><div class=bar style="margin-top:4px"><button data-a=lkfreeall>${L}개 공용으로 (둘 다 풀기)</button></div>`:''})()}
-   <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px"></div></span></div>
-   <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q-ms?`<button data-a=bulkq>격리 (${its.length-q-ms})</button>`:''}${ms?`<button class=danger data-a=bulkforget>목록에서 지우기 (${ms})</button>`:''}<button data-a=selnone>선택 해제</button></div>`;
+   <div class=kv style="margin-top:14px"><b>제작자</b><span><div class=pk data-pk=crb><input value="${E(S.pcr||'')}" placeholder="지정 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px${S.pcr!==undefined?';border-style:dashed;border-color:var(--ac)':''}"></div></span></div>
+   <div class=bar>${nw?`<button class=pri data-a=bulkok>확인 처리 (${nw})</button>`:''}${q?`<button data-a=bulkrestore>복원 (${q})</button>`:''}${its.length-q-ms?`<button data-a=bulkq>격리 (${its.length-q-ms})</button>`:''}${ms?`<button class=danger data-a=bulkforget>목록에서 지우기 (${ms})</button>`:''}<button data-a=selnone>선택 해제</button></div>${saveBar(its.length)}`;
   d.querySelectorAll('.ms').forEach(el=>{const x=byId(el.dataset.id);thumbUrl(x).then(u=>{if(u)el.innerHTML=`<img src="${u}">`})})}
 /* ---------------- 세트 파일 나누기: 한 파일 안의 아이템마다 파일 하나로 (스와치는 그대로 같이) ---------------- */
 function splitName(base,g,k){const t=String(g.name||'').split('_').filter(w=>w&&!/^\d{6,}$/.test(w)&&!/^[a-z]{1,2}[A-Z]/.test(w));if(t.length>1)t.shift();   /* 앞 제작자 이름·yfBottom 같은 연령+부위·끝 날짜 숫자 빼기 */
@@ -670,27 +677,27 @@ async function splitCommit(){const Z=S.split,x=IDX[Z.id];if(!x)return;
   catch(e){say('');alert('나누지 못했어요: '+e.message+'\n(원래 파일은 '+ODIR+'에 보관됐는지 확인해 주세요)')}}
 function renderDet(){const d=$('#det');if(S.split&&S.sel.size==1&&[...S.sel][0]==S.split.id&&S.view!='gal'&&S.view!='ea')return renderSplit(d);if(S.view=='gal')return GLUI.renderDet();if(S.view=='ea')return renderEADet(d);if(S.sel.size>1)return renderMulti(d);if(!S.sel.size&&S.creator)return renderCreator(d,S.creator);if(S.sel.size!==1){d.innerHTML=
     `<p class=mut>CC를 누르면 여기에 자세히 보여요.</p><p class=mut style="font-size:12px;line-height:1.7">· 여러 개에 한꺼번에: 위 「여러 개 고르기」를 켜고 누르거나, Ctrl+클릭(하나씩)·Shift+클릭(범위)<br>· 태그 칸에 <b>헤어>길이>롱</b>처럼 쓰면 계층 태그가 한 번에 만들어져요<br>· 격리하면 게임이 안 읽는 <b>The Sims 4/${QDIR}</b> 폴더로 옮겨요(언제든 복원)<br>· 새 CC를 받은 뒤 「스캔」을 누르면 '새 CC'에 모여요</p>`;return}
-  const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];
+  const x=byId([...S.sel][0]);if(!x){d.innerHTML='';return}const tg=TOF[x.id]||[];stKey();
   d.innerHTML=`${S.swOpen===x.id&&SWS.A&&SWS.zoom?swZoomBox():''}<div class=dth id=dth></div><div class=dt>${E(fname(x.path))}</div>
-   <div class=kv><b>종류</b><span><select id=kfix class=ks>${KINDS.map(([k,l])=>`<option value=${k} ${K(x)==k?'selected':''}>${l}${k==x.kind?' (자동)':''}</option>`).join('')}</select>${x.kind_fix?' <span class=mut style="font-size:11px">직접 고침</span>':''}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
+   <div class=kv><b>종류</b><span>${E(KN[K(x)]||K(x))}${x.body&&BODY[x.body]&&BODY[x.body]!=KN[K(x)]?'<br><span class=mut style="font-size:11px">부위: '+BODY[x.body]+'</span>':''}${x.body&&!BODY[x.body]&&x.kind!='object'?' <span class=mut style="font-size:11px">(#'+x.body+')</span>':''}</span>
    ${x.gender?`<b>성별</b><span>${gTxt(x.gender)}</span>`:''}${x.ages?`<b>연령</b><span>${ageTxt(x.ages)}</span>`:''}
    ${x.parts?`<b>${x.kind=='object'?'오브젝트':'색·파츠'}</b><span>${x.parts}개${x.items>1?` · <b style="color:var(--ac)">아이템 ${x.items}개</b><br><button class=sb data-a=splitopen>아이템별로 나누기</button>`:''}</span>`:''}
    ${swCAS(x)&&x.status!='missing'&&K(x)=='hair'?`<b>3D</b><span><button class=sb data-a=v3open>3D로 보기</button></span>`:''}
-   <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(creatorOf(x))}" placeholder="제작자 (엔터로 저장)" autocomplete=off style="padding:1px 6px;font-size:12px"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
-   <b>다운로드</b><span><div class=srow><input id=src value="${E(x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${x.src_date||''}"></div></span>
+   <b>제작자</b><span><div class=pk data-pk=cr><input value="${E(S.pcr!==undefined?S.pcr:creatorOf(x))}" placeholder="제작자 (엔터)" autocomplete=off style="padding:1px 6px;font-size:12px${S.pcr!==undefined?';border-style:dashed;border-color:var(--ac)':''}"></div>${x.creator_fix?'<span class=mut style="font-size:11px">직접 고침</span>':''}${crKey(x)?`<br><button class=sb data-a=crinfo title="이 제작자 정보 보기·고치기">제작자 정보</button>`:''}${(CRI[crKey(x)]?.sites||[]).map(st=>`<a class=st href="${E(st.url)}" target=_blank rel=noopener>${E(st.label||host(st.url))}</a>`).join('')}</span>
+   <b>다운로드</b><span><div class=srow><input id=src value="${E(S.psrc!==undefined?S.psrc:x.src||'')}" placeholder="받은 페이지 주소 붙여넣기" autocomplete=off${stIn(S.psrc)}>${x.src?`<a class=go href="${E(x.src)}" target=_blank rel=noopener title="열기">↗</a>`:''}</div><div class=srow><span class=mut style="font-size:11px">받은 날</span><input id=srcd type=date value="${S.psrcd!==undefined?S.psrcd:x.src_date||''}"${stIn(S.psrcd)}></div></span>
    ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=sb data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}</span>`:''}
    ${K(x)!='hair'&&swCAS(x)&&x.status!='missing'?`<b>스와치</b><span>${x.parts||1}개<br><button class=sb data-a=v3open>${x.status=='ok'||x.status=='new'?'3D로 보기 · 스와치 정리':'3D로 보기'}</button>${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=sb data-a=swopen>스와치 정리</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}${S.off.has(x.path)?'<br><span class=mut>지금 플레이에서는 꺼 둠 (smsm 플레이 설정)</span>':''}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
    ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
-   <div class=dl>태그</div><div class=chips>${tg.map(t=>`<span class=chip title="${E(tpath(t))}">${E(TAGS[t]?TAGS[t].name:'?')}<button data-a=untag data-id=${t} title="빼기">×</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
+   <div class=dl>태그 <span style="font-weight:400">(× = 빼기, 다시 누르면 취소)</span></div><div class=chips>${tg.map(t=>`<span class="chip${S.prm.has(t)?' off':''}" title="${E(tpath(t))}">${E(TAGS[t]?TAGS[t].name:'?')}<button data-a=untagall data-id=${t} title="${S.prm.has(t)?'빼기 취소':'빼기'}">${S.prm.has(t)?'↺':'×'}</button></span>`).join('')}${S.pend.map((p,i)=>`<span class="chip pend" title="${E(p.id?tpath(p.id):p.v)}">＋ ${E(p.id?TAGS[p.id].name:p.v.split(/\s*[>›]\s*/).pop())}${p.id?'':'<span class=mut style="font-size:10.5px;margin-left:3px">새 태그</span>'}<button data-a=pendrm data-i=${i}>×</button></span>`).join('')}${!tg.length&&!S.pend.length?'<span class=mut>없음</span>':''}</div>
    <div class=pk data-pk=one><input placeholder="태그 달기 — 타이핑 후 엔터 (없으면 새로)" autocomplete=off></div>
    ${LOG[x.id]?`<div class=dl>변경 내역</div><div class=lg2>${LOG[x.id].map(l=>`<div><b>${new Date(l.at).toLocaleDateString('ko-KR')}</b>${l.changes.map(c=>`<div>· ${E(c)}</div>`).join('')}</div>`).join('')}</div>`:''}
-   <div class=dl>메모</div><textarea id=memo placeholder="출처, 크리에이터, 메모…">${E(x.memo||'')}</textarea>
+   <div class=dl>메모</div><textarea id=memo placeholder="출처, 크리에이터, 메모…"${stIn(S.pmemo)}>${E(S.pmemo!==undefined?S.pmemo:x.memo||'')}</textarea>
    <div class=bar>${x.status=='new'?'<button class=pri data-a=ok1>확인 처리</button>':''}
     ${x.status=='quarantine'?'<button data-a=restore1>복원 (Mods로)</button><button class=danger data-a=del1>완전 삭제</button>':x.status=='missing'?'<button class=danger data-a=forget1>목록에서 지우기</button>':'<button data-a=q1>격리</button>'}</div>
-`;
+${saveBar(1)}`;
   if(S.swOpen===x.id&&SWS.zoom)swZoomDraw();
   thumbUrl(x).then(u=>{const t=$('#dth');if(t&&S.sel.has(x.id))t.innerHTML=u?`<img src="${u}">`:'<span class=mut>그림 없음</span>'})}
 
@@ -879,7 +886,7 @@ async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.pa
 const newPath=(v,ck)=>{const a=v.split(/\s*[>›]\s*/).filter(Boolean),f=(a[0]||'').toLowerCase();if(KINDS.some(([,l])=>l.toLowerCase()==f)||f=='공통'||f=='마스터')return a.join(' › ');return[ck?KN[ck]:'공통',...a].join(' › ')};
 const allPaths=()=>S.tags.map(t=>({id:t.id,p:tpath(t.id)})).sort((a,b)=>a.p.localeCompare(b.p,'ko'));
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.spn!=null&&S.split){S.split.names[+e.target.dataset.spn]=e.target.value;return}if(e.target.dataset&&e.target.dataset.rc&&SWS.ed){const k=e.target.dataset.rc,v=+e.target.value;SWS.ed[k]=v;const o=$('#rcv_'+k);if(o)o.textContent=(v>0&&k!='h'?'+':'')+v+(k=='h'?'°':'');return rcDraw()}
-  if(e.target.id=='rccz'&&SWS.ed){SWS.ed.cz=e.target.checked;SWS.ed.h=SWS.ed.cz?Math.max(0,SWS.ed.h):0;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){clearTimeout(S.mt);const id=[...S.sel][0],v=e.target.value;S.mt=setTimeout(()=>patch(id,{memo:v||null}),600)}});
+  if(e.target.id=='rccz'&&SWS.ed){SWS.ed.cz=e.target.checked;SWS.ed.h=SWS.ed.cz?Math.max(0,SWS.ed.h):0;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk);if(e.target.id=='q'){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(renderCards,150)}if(e.target.id=='crmemo'){clearTimeout(S.cmt);const k=S.creator,v=e.target.value;S.cmt=setTimeout(()=>saveCreator(k,{memo:v}),600)}if(e.target.id=='memo'){const x=byId([...S.sel][0]),v=e.target.value;const was=S.pmemo!==undefined;S.pmemo=v==(x.memo||'')?undefined:v;e.target.style.borderStyle=S.pmemo!==undefined?'dashed':'';e.target.style.borderColor=S.pmemo!==undefined?'var(--ac)':'';if(was!==(S.pmemo!==undefined)){const sb=document.querySelector('#det .savebar');if(sb)sb.outerHTML=saveBar(1)}}});
 document.addEventListener('focusin',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)pkList(pk)});
 document.addEventListener('focusout',e=>{const pk=e.target.closest&&e.target.closest('.pk');if(pk)setTimeout(()=>{const l=pk.querySelector('.pkl');if(l&&!pk.contains(document.activeElement))l.remove()},150)});
 /* 지금 고른 CC의 종류: 하나면 그 종류, 여러 개가 다 같은 종류면 그 종류, 섞이면 공통 */
@@ -890,7 +897,7 @@ function pkList(pk){if(pk.dataset.pk.startsWith('cr'))return crList(pk);const v=
   const exact=L.some(x=>x.p.toLowerCase()==q||TAGS[x.id].name.toLowerCase()==q);
   l.innerHTML=L.map((x,i)=>`<div data-id=${x.id} class="${i==0?'on':''}">${E(x.p)}</div>`).join('')+(v&&!exact?`<div class="nw${L.length?'':' on'}" data-new=1>＋ 새 태그 「${E(newPath(v,ck))}」</div>`:'');
   if(!l.innerHTML)l.remove()}
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='crnm'){e.preventDefault();crRename(S.creator,e.target.value);return}if(e.key=='Enter'&&e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):null;renderDet();return}if(e.key=='Enter'&&(e.target.id=='crsu'||e.target.id=='crsl')){const b=document.querySelector('[data-a=crsadd]');b&&b.click();return}if(e.key=='Enter'&&e.target.id=='src'){e.target.blur();return}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='crnm'){e.preventDefault();crRename(S.creator,e.target.value);return}if(e.key=='Enter'&&e.target.id=='bsrc'){e.target.blur();return}if(e.key=='Enter'&&(e.target.id=='crsu'||e.target.id=='crsl')){const b=document.querySelector('[data-a=crsadd]');b&&b.click();return}if(e.key=='Enter'&&e.target.id=='src'){e.target.blur();return}});
 document.addEventListener('keydown',e=>{const inp=e.target.closest&&e.target.closest('input,textarea,select');
   if(S.swOpen&&SWS.zoom&&!inp){if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();const L=swZoomList(),n=L.indexOf(SWS.zoom)+(e.key=='ArrowLeft'?-1:1);if(L[n])swZoomSet(L[n]);return}
     if(e.key=='Escape'){SWS.zoom=null;document.querySelectorAll('#cards .zon').forEach(c=>c.classList.remove('zon'));renderDet();return}}
@@ -905,10 +912,11 @@ function crList(pk){const v=pk.querySelector('input').value.trim(),q=v.toLowerCa
 async function setCreator(ids,name){for(const i of ids){const x=byId(i),auto=(()=>{const y={...x,creator_fix:null};return creatorOf(y)})();await patch(i,{creator_fix:!name||name==auto?null:name})}await refreshAll()}
 async function pkChoose(pk,on){if(pk.dataset.pk.startsWith('cr')){const v=(on&&on.dataset.cr)||pk.querySelector('input').value.trim();const l=pk.querySelector('.pkl');l&&l.remove();
     if(pk.dataset.pk=='crm'){if(v)await crRename(S.creator,v,true);return}
-    await setCreator(pk.dataset.pk=='cr'?[[...S.sel][0]]:[...S.sel],v);if(pk.dataset.pk=='crb')pk.querySelector('input').value='';return}const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
-  if(pk.dataset.pk=='bulk'){if(!id&&!v)return;if(!id){const ex=S.tags.find(t=>tpath(t.id)==v||(!/[>›]/.test(v)&&t.name==v&&(t.kind||'')==ctxKind(pk)));if(ex)id=ex.id}
+    if(pk.dataset.pk=='cr'||pk.dataset.pk=='crb'){S.pcr=v;return renderDet()}
+    await setCreator([...S.sel],v);return}const inp=pk.querySelector('input'),v=inp.value.trim();let id=on&&on.dataset.id;
+  if(pk.dataset.pk=='bulk'||pk.dataset.pk=='one'){if(!id&&!v)return;if(!id){const ex=S.tags.find(t=>tpath(t.id)==v||(!/[>›]/.test(v)&&t.name==v&&(t.kind||'')==ctxKind(pk)));if(ex)id=ex.id}
     if(id){const cf=conflictsOf(id);S.pend=S.pend.filter(p=>!(p.id&&cf.has(p.id)));const have=new Set([...S.sel].flatMap(i=>TOF[i]||[]));cf.forEach(t=>{if(have.has(t))S.prm.add(t)})}
-    if(!S.pend.some(p=>id?p.id==id:p.v==v))S.pend.push(id?{id}:{v,kind:ctxKind(pk)});if(id)S.prm.delete(id);inp.value='';renderDet();const ni=document.querySelector('.pk[data-pk="bulk"] input');ni&&ni.focus();return}
+    if(!S.pend.some(p=>id?p.id==id:p.v==v))S.pend.push(id?{id}:{v,kind:ctxKind(pk)});if(id)S.prm.delete(id);inp.value='';renderDet();const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus();return}
   if(!id){if(!v)return;id=await ensurePath(v,ctxKind(pk))}if(!id)return;inp.value='';const l=pk.querySelector('.pkl');l&&l.remove();
   const ids=pk.dataset.pk=='one'?[[...S.sel][0]]:[...S.sel];await addTag(ids,id);const ni=document.querySelector(`.pk[data-pk="${pk.dataset.pk}"] input`);ni&&ni.focus()}
 /* '길이>롱'을 kind 가지(또는 공통) 아래에 차례로 만들기. 첫 칸이 종류 이름('헤어')이나 '공통'이면 그 가지로 */
@@ -958,14 +966,14 @@ document.addEventListener('change',async e=>{if(e.target.id=='so'){S.sort=e.targ
   if(e.target.id=='eadir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eaScan(fl);EATH.clear();S.top=1;render()}catch(err){alert(err.message);say('')}return}
   if(e.target.id=='lkg'||e.target.id=='lkf'){const x=byId([...S.sel][0]),w=e.target.id=='lkg'?{g:e.target.checked}:{f:e.target.checked},lb=lockLabel(w);
     if(!confirm(`${lb} — 파일을 고쳐 저장할까요?\n원본은 sscc_원본에 보관해요. (게임은 꺼 둔 상태에서)`)){e.target.checked=!e.target.checked;return}return lockApply([x.id],w,lb)}
-  if(e.target.id=='bkfix'){S.pkind=e.target.value;return renderDet()}
   {const a=e.target.dataset&&e.target.dataset.a;
    if(a=='swkeep'){const i=+e.target.dataset.i;e.target.checked?SWS.keep.add(i):SWS.keep.delete(i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
    if(a=='swsel'){const i=+e.target.dataset.i,v=e.target.value;v?SWS.assign.set(i,+v):SWS.assign.delete(i);if(v)SWS.keep.add(i);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
    if(a=='swfix'){SWS.fix=e.target.checked;const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}
    if(a=='swfill'){const tag=+e.target.dataset.k;if(e.target.checked){const src=await SW.pickSource(SWS.A,SW.EA_BY_TAG[tag]);if(src==null){e.target.checked=false;return alert('다시 칠할 텍스처가 이 파일 안에 없어요 (EA 텍스처 참조 헤어).')}SWS.fill.set(tag,src)}else SWS.fill.delete(tag);const sc=$('#grid').scrollTop;renderCards();$('#grid').scrollTop=sc;return swPreviews()}}
   if(e.target.id=='crkadd'){const v=e.target.value;if(!v)return;const c=CRI[S.creator]||{kinds:[]};await saveCreator(S.creator,{kinds:[...new Set([...(c.kinds||[]),v])]});return renderDet()}
-  if(e.target.id=='src'||e.target.id=='srcd'){const id=[...S.sel][0],v=e.target.value.trim();await patch(id,e.target.id=='src'?{src:v||null}:{src_date:v||null});return refreshAll()}
+  if(e.target.id=='src'||e.target.id=='srcd'){const x=byId([...S.sel][0]),v=e.target.value.trim();if(e.target.id=='src'){const n=v&&!/^https?:/i.test(v)?'https://'+v:v;S.psrc=n==(x.src||'')?undefined:n}else S.psrcd=v==(x.src_date||'')?undefined:v;return renderDet()}
+  if(e.target.id=='bsrc'){const v=e.target.value.trim();S.psrc=v?(/^https?:/i.test(v)?v:'https://'+v):undefined;return renderDet()}
   if(e.target.id=='crsu'){return}
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
@@ -1038,27 +1046,26 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'tren':{e.stopPropagation();const t=TAGS[id],n=prompt('새 이름',t.name);if(!n||!n.trim()||n.trim()==t.name)return;await Core.rest(`sscc_tag?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({name:n.trim()})});t.name=n.trim();idx();renderSide();return renderDet()}
   case'tdel':{e.stopPropagation();const D=desc(id),n=S.it.filter(r=>D.has(r.tag_id)).length;if(!confirm(`태그 「${tpath(id)}」${D.size>1?`와 하위 태그 ${D.size-1}개`:''}를 지울까요?${n?`\n붙어 있던 ${n}곳에서 빠져요(CC 파일은 그대로).`:''}`))return;
     await Core.rest(`sscc_tag?id=eq.${id}`,{method:'DELETE'});S.tags=S.tags.filter(t=>!D.has(t.id));S.it=S.it.filter(r=>!D.has(r.tag_id));D.forEach(t=>S.tf.delete(t));idx();break}
-  case'pick':{const L=list().map(x=>x.id);
+  case'pick':{if(dirty()&&!confirm('저장 안 한 변경이 있어요. 저장하지 않고 다른 CC로 갈까요?'))return;const L=list().map(x=>x.id);
     if(e.shiftKey&&S.last){const i=L.indexOf(S.last),j=L.indexOf(id);if(i>=0&&j>=0){const[x,y]=i<j?[i,j]:[j,i];if(!e.ctrlKey&&!e.metaKey)S.sel.clear();L.slice(x,y+1).forEach(v=>S.sel.add(v))}}
     else if(S.multi||e.ctrlKey||e.metaKey||e.target.classList.contains('ck')){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.last=id}
     else{S.sel.clear();S.sel.add(id);S.last=id}
     selClasses();renderTool();renderDet();if(innerWidth<=700&&S.sel.size==1)$('#main').className='m-det';return}
-  case'selnone':S.sel.clear();selClasses();renderTool();return renderDet();
+  case'selnone':if(dirty()&&!confirm('저장 안 한 변경이 있어요. 버릴까요?'))return;S.sel.clear();selClasses();renderTool();return renderDet();
   case'selall':list().forEach(x=>S.sel.add(x.id));selClasses();renderTool();return renderDet();
   case'multi':S.multi=!S.multi;if(!S.multi&&S.sel.size>1){S.sel.clear();renderDet()}selClasses();return renderTool();
   case'untagall':S.prm.has(id)?S.prm.delete(id):S.prm.add(id);return renderDet();
   case'pendrm':S.pend.splice(+b.dataset.i,1);return renderDet();
-  case'tagcancel':S.pend=[];S.prm=new Set();S.pkind='';S.psrc=null;return renderDet();
+  case'tagcancel':stReset();return renderDet();
   case'tagsave':{const ids=[...S.sel];b.disabled=true;b.textContent='저장하는 중…';
-    try{for(const p of S.pend){const tid=p.id||await ensurePath(p.v,S.pkind||p.kind);if(tid)conflictsOf(tid).forEach(t=>S.prm.add(t));if(tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));
+    try{for(const p of S.pend){const tid=p.id||await ensurePath(p.v,p.kind);if(tid)conflictsOf(tid).forEach(t=>S.prm.add(t));if(tid){const rows=ids.filter(i=>!(TOF[i]||[]).includes(tid)).map(i=>({item_id:i,tag_id:tid,user_id:uid()}));
           if(rows.length){await Core.rest('sscc_item_tag?on_conflict=item_id,tag_id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});S.it.push(...rows.map(r=>({item_id:r.item_id,tag_id:r.tag_id})));idx()}}}
         for(const tid of S.prm)await Core.rest(`sscc_item_tag?tag_id=eq.${tid}&item_id=in.(${ids.join(',')})`,{method:'DELETE'});
-        if(S.psrc)await Core.rest(`sscc_item?id=in.(${ids.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({src:S.psrc})});
-        if(S.pkind){const v=S.pkind,same=ids.filter(i=>byId(i).kind==v),diff=ids.filter(i=>byId(i).kind!=v);
-          if(same.length)await Core.rest(`sscc_item?id=in.(${same.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:null})});
-          if(diff.length)await Core.rest(`sscc_item?id=in.(${diff.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind_fix:v})})}
+        const o={};if(S.psrc!==undefined)o.src=S.psrc||null;if(S.psrcd!==undefined)o.src_date=S.psrcd||null;if(S.pmemo!==undefined)o.memo=S.pmemo||null;
+        if(Object.keys(o).length)await Core.rest(`sscc_item?id=in.(${ids.join(',')})`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...o,updated_at:new Date().toISOString()})});
+        if(S.pcr!==undefined)for(const i of ids){const x=byId(i),auto=creatorOf({...x,creator_fix:null}),nm=S.pcr.trim();await Core.rest(`sscc_item?id=eq.${i}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({creator_fix:!nm||nm==auto?null:nm})})}
     }catch(err){alert('저장 실패: '+err.message)}
-    S.pend=[];S.prm=new Set();S.pkind='';S.psrc=null;S.sel.clear();S.last=null;S.pk=null;await refreshAll();selClasses();renderTool();renderDet();say(`${ids.length}개에 저장했어요 · 선택은 풀었어요`);return}
+    stReset();S.sel.clear();S.last=null;S.pk=null;await refreshAll();selClasses();renderTool();renderDet();say(`${ids.length}개에 저장했어요 · 선택은 풀었어요`);return}
   case'untag':return rmTag([[...S.sel][0]],id);
   case'bulkrm':{const ids=[...S.sel],ts=[...new Set(ids.flatMap(i=>TOF[i]||[]))];if(!ts.length)return alert('선택한 CC에 붙은 태그가 없어요');
     const n=prompt('뺄 태그 번호\n'+ts.map((t,i)=>`${i+1}. ${tpath(t)}`).join('\n'));const t=ts[(+n||0)-1];if(t)await rmTag(ids,t);return}
