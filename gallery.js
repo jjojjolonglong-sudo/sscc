@@ -34,6 +34,7 @@ const venc=n=>{n=BigInt(n);const o=[];do{let x=Number(n&127n);n>>=7n;if(n)x|=128
 function hbRead(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);if(dv.getUint32(0,true)!==2)throw new Error('모르는 가족 파일 형식이에요');
   const N=dv.getUint32(12,true),pa=16,pe=16+N;if(pe>b.length)throw new Error('가족 파일 길이가 맞지 않아요');
   const hh=sc(b,pa,pe).find(z=>z.f==1&&z.w==2);if(!hh)throw new Error('가족 정보를 못 찾았어요');const sims=[];
+  const hn=sc(b,hh.a,hh.c).find(z=>z.f==3&&z.w==2),name=hn?td.decode(b.subarray(hn.a,hn.c)):'';
   for(const x of sc(b,hh.a,hh.c)){if(x.f!=6||x.w!=2)continue;const L=sc(b,x.a,x.c),g=f=>L.find(z=>z.f==f),idF=L.find(z=>z.f==1&&z.w==1);
     const str=f=>{const z=L.find(q=>q.f==f&&q.w==2);return z?td.decode(b.subarray(z.a,z.c)):''},gd=L.find(z=>z.f==7&&z.w==0);
     const at=L.find(z=>z.f==30&&z.w==2),t10=at&&sc(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&sc(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
@@ -41,19 +42,27 @@ function hbRead(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);if(
     const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}
     const P=tr.has(136875),I=tr.has(136874);
     sims.push({id:idF?dv.getBigUint64(idF.a,true).toString():'',first:str(5),last:str(6),male:gd?Number(gd.v)==4096:null,tl:!!t1,opt:o,repro:P&&I?'both':P?'preg':I?'impreg':(tr.has(137716)||tr.has(137717))?'none':null})}
-  return{sims}}
+  return{name,sims}}
 /* 고친 곳(ed: {lo,hi,b})을 넣고 감싼 칸 길이를 다시 셈 */
+/* ed.app = 그 칸 안 맨 끝에 새 칸 덧붙이기(없던 이름 칸 등) */
+const cat=a=>{const n=a.reduce((t,c)=>t+c.length,0),r=new Uint8Array(n);let q=0;for(const c of a){r.set(c,q);q+=c.length}return r};
+const te=new TextEncoder(),strF=(f,t)=>{const v=te.encode(t);return cat([Uint8Array.from(venc((f<<3)|2)),Uint8Array.from(venc(v.length)),v])};
+function setStr(L,f,t,x,ed){const z=L.find(q=>q.f==f&&q.w==2);if(z)ed.push({lo:z.a,hi:z.c,b:te.encode(t)});else if(t)ed.push({lo:x.a,hi:x.c,app:true,b:strF(f,t)})}
 function rebuild(b,s,e,ed){const out=[];let p=s;
-  for(const x of sc(b,s,e)){const mine=ed.filter(z=>z.lo>=x.a&&z.hi<=x.c&&!(z.lo==x.a&&z.hi==x.c&&x.w!=2));
+  for(const x of sc(b,s,e)){if(x.w!=2)continue;const mine=ed.filter(z=>z.lo>=x.a&&z.hi<=x.c);
     if(!mine.length){continue}
     out.push(b.subarray(p,x.h));const hd=venc((x.f<<3)|2);let body;
-    const ex=mine.find(z=>z.lo==x.a&&z.hi==x.c);body=ex?ex.b:rebuild(b,x.a,x.c,mine);
+    const own=z=>z.lo==x.a&&z.hi==x.c,ex=mine.find(z=>own(z)&&!z.app);
+    if(ex)body=ex.b;else{const inner=mine.filter(z=>!own(z));body=inner.length?rebuild(b,x.a,x.c,inner):b.subarray(x.a,x.c);const ap=mine.filter(z=>own(z)&&z.app);if(ap.length)body=cat([body,...ap.map(z=>z.b)])}
     out.push(Uint8Array.from([...hd,...venc(body.length)]),body);p=x.c}
   out.push(b.subarray(p,e));const n=out.reduce((a,c)=>a+c.length,0),r=new Uint8Array(n);let q=0;for(const c of out){r.set(c,q);q+=c.length}return r}
-function hbWrite(b,changes){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=dv.getUint32(12,true),pa=16,pe=16+N;
-  const hh=sc(b,pa,pe).find(z=>z.f==1&&z.w==2),C=new Map(changes.map(c=>[String(c.id),c])),ed=[],done=new Set();
-  for(const x of sc(b,hh.a,hh.c)){if(x.f!=6||x.w!=2)continue;const L=sc(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
+function hbWrite(b,changes,hname){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=dv.getUint32(12,true),pa=16,pe=16+N;
+  const hh=sc(b,pa,pe).find(z=>z.f==1&&z.w==2),C=new Map(changes.map(c=>[String(c.id),c])),ed=[],done=new Set(),HL=sc(b,hh.a,hh.c);
+  if(hname!==undefined)setStr(HL,3,hname,hh,ed);
+  for(const x of HL){if(x.f!=6||x.w!=2)continue;const L=sc(b,x.a,x.c),idF=L.find(z=>z.f==1&&z.w==1);if(!idF)continue;
     const id=dv.getBigUint64(idF.a,true).toString(),c=C.get(id);if(!c)continue;done.add(id);
+    if(c.first!==undefined)setStr(L,5,c.first,x,ed);if(c.last!==undefined)setStr(L,6,c.last,x,ed);
+    if(c.repro===undefined&&!c.opt)continue;
     const at=L.find(z=>z.f==30&&z.w==2),t10=at&&sc(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&sc(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
     if(!t1)throw new Error('특성 목록이 없는 심이 있어요');
     let tr=[];let p=t1.a;while(p<t1.c){let r=0,m=1;for(;;){const q=b[p++];r+=(q&127)*m;m*=128;if(q<128)break}tr.push(r)}
@@ -68,8 +77,22 @@ function hbWrite(b,changes){const dv=new DataView(b.buffer,b.byteOffset,b.byteLe
   const ov=new DataView(out.buffer);ov.setUint32(4,dv.getUint32(4,true)+d,true);ov.setUint32(12,np.length,true);
   /* 다시 읽어서 확인 */
   const r=hbRead(out),o=hbRead(b);if(r.sims.length!==o.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
-  for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>s.opt[k]!==c.opt[k]))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+  if(hname!==undefined&&r.name!==hname)throw new Error('확인 실패: 가족 이름이 안 바뀌었어요 — 저장하지 않았어요');
+  for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>s.opt[k]!==c.opt[k])||c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last)throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
   for(const s of o.sims){if(C.has(s.id))continue;const t=r.sims.find(z=>z.id==s.id);if(JSON.stringify(s)!==JSON.stringify(t))throw new Error('확인 실패: 다른 심이 바뀌었어요 — 저장하지 않았어요')}
+  return out}
+
+/* .trayitem(갤러리 목록에 보이는 이름): u32 0 · u32 길이 · protobuf(4 가족 이름 · 10→2→2 심: 3 이름·4 성·5 심 번호) */
+function tiWrite(b,hname,changes){const ed=[],top=sc(b,8,b.length),C=new Map(changes.map(c=>[String(c.id),c]));
+  if(hname!==undefined)setStr(top,4,hname,{a:8,c:b.length},ed);
+  const h=top.find(z=>z.f==10&&z.w==2),c2=h&&sc(b,h.a,h.c).find(z=>z.f==2&&z.w==2);
+  if(c2)for(const x of sc(b,c2.a,c2.c)){if(x.f!=2||x.w!=2)continue;const L=sc(b,x.a,x.c),i=L.find(z=>z.f==5&&z.w==0),c=i&&C.get(String(i.v));if(!c)continue;
+    if(c.first!==undefined)setStr(L,3,c.first,x,ed);if(c.last!==undefined)setStr(L,4,c.last,x,ed)}
+  const top2=ed.filter(z=>z.app&&z.lo==8);/* 맨 위에 덧붙일 칸 */
+  let np=rebuild(b,8,b.length,ed.filter(z=>!(z.app&&z.lo==8)));if(top2.length)np=cat([np,...top2.map(z=>z.b)]);
+  const out=new Uint8Array(8+np.length);out.set(b.subarray(0,8));out.set(np,8);new DataView(out.buffer).setUint32(4,np.length,true);
+  const r=parseTray(out);if(hname!==undefined&&r.name!==hname)throw new Error('확인 실패(목록 파일) — 저장하지 않았어요');
+  for(const c of changes){const s=r.sims.find(z=>String(z.id)==String(c.id));if(s&&(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last))throw new Error('확인 실패(목록 파일) — 저장하지 않았어요')}
   return out}
 
 /* ---------- .hhi·.sgi 그림 (24바이트 머리 + 8바이트 반복 XOR JPEG, 안의 ALFA 조각은 배경 마스크) ---------- */
@@ -120,37 +143,43 @@ async function edOpen(h){const f=await hbFile(h).h.getFile(),b=new Uint8Array(aw
   const r=hbRead(b);GL.ed={id:h.id,r,b,mt:f.lastModified,sz:f.size,ch:new Map(),sel:new Set(),orig:await hasOrig(h)};renderCards();renderDet()}
 const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
 const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'?e.repro!==undefined:!!(e.opt&&k in e.opt))};
-function eSet(s,k,v){const M=GL.ed.ch;let e=M.get(s.id)||{};if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}else{e.opt=e.opt||{};if(v===s.opt[k])delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
-  if(e.repro===undefined&&!e.opt)M.delete(s.id);else M.set(s.id,e)}
-function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),r=E2.r,ns=E2.sel.size,n=E2.ch.size;
+function eSet(s,k,v){const M=GL.ed.ch;let e=M.get(s.id)||{};if(k=='first'||k=='last'){if(v===s[k])delete e[k];else e[k]=v}else if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}else{e.opt=e.opt||{};if(v===s.opt[k])delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
+  if(e.repro===undefined&&!e.opt&&e.first===undefined&&e.last===undefined)M.delete(s.id);else M.set(s.id,e)}
+const nmV=(s,k)=>{const e=GL.ed.ch.get(s.id);return e&&e[k]!==undefined?e[k]:s[k]};
+const edN=()=>GL.ed.ch.size+(GL.ed.hn!==undefined?1:0);
+function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),r=E2.r,ns=E2.sel.size,n=E2.ch.size,nn=edN();
+  const nmc=(s,k)=>{const e=E2.ch.get(s.id),c=e&&e[k]!==undefined;return`<input class="gnm${c?' chg':''}" data-gn=${k} data-gs=${s.id} value="${E(nmV(s,k))}" placeholder="${k=='first'?'이름':'성'}">`};
   const face=s=>{const j=h.sims.findIndex(t=>String(t.id)==s.id||(t.first==s.first&&t.last==s.last));return j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}" alt="">`:''};
   const cell=(s,k)=>{const v=eVal(s,k),c=eCh(s,k)?' chg':'',dis=s.tl?'':'disabled';
     if(k=='repro')return`<td class="${c.trim()}"><select data-gk=repro data-gs=${s.id} ${dis}>${s.repro==null&&!eCh(s,k)?'<option value="">—</option>':''}${['preg','impreg','none'].map(x=>`<option value=${x} ${v==x?'selected':''}>${RL[x]}</option>`).join('')}${v=='both'?'<option value=both selected>'+RL.both+'</option>':''}</select></td>`;
     return`<td class="${c.trim()}"><input type=checkbox data-gk=${k} data-gs=${s.id} ${v?'checked':''} ${dis}>${v==null&&!eCh(s,k)?'<span class=mut>?</span>':''}</td>`};
   const all=r.sims.filter(s=>s.tl);
-  C.innerHTML=`<div class=gled><div class=gledh><button data-a=gledx>‹ 갤러리</button><b>${E(h.name||'(이름 없음)')}</b><span class=mut>심 옵션 편집 · 체크 = 켬, ? = 파일에 값 없음</span></div>
+  C.innerHTML=`<div class=gled><div class=gledh><button data-a=gledx>‹ 갤러리</button><label class=ghn>가족 이름<input class="gnm${E2.hn!==undefined?' chg':''}" id=ghn value="${E(E2.hn!==undefined?E2.hn:r.name)}"></label><span class=mut>심 편집 · 체크 = 켬, ? = 파일에 값 없음</span></div>
    <div class=edbulk><b>고른 ${ns}명에게</b><label><span>임신</span><select id=gb_repro><option value="">그대로</option>${['preg','impreg','none'].map(x=>`<option value=${x}>${RL[x]}</option>`).join('')}</select></label>
     ${EDC.map(([k,l])=>`<label><span>${l}</span><select id=gb_${k}><option value="">그대로</option><option value=1>켬</option><option value=0>끔</option></select></label>`).join('')}
     <button data-a=glea ${ns?'':'disabled'}>고른 심에 적용</button></div>
-   <div class=edtw><table class=edt><thead><tr><th><input type=checkbox data-gall ${all.length&&all.every(s=>E2.sel.has(s.id))?'checked':''}></th><th></th><th>심</th><th>임신</th>${EDC.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
-   ${r.sims.map(s=>`<tr class="${s.tl?'':'off'}${E2.sel.has(s.id)?' on':''}"><td><input type=checkbox data-gsel=${s.id} ${s.tl?'':'disabled'} ${E2.sel.has(s.id)?'checked':''}></td><td class=fc>${face(s)}</td><th>${E([s.first,s.last].filter(Boolean).join(' ')||'(이름 없음)')}<span class=mut>${s.male==null?'':s.male?'남':'여'}</span></th>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`).join('')}
+   <div class=edtw><table class=edt><thead><tr><th><input type=checkbox data-gall ${all.length&&all.every(s=>E2.sel.has(s.id))?'checked':''}></th><th></th><th>이름</th><th>성</th><th></th><th>임신</th>${EDC.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+   ${r.sims.map(s=>`<tr class="${s.tl?'':'off'}${E2.sel.has(s.id)?' on':''}"><td><input type=checkbox data-gsel=${s.id} ${s.tl?'':'disabled'} ${E2.sel.has(s.id)?'checked':''}></td><td class=fc>${face(s)}</td><td class=nmc>${nmc(s,'first')}</td><td class=nmc>${nmc(s,'last')}</td><td class=mut>${s.male==null?'':s.male?'남':'여'}</td>${cell(s,'repro')}${EDC.map(([k])=>cell(s,k)).join('')}</tr>`).join('')}
    </tbody></table></div>
    <p class=mut style="font-size:12px;line-height:1.6">바꾼 칸은 노랗게 보여요. 처음 저장할 때 원래 파일을 <b>${ODIR}/Tray</b>에 한 번 보관해요. 게임을 끈 상태에서 하세요.${r.sims.some(s=>!s.tl)?' 회색 줄은 특성 목록이 없는 심이라 고칠 수 없어요.':''}</p>
-   <div class=bar>${E2.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<span class=sp></span><button data-a=gleclr ${n?'':'disabled'}>바꾼 것 모두 취소</button><button class=pri data-a=glego ${n?'':'disabled'}>${n}명 저장</button></div></div>`;
+   <div class=bar>${E2.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<span class=sp></span><button data-a=gleclr ${nn?'':'disabled'}>바꾼 것 모두 취소</button><button class=pri data-a=glego ${nn?'':'disabled'}>${n?n+'명 ':''}${E2.hn!==undefined?(n?'· 가족 이름 ':'가족 이름 '):''}저장</button></div></div>`;
   fillImgs(C)}
 async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);if(!(await needWrite()))return;
   const fh=fe.h,cur=await fh.getFile();if(cur.lastModified!==E2.mt||cur.size!==E2.sz)return alert('파일이 그사이 바뀌었어요(게임에서 다시 저장했나요?). ‹ 갤러리로 나갔다가 다시 열어 주세요.');
-  const ch=[...E2.ch].map(([id,e])=>({id,...(e.repro!==undefined?{repro:e.repro}:{}),...(e.opt?{opt:e.opt}:{})}));
-  if(!confirm(`「${h.name}」 가족 ${ch.length}명의 설정을 파일에 써요.\n게임은 꺼져 있나요?`))return;
-  let out;try{out=hbWrite(E2.b,ch)}catch(e){return alert(e.message)}
-  try{const od=await origDir(true);let has=true;try{await od.getFileHandle(fe.n)}catch(e){has=false}
-    if(!has){const w=await(await od.getFileHandle(fe.n,{create:true})).createWritable();await w.write(cur);await w.close()}
-    const w=await fh.createWritable();await w.write(out);await w.close()}catch(e){return alert('저장하지 못했어요: '+e.message)}
-  say(`「${h.name}」 ${ch.length}명 저장했어요`);await edOpen(h)}
+  const ch=[...E2.ch].map(([id,e])=>({id,...(e.repro!==undefined?{repro:e.repro}:{}),...(e.opt?{opt:e.opt}:{}),...(e.first!==undefined?{first:e.first}:{}),...(e.last!==undefined?{last:e.last}:{})}));
+  const hn=E2.hn,nmCh=ch.filter(c=>c.first!==undefined||c.last!==undefined),ti=h.files.find(f=>f.x==='trayitem');
+  if(!confirm(`「${h.name}」 가족${ch.length?' '+ch.length+'명 정보':''}${hn!==undefined?(ch.length?'와 ':'의 ')+'가족 이름':''}을 파일에 써요.\n게임은 꺼져 있나요?`))return;
+  let out,tout=null,tcur=null;try{out=hbWrite(E2.b,ch,hn);if(hn!==undefined||nmCh.length){tcur=await ti.h.getFile();tout=tiWrite(new Uint8Array(await tcur.arrayBuffer()),hn,nmCh)}}catch(e){return alert(e.message)}
+  try{const od=await origDir(true),keep=async(n,f)=>{let has=true;try{await od.getFileHandle(n)}catch(e){has=false}if(!has){const w=await(await od.getFileHandle(n,{create:true})).createWritable();await w.write(f);await w.close()}};
+    await keep(fe.n,cur);if(tout)await keep(ti.n,tcur);
+    let w=await fh.createWritable();await w.write(out);await w.close();
+    if(tout){w=await ti.h.createWritable();await w.write(tout);await w.close()}}catch(e){return alert('저장하지 못했어요: '+e.message)}
+  say(`「${hn!==undefined?hn:h.name}」 저장했어요`);const id=h.id;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await edOpen(h2)}else{GL.ed=null;rerender()}}
 async function edOrig(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);
   if(!confirm(`「${h.name}」 가족 파일을 처음 보관한 원본으로 되돌릴까요?\n그 뒤에 고친 옵션은 모두 없어져요. 게임은 꺼 두세요.`))return;if(!(await needWrite()))return;
-  try{const od=await origDir(false),src=await(await od.getFileHandle(fe.n)).getFile(),w=await fe.h.createWritable();await w.write(src);await w.close();await od.removeEntry(fe.n)}catch(e){return alert('되돌리지 못했어요: '+e.message)}
-  say('원본으로 되돌렸어요');await edOpen(h)}
+  try{const od=await origDir(false);for(const f of [fe,h.files.find(x=>x.x==='trayitem')]){let src;try{src=await(await od.getFileHandle(f.n)).getFile()}catch(e){continue}
+      const w=await f.h.createWritable();await w.write(src);await w.close();await od.removeEntry(f.n)}}catch(e){return alert('되돌리지 못했어요: '+e.message)}
+  say('원본으로 되돌렸어요');const id=h.id;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await edOpen(h2)}else{GL.ed=null;rerender()}}
 function renderTool(){$('#tool').innerHTML=`<input type=search id=glq placeholder="가족·심 이름 찾기" value="${E(GL.q)}">
 <span class=mut id=cnt></span><span class=sp></span><button data-a=glreload>다시 읽기</button>`}
 async function renderCards(){const g=$('#grid');g.classList.remove('swm','mcm');g.classList.add('glm');const C=$('#cards');
@@ -190,14 +219,14 @@ async function move(h,toQ){if(!(await needWrite()))return false;const src=await 
 async function onClick(a,b){const k=b.dataset.k;
   switch(a){
   case'glopt':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;try{await edOpen(h)}catch(e){alert('가족 파일을 못 읽었어요: '+e.message)}return}
-  case'gledx':if(GL.ed&&GL.ed.ch.size&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 나갈까요?'))return;GL.ed=null;return renderCards();
-  case'gleclr':GL.ed.ch.clear();return renderEd();
+  case'gledx':if(GL.ed&&edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 나갈까요?'))return;GL.ed=null;return renderCards();
+  case'gleclr':GL.ed.ch.clear();delete GL.ed.hn;return renderEd();
   case'glego':return edSave();
   case'glorig':return edOrig();
   case'glea':{const v={},rp=$('#gb_repro').value;EDC.forEach(([k])=>{const x=$('#gb_'+k).value;if(x!=='')v[k]=x=='1'});
     if(!rp&&!Object.keys(v).length)return alert('바꿀 값을 하나 이상 고르세요');
     for(const id of GL.ed.sel){const s=GL.ed.r.sims.find(z=>z.id==id);if(!s||!s.tl)continue;if(rp)eSet(s,'repro',rp);for(const kk in v)eSet(s,kk,v[kk])}return renderEd()}
-  case'glpick':if(GL.ed){if(GL.ed.ch.size&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 다른 가족을 볼까요?'))return;GL.ed=null;GL.sel=k;renderCards();return renderDet()}GL.sel=GL.sel==k?null:k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));renderDet();return;
+  case'glpick':if(GL.ed){if(edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 다른 가족을 볼까요?'))return;GL.ed=null;GL.sel=k;renderCards();return renderDet()}GL.sel=GL.sel==k?null:k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));renderDet();return;
   case'glreload':GL.list=null;GL.url.forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u)));GL.url.clear();return rerender();
   case'glquar':case'glrestore':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;
     if(a=='glquar'&&!confirm(`「${h.name}」 가족(${h.sims.length}명)을 라이브러리에서 빼서 ${QDIR}/Tray로 옮길까요?\n(나중에 「격리한 가족」에서 복원할 수 있어요)`))return;
@@ -210,6 +239,8 @@ document.addEventListener('input',e=>{if(e.target.id=='glq'){GL.q=e.target.value
 document.addEventListener('change',e=>{const t=e.target;if(GL.ed&&t.closest&&t.closest('.gled')){const r=GL.ed.r,S2=id=>r.sims.find(z=>z.id==id);
     if(t.dataset.gsel){t.checked?GL.ed.sel.add(t.dataset.gsel):GL.ed.sel.delete(t.dataset.gsel);return renderEd()}
     if(t.hasAttribute('data-gall')){r.sims.filter(s=>s.tl).forEach(s=>t.checked?GL.ed.sel.add(s.id):GL.ed.sel.delete(s.id));return renderEd()}
+    if(t.dataset.gn){eSet(S2(t.dataset.gs),t.dataset.gn,t.value.trim());return renderEd()}
+    if(t.id=='ghn'){const v=t.value.trim();if(v===r.name)delete GL.ed.hn;else GL.ed.hn=v;return renderEd()}
     if(t.dataset.gk){eSet(S2(t.dataset.gs),t.dataset.gk,t.dataset.gk=='repro'?t.value:t.checked);return renderEd()}}if(e.target.id=='gls'){GL.sort=e.target.value;renderCards()}if(e.target.id=='glqv'){GL.showQ=e.target.checked;GL.sel=null;renderCards();renderDet()}});
 G.GLUI={renderTool,renderCards,renderDet,onClick,count:()=>GL.list?GL.list.filter(h=>!h.q).length:'',_:GL,parseTray};
 })(window);
