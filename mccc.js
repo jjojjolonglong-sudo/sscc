@@ -346,7 +346,7 @@ const J=v=>JSON.stringify(v);
 const isNumObj=v=>v&&typeof v=='object'&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=='number');
 async function findCfg(dir,pre,dep){for await(const[n,h]of dir.entries()){if(h.kind==='file'&&n.toLowerCase()==='mc_settings.cfg')return pre+n;}
   for await(const[n,h]of dir.entries()){if(h.kind==='directory'&&dep<6){const r=await findCfg(h,pre+n+'/',dep+1);if(r)return r}}return null}
-async function fh(parts){const a=parts.split('/'),nm=a.pop();return (await dirAt(S.root,a,false)).getFileHandle(nm)}
+async function fh(parts){const a=parts.split('/'),nm=a.pop();return (await dirAt(S.mr,a,false)).getFileHandle(nm)}
 /* 설정 파일 찾기: ① 이 PC에 기억한 파일 ② Mods 바로 안 ③ Mods 하위 폴더 — 못 찾으면 직접 고르기 */
 let MCP=null;
 function mcLoad(force){if(MCP)return MCP;if(!force&&(MC.cfg||MC.err))return Promise.resolve();
@@ -354,7 +354,7 @@ function mcLoad(force){if(MCP)return MCP;if(!force&&(MC.cfg||MC.err))return Prom
   try{try{const f=await (await S.root.getFileHandle('Options.ini')).getFile();MC.iniTxt=await f.text();MC.iniM=f.lastModified;MC.ini=iniParse(MC.iniTxt);MC.iniOrig={...MC.ini}}catch(e){MC.ini=null}
     let h=null,where='';
     try{const k=await idb.get('mc:fh');if(k&&(await k.queryPermission({mode:'read'}))==='granted'){await k.getFile();h=k;where=k.name}}catch(e){}
-    const mods=await S.root.getDirectoryHandle('Mods');
+    const mods=await S.mr.getDirectoryHandle('Mods');
     if(!h){try{h=await mods.getFileHandle('mc_settings.cfg');where='Mods/mc_settings.cfg'}catch(e){}}
     if(!h){say('MCCC 설정 파일을 찾는 중…');const p=await findCfg(mods,'',0);if(p){h=await fh('Mods/'+p);where='Mods/'+p}}
     if(!h){MC.err='Mods 폴더에서 mc_settings.cfg를 못 찾았어요.';return}
@@ -365,7 +365,7 @@ async function readCfg(h,where){const f=await h.getFile();const t=await f.text()
   try{j=JSON.parse(t.replace(/^﻿/,''))}catch(e){throw new Error('파일 내용이 JSON이 아니에요 — '+e.message)}
   MC.h=h;MC.txt=t;MC.mtime=f.lastModified;MC.path=where;MC.cfg=j;MC.orig=JSON.parse(J(j))}
 async function pickCfg(){if(!window.showOpenFilePicker)return alert('이 브라우저는 파일 고르기를 못 해요. PC 크롬·엣지에서 열어 주세요.');
-  let h;try{let st;try{st=await S.root.getDirectoryHandle('Mods')}catch(e){}[h]=await showOpenFilePicker({startIn:st||'documents',types:[{description:'MCCC 설정',accept:{'application/json':['.cfg']}}],excludeAcceptAllOption:false})}catch(e){return}
+  let h;try{let st;try{st=await S.mr.getDirectoryHandle('Mods')}catch(e){}[h]=await showOpenFilePicker({startIn:st||'documents',types:[{description:'MCCC 설정',accept:{'application/json':['.cfg']}}],excludeAcceptAllOption:false})}catch(e){return}
   try{if((await h.requestPermission({mode:'readwrite'}))!=='granted')return alert('파일을 고칠 권한이 필요해요.');
     await readCfg(h,h.name+' (직접 고름)');MC.err='';try{await idb.set('mc:fh',h)}catch(e){}rerender()}catch(e){alert('읽지 못했어요: '+e.message)}}
 function iniParse(t){const o={};t.split(/\r?\n/).forEach(l=>{const x=l.match(/^\s*([^=\[\s][^=]*?)\s*=\s*(.*?)\s*$/);if(x)o[x[1]]=x[2]});return o}
@@ -502,7 +502,7 @@ async function onClick(a,b){const k=b.dataset.k;
   case'mcpick':return pickCfg();
   case'mcsave':return mcSave()}}
 function rerender(){renderMC();renderMCDet();renderSideN()}
-async function backup(name,txt){const d=await dirAt(S.root,[ODIR,'mccc'],true);try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}
+async function backup(name,txt){const d=await dirAt(S.mr,[ODIR,'mccc'],true);try{await d.getFileHandle(name);return}catch(e){}const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(txt);await w.close()}
 async function mcSave(){const ch=changed(),ic=iniChanged();if(!ch.length&&!ic.length)return;if(!(await needWrite()))return;if(ch.length&&(await MC.h.queryPermission({mode:'readwrite'}))!=='granted'&&(await MC.h.requestPermission({mode:'readwrite'}))!=='granted')return alert('설정 파일을 고칠 권한이 필요해요.');
   try{if(ch.length){const h=MC.h,f=await h.getFile();
       if(f.lastModified!==MC.mtime&&!confirm('그사이 MCCC 설정 파일이 바뀌었어요(게임이 켜져 있었나요?).\n지금 내용으로 덮어쓸까요? 「취소」를 누르면 저장하지 않아요.'))return;

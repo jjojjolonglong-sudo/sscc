@@ -41,7 +41,7 @@ async function img(f,max,mode){const b=new Uint8Array(await f.arrayBuffer()),n=(
 function imgUrl(key,fh,max,mode){if(GL.url.has(key))return GL.url.get(key);const p=(async()=>{try{return await img(await fh.getFile(),max,mode)}catch(e){return null}})();GL.url.set(key,p);return p}
 
 /* ---------- 읽기 ---------- */
-async function trayDir(q,create){try{return q?await dirAt(S.root,[QDIR,'Tray'],!!create):await S.root.getDirectoryHandle('Tray')}catch(e){return null}}
+async function trayDir(q,create){try{return q?await dirAt(S.mr,[QDIR,'Tray'],!!create):await S.mr.getDirectoryHandle('Tray')}catch(e){return null}}
 async function scanDir(dir,q){const F=[];if(!dir)return[];for await(const[n,h]of dir.entries()){if(h.kind!=='file')continue;const m=n.match(RX);if(m)F.push({n,h,t:m[1].toLowerCase(),i:m[2].toLowerCase(),x:m[3].toLowerCase(),q})}
   const byLo=new Map();for(const f of F){const k=lo48(f.i);(byLo.get(k)||byLo.set(k,[]).get(k)).push(f)}
   const out=[];for(const f of F){if(f.x!=='trayitem')continue;const hb=F.find(g=>g.x==='householdbinary'&&g.i===f.i);if(!hb)continue;

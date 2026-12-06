@@ -196,7 +196,7 @@ dialog::backdrop{background:#0005}
    ========================================================================= */
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QDIR='sscc_격리',ODIR='sscc_원본';
-const S={crFold:(()=>{try{return!!localStorage.getItem('sscc:crfold')}catch(_){return false}})(),tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',age:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,perm:'',scanning:false};
+const S={crFold:(()=>{try{return!!localStorage.getItem('sscc:crfold')}catch(_){return false}})(),tmulti:(()=>{try{return!!localStorage.getItem('sscc:tmulti')}catch(_){return false}})(),items:[],tags:[],it:[],view:'all',kind:'',gender:'',age:'',tf:new Set(),creator:'',crAll:false,q:'',sort:'new',sel:new Set(),last:null,open:new Set(JSON.parse(localStorage.getItem('sscc:open')||'[]')),root:null,mr:null,off:new Set((()=>{try{return JSON.parse(localStorage.getItem('sscc:off')||'[]')}catch(_){return[]}})()),perm:'',scanning:false};
 const uid=()=>Core.ses()&&Core.ses().user.id;
 const fmt=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
 const say=t=>{const m=$('#scanmsg');if(m)m.textContent=t||''};
@@ -277,7 +277,7 @@ async function decodeThumb(j){
     const A=x2.getImageData(0,0,W,H).data,P=x.getImageData(0,0,W,H);for(let i=0;i<A.length;i+=4)P.data[i+3]=A[i];x.putImageData(P,0,0)}catch(e){}
   const sz=200,o=document.createElement('canvas');o.width=sz;o.height=sz;const k=Math.min(sz/W,sz/H);o.getContext('2d').drawImage(c,(sz-W*k)/2,(sz-H*k)/2,W*k,H*k);
   return await new Promise(r=>o.toBlob(r,'image/webp',.86))}
-async function fileOf(it){const parts=(it.status=='quarantine'?QDIR+'/':'Mods/')+it.path;let d=S.root;const a=parts.split('/');for(let i=0;i<a.length-1;i++)d=await d.getDirectoryHandle(a[i]);return(await d.getFileHandle(a[a.length-1])).getFile()}
+async function fileOf(it){const parts=(it.status=='quarantine'?QDIR+'/':'Mods/')+it.path;let d=S.mr;const a=parts.split('/');for(let i=0;i<a.length-1;i++)d=await d.getDirectoryHandle(a[i]);return(await gfh(d,a[a.length-1])).getFile()}
 const thQ=[];let thRun=0;
 function thumbUrl(it){const k=thKey(it);if(TH.has(k))return Promise.resolve(TH.get(k));
   return new Promise(res=>{thQ.push({it,k,res});pump()})}
@@ -403,7 +403,7 @@ async function eaToggle(keys,on){const rows=[],gm=eaGmap();for(const k of keys){
   if(!on)for(let a=0;a<keys.length;a+=100)await Core.rest(`sscc_ea_hide?gkey=in.(${keys.slice(a,a+100).map(k=>'"'+k.replace(/"/g,'\\"')+'"').join(',')})`,{method:'DELETE'})}
 async function eaBuild(){await eaFlush();if(!S.root)return alert('The Sims 4 문서 폴더 권한이 필요해요.');const c=EA.cat;if(!c)return;
   const ins=[];for(const g of c.groups)if(EA.hide.has(g.k))ins.push(...g.ins);
-  const mods=await dirAt(S.root,['Mods'],true);
+  const mods=await dirAt(S.mr,['Mods'],true);
   if(!ins.length){try{await mods.removeEntry(EA_HIDER)}catch(e){}EA.built={at:new Date().toISOString(),ver:c.ver,keys:[],n:0};await idb.set('ea:built',EA.built);say('하이더를 지웠어요 — EA 아이템이 모두 다시 보여요');return render()}
   if(!EA.casp)return alert('이번에 앱을 연 뒤 게임 폴더를 아직 안 읽었어요.\n「게임 폴더 다시 읽기」를 먼저 눌러 주세요 (하이더는 지금 게임 파일에서 바로 복사해 만들어요).');
   if(!confirm(`EA 아이템 ${EA.hide.size}개(스와치 ${ins.length}개)를 CAS에서 숨기는 하이더를 Mods에 쓸까요?\n(게임은 꺼 둔 상태에서)`))return;
@@ -448,13 +448,15 @@ const fname=p=>p.split('/').pop().replace(/\.(package|ts4script)$/i,'');
 const folder=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 
 /* ---------------- 스캔: Mods 폴더 전체를 훑어 바뀐 파일만 읽기 ---------------- */
-async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)$/i.test(n)&&n!==EA_HIDER)out.push({path:pre+n,h})}}
+async function walk(dir,pre,out,dep){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(dep<6)await walk(h,pre+n+'/',out,dep+1)}else if(/\.(package|ts4script)(\.smsm-off)?$/i.test(n)&&n!==EA_HIDER){const off=/\.smsm-off$/i.test(n);out.push({path:pre+(off?n.slice(0,-9):n),h,off})}}}
+/* smsm이 이 플레이에서 끈 모드는 파일 이름 끝에 .smsm-off — 경로는 원래 이름으로 다루고, 파일을 열 때만 둘 다 찾아봄 */
+async function gfh(d,nm){try{return await d.getFileHandle(nm)}catch(e){try{return await d.getFileHandle(nm+'.smsm-off')}catch(_){throw e}}}
 /* 한 번에 여러 줄 넣을 때는 모든 줄의 칸 이름이 같아야 해서, 없는 칸은 빈 값으로 채움 */
 const sameKeys=rows=>{const ks=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));return rows.map(r=>{const o={};ks.forEach(k=>o[k]=k in r?r[k]:null);return o})};
 async function scan(){if(S.scanning||!S.root)return;S.scanning=true;render();
-  try{say('파일 목록을 읽는 중…');const mods=await S.root.getDirectoryHandle('Mods');const files=[];await walk(mods,'',files,0);
-    const qf=[];try{const q=await S.root.getDirectoryHandle(QDIR);await walk(q,'',qf,0)}catch(e){}
-    const qset=new Set(qf.map(f=>f.path));
+  try{say('파일 목록을 읽는 중…');const mods=await S.mr.getDirectoryHandle('Mods');const files=[];await walk(mods,'',files,0);
+    const qf=[];try{const q=await S.mr.getDirectoryHandle(QDIR);await walk(q,'',qf,0)}catch(e){}
+    const qset=new Set(qf.map(f=>f.path));S.off=new Set(files.filter(f=>f.off).map(f=>f.path));try{localStorage.setItem('sscc:off',JSON.stringify([...S.off]))}catch(e){}
     const byPath=Object.fromEntries(S.items.map(x=>[x.path,x])),first=!S.items.length,now=new Set(files.map(f=>f.path)),up=[],logs=[];
     let i=0;
     for(const f of files){i++;if(i%10==0){say(`스캔 중… ${i}/${files.length}`);prog(i,files.length)}
@@ -546,7 +548,7 @@ function renderTool(){if(S.view=='gal')return GLUI.renderTool();if(S.view=='ea')
   $('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (파일·내부 이름·태그·메모)" value="${E(S.q)}"><select id=so>${[['new','새로 들어온 순'],['date','파일 날짜순'],['name','이름순'],['size','큰 파일순']].map(([k,l])=>`<option value=${k} ${S.sort==k?'selected':''}>${l}</option>`).join('')}</select>
     <span class=mut id=cnt></span>${S.kind||S.tf.size||S.creator||S.miss?`<span class=fch>${S.miss&&TAGS[S.miss.id]?`<span class=chip>${E(tpath(S.miss.id))} ${S.miss.m=='o'?'겹침':'빠짐'}<button data-a=miss data-id=${S.miss.id} data-m=${S.miss.m}>×</button></span>`:''}${S.kind?`<span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span>`:''}${[...S.tf].filter(t=>TAGS[t]).map(t=>`<span class=chip>${E(tpath(t))}<button data-a=tag data-id=${t}>×</button></span>`).join('')}${S.creator?`<span class=chip>제작자 ${E(CRN[S.creator]||S.creator)}<button data-a=cr data-k="">×</button></span>`:''}<button class=ib data-a=clr style="font-size:12px">모두 해제</button></span>`:''}<span class=sp></span>
     <span id=selbar>${S.multi||n>1?`<b>${n}개 선택</b><button data-a=selall>보이는 것 모두</button>${n?'<button data-a=selnone>선택 해제</button>':''}`:''}<button data-a=multi class="${S.multi?'pri':''}">${S.multi?'고르기 끝':'여러 개 고르기'}</button>${!n&&v=='new'&&counts().new?'<button data-a=allok>새 CC 모두 확인 처리</button>':''}${!n&&v=='missing'&&counts().missing?'<button class=danger data-a=forgetall>보이는 것 모두 목록에서 지우기</button>':''}</span>`}
-function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':'';
+function card(x,C){const b=x.status=='new'?'<span class=bdg>NEW</span>':x.status=='quarantine'?'<span class="bdg q">격리</span>':x.status=='missing'?'<span class="bdg m">사라짐</span>':S.off.has(x.path)?'<span class="bdg m" title="smsm: 지금 플레이에서 끈 CC">꺼짐</span>':'';
   const u=TH.get(thKey(x));
   return`<div class="cd${S.sel.has(x.id)?' sel':''}" data-a=pick data-id=${x.id}>${b}<span class=ck></span><div class=th>${u?`<img src="${u}" alt="">`:u===''?'<span class=ph>그림 없음</span>':''}${swBadge(x)}</div><div class=nm>${E(fname(x.path))}</div><div class=kd>${E([KN[K(x)]||K(x),gTxt(x.gender),x.parts>1?x.parts+'색':''].filter(Boolean).join(' · '))}</div></div>`}
 const swOK=w=>w&&w.ea>=24&&!w.x&&!w.bt;
@@ -624,7 +626,7 @@ function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();
    ${swCAS(x)&&x.lock!=null?`<b>성별 제한</b><span class=lkrow><label><input type=checkbox id=lkg ${x.lock&1?'checked':''}> 반대 성별 금지</label><label><input type=checkbox id=lkf ${x.lock&2?'checked':''}> 반대 체형 금지</label>${x.lock?'<button class=sb data-a=lkfree title="둘 다 풀어서 남녀 모두·모든 체형에 쓸 수 있게">공용으로</button>':'<span class=mut style="font-size:11px">공용</span>'}</span>`:''}
    ${K(x)!='hair'&&swCAS(x)&&x.status!='missing'?`<b>스와치</b><span>${x.parts||1}개<br><button class=sb data-a=v3open>${x.status=='ok'||x.status=='new'?'3D로 보기 · 스와치 정리':'3D로 보기'}</button>${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
    ${K(x)=='hair'?`<b>스와치</b><span>${x.swatch?`${x.swatch.n}개 · EA ${x.swatch.ea}/24${x.swatch.x?` · EA 아님 ${x.swatch.x}`:''}${x.swatch.bt?` · 색 태그 틀림 ${x.swatch.bt}`:''}${x.swatch.ref?' · EA 텍스처 참조':''}`:'<span class=mut>다음 스캔 때 읽어요</span>'}${x.status=='ok'||x.status=='new'?'<br><button class=sb data-a=swopen>스와치 정리</button>':''}${(LOG[x.id]||[]).some(l=>l.changes.some(c=>/^스와치 정리|^원본으로 되돌림|^성별 제한/.test(c)))?'<button class=sb data-a=swrestore>원본으로 되돌리기</button>':''}</span>`:''}
-   <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}</span>
+   <b>폴더</b><span>${E((x.status=='quarantine'?QDIR:'Mods')+(folder(x.path)?'/'+folder(x.path):''))}${S.off.has(x.path)?'<br><span class=mut>지금 플레이에서는 꺼 둠 (smsm 플레이 설정)</span>':''}</span>
    <b>크기</b><span>${fmt(x.size||0)}</span><b>파일 날짜</b><span>${x.mtime?new Date(x.mtime).toLocaleDateString('ko-KR'):''}</span>
    ${x.name?`<b>내부 이름</b><span style="font-size:11px">${E(x.name)}</span>`:''}</div>
    <div class=dl>태그</div><div class=chips>${tg.map(t=>`<span class=chip title="${E(tpath(t))}">${E(TAGS[t]?TAGS[t].name:'?')}<button data-a=untag data-id=${t} title="빼기">×</button></span>`).join('')||'<span class=mut>없음</span>'}</div>
@@ -640,7 +642,7 @@ function renderDet(){const d=$('#det');if(S.view=='gal')return GLUI.renderDet();
 /* ---------------- 스와치 정리 (헤어): swatch.js의 SW로 읽고 고쳐서 같은 자리에 다시 씀, 원본은 sscc_원본에 ---------------- */
 const SWS={};
 const swCAS=x=>!['object','script','mod','bad'].includes(K(x))&&!['object','script','mod','bad'].includes(x.kind);   /* 지금 연 파일의 분석·선택 상태 */
-async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.root,['Mods',...a],false);return d.getFileHandle(nm)}
+async function swFile(x,write){const a=x.path.split('/'),nm=a.pop();const d=await dirAt(S.mr,['Mods',...a],false);return gfh(d,nm)}
 async function swOpen(id){const x=byId(id);if(!x)return;S.swOpen=id;Object.assign(SWS,{hair:K(x)=='hair',A:null,buf:null,keep:null,fill:new Map(),assign:new Map(),guess:null,fix:true,err:'',busy:'파일 읽는 중…',prev:{},zoom:null,rc:[],ed:null});renderCards();
   try{const fh=await swFile(x);const f=await fh.getFile();SWS.buf=await f.arrayBuffer();SWS.mtime=f.lastModified;SWS.A=await SW.analyze(SWS.buf);
     SWS.keep=new Set(SWS.A.sw.map((s,i)=>i));SWS.busy=''}catch(e){SWS.err=e.message;SWS.busy=''}
@@ -757,7 +759,7 @@ async function swPreviews(){const A=SWS.A,id=S.swOpen;if(!A)return;if(!SWS.hair)
   for(const[tag,src]of SWS.fill){if(S.swOpen!==id)return;const k='f'+tag+'_'+src;let p=SWS.prev[k];if(p===undefined){try{p=await SW.fillPreview(A,src,SW.EA_BY_TAG[tag],64)}catch(e){p=null}SWS.prev[k]=p}drawPv(document.getElementById('fp_'+tag),p)}}
 /* 정리한 파일 쓰기: 원본 보관(처음 한 번) → 덮어쓰기 → 다시 읽어 목록 고침 → 변경 내역 */
 async function swCommit(x,buf,r,hair){const fh=await swFile(x);
-  const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+  const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.mr,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
   if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(buf);await w.close()}
   const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
   const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob&&!(await readIndex(nf)).some(e=>e.t===T_CTH))await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}   /* 썸네일이 다 빠졌으면 목록 그림은 예전 것으로 */
@@ -801,7 +803,7 @@ async function lockApply(ids,want,label){let done=0,skip=0;
   for(const id of ids){const x=byId(id);if(!x||!(x.status=='ok'||x.status=='new'))continue;say(`성별 제한 고치는 중… ${done+skip+1}/${ids.length}`);
     try{const fh=await swFile(x),f0=await fh.getFile(),buf=await f0.arrayBuffer(),A=await SW.analyze(buf);
       const r=await SW.rebuild(A,{drop:new Set(),fixTags:false,fill:[],lock:want});if(!r.log.lock){skip++;continue}
-      const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.root,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
+      const a=x.path.split('/'),nm=a.pop(),bd=await dirAt(S.mr,[ODIR,...a],true);let had=true;try{await bd.getFileHandle(nm)}catch(e){had=false}
       if(!had){const bh=await bd.getFileHandle(nm,{create:true}),w=await bh.createWritable();await w.write(buf);await w.close()}
       const ob=await idb.get(thKey(x));const w=await fh.createWritable();await w.write(r.bytes);await w.close();
       const nf=await fh.getFile(),c=await classify(nf,x.path);try{if(ob)await idb.set(thKey({...x,size:nf.size,mtime:nf.lastModified}),ob)}catch(e){}
@@ -811,7 +813,7 @@ async function lockApply(ids,want,label){let done=0,skip=0;
   say(`성별 제한: ${done}개 고침${skip?` · ${skip}개는 이미 그대로`:''}`);await refreshAll()}
 const lockLabel=w=>[w.g!=null?(w.g?'반대 성별 금지 켬':'반대 성별 금지 풂'):'',w.f!=null?(w.f?'반대 체형 금지 켬':'반대 체형 금지 풂'):''].filter(Boolean).join(' · ');
 async function swRestore(){const x=byId([...S.sel][0]);if(!x)return;const a=x.path.split('/'),nm=a.pop();
-  let src;try{src=await (await dirAt(S.root,[ODIR,...a],false)).getFileHandle(nm)}catch(e){return alert(`${ODIR}에 원본이 없어요.`)}
+  let src;try{src=await (await dirAt(S.mr,[ODIR,...a],false)).getFileHandle(nm)}catch(e){return alert(`${ODIR}에 원본이 없어요.`)}
   if(!confirm('보관해 둔 원본으로 되돌릴까요? (지금 파일은 원본으로 덮어써요)'))return;
   const buf=await (await src.getFile()).arrayBuffer(),fh=await swFile(x),w=await fh.createWritable();await w.write(buf);await w.close();
   const nf=await fh.getFile(),c=await classify(nf,x.path);await patch(x.id,{size:nf.size,mtime:nf.lastModified,...c});
@@ -876,17 +878,24 @@ function renderToolCount(){const c=$('#cnt');if(c)c.textContent=list().length+'�
 const saveOpen=()=>localStorage.setItem('sscc:open',JSON.stringify([...S.open]));
 
 /* ---------------- 파일 옮기기 (격리·복원·삭제) ---------------- */
+/* smsm 플레이 전환(12-06): Mods·Tray·격리·원본 폴더가 「Electronic Arts › smsm_공용」으로 옮겨졌으면 거기를 씀 (S.mr). Options.ini는 플레이마다라 S.root(The Sims 4) */
+async function shareRoot(ask){try{const db=await new Promise(r=>{try{const q=indexedDB.open('smsm-ea',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});if(!db)return null;
+  const ea=await new Promise(r=>{try{const q=db.transaction('h').objectStore('h').get('ea');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});if(!ea)return null;
+  let p=await ea.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await ea.requestPermission({mode:'readwrite'});
+  let sh;try{sh=await ea.getDirectoryHandle('smsm_공용');await sh.getDirectoryHandle('Mods')}catch(e){return p==='granted'?null:(await hasShare(ea)?'perm':null)}
+  return p==='granted'?sh:'perm'}catch(e){return null}}
+async function hasShare(ea){try{for await(const n of ea.keys())if(n=='smsm_공용')return true}catch(e){}return false}
 async function dirAt(root,parts,create){let d=root;for(const p of parts)d=await d.getDirectoryHandle(p,{create});return d}
 async function moveFile(it,toQ){const a=it.path.split('/'),nm=a.pop();
-  const sd=await dirAt(S.root,[toQ?'Mods':QDIR,...a],false),dd=await dirAt(S.root,[toQ?QDIR:'Mods',...a],true),fh=await sd.getFileHandle(nm);
+  const sd=await dirAt(S.mr,[toQ?'Mods':QDIR,...a],false),dd=await dirAt(S.mr,[toQ?QDIR:'Mods',...a],true),fh=await gfh(sd,nm);
   if(typeof fh.move==='function'){try{await fh.move(dd);return}catch(e){}}
-  const f=await fh.getFile(),nh=await dd.getFileHandle(nm,{create:true}),w=await nh.createWritable();await w.write(f);await w.close();await sd.removeEntry(nm)}
-async function needWrite(){if(await S.root.queryPermission({mode:'readwrite'})==='granted')return true;return(await S.root.requestPermission({mode:'readwrite'}))==='granted'}
+  const f=await fh.getFile(),nh=await dd.getFileHandle(fh.name,{create:true}),w=await nh.createWritable();await w.write(f);await w.close();await sd.removeEntry(fh.name)}
+async function needWrite(){if(await S.mr.queryPermission({mode:'readwrite'})==='granted')return true;return(await S.mr.requestPermission({mode:'readwrite'}))==='granted'}
 async function quarantine(ids,back){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');let ok=0,bad=[];
   for(const id of ids){const it=byId(id);try{await moveFile(it,!back);await patch(id,{status:back?'ok':'quarantine'});ok++}catch(e){bad.push(fname(it.path)+': '+e.message)}}
   S.sel.clear();say(`${back?'복원':'격리'} ${ok}개`+(bad.length?` · 실패 ${bad.length}`:''));if(bad.length)alert(bad.join('\n'));render()}
 async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)}」을(를) 완전히 지울까요?\n휴지통으로 가지 않고 바로 지워져서 되돌릴 수 없어요.`))return;
-  if(!(await needWrite()))return;try{const a=it.path.split('/'),nm=a.pop();await(await dirAt(S.root,[QDIR,...a],false)).removeEntry(nm)}catch(e){if(!confirm('파일을 못 지웠어요('+e.message+'). 목록에서만 지울까요?'))return}
+  if(!(await needWrite()))return;try{const a=it.path.split('/'),nm=a.pop();const qd=await dirAt(S.mr,[QDIR,...a],false);await qd.removeEntry((await gfh(qd,nm)).name)}catch(e){if(!confirm('파일을 못 지웠어요('+e.message+'). 목록에서만 지울까요?'))return}
   await Core.rest(`sscc_item?id=eq.${id}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=id);S.it=S.it.filter(r=>r.item_id!=id);idx();S.sel.clear();render()}
 
 /* ---------------- 클릭 ---------------- */
@@ -913,7 +922,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'install':return doInstall();
   case'logout':if(!confirm('로그아웃할까요? (모든 앱에서 로그아웃돼요)'))return;await Core.logout();return render();
   case'scan':return scan();
-  case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){S.root=h;S.pending=null;render();if(!S.items.length)scan()}return}
+  case'perm':{const h=S.pending;if(h&&(await h.requestPermission({mode:'readwrite'}))==='granted'){const sh=await shareRoot(true);if(sh==='perm')return;S.root=h;S.mr=sh||h;S.pending=null;render();if(!S.items.length)scan()}return}
   case'view':S.view=k;S.sel.clear();S.top=1;EA.lim=300;break;
   case'eapick':{const on=!EA.hide.has(k);eaQueue(k,on);b.classList.toggle('hid',on);const bd=b.querySelector('.bdg');if(on&&!bd)b.insertAdjacentHTML('afterbegin','<span class="bdg q">숨김</span>');if(!on&&bd)bd.remove();
     const sn=document.querySelector('#side [data-a=view][data-k=ea] .n');if(sn)sn.textContent=EA.hide.size;renderDet();
@@ -1025,11 +1034,12 @@ async function boot(){
   if(!window.showDirectoryPicker||!window.Media)return gateView('<p>PC의 크롬이나 엣지에서 열어 주세요. (폴더를 직접 읽는 기능이 필요해요)</p>');
   let h=null;try{h=await Promise.race([Media.folder.own('smsm-s4'),new Promise(r=>setTimeout(()=>r(null),5000))])}catch(e){}
   if(!h)return gateView(`<p>Mods 폴더를 아직 몰라요.</p><p class=mut>mnmn › '원본 폴더' 탭 › <b>smsm 심즈4 게임 폴더</b>에서 「폴더 지정」을 누르고 <b>문서 › Electronic Arts › The Sims 4</b> 폴더를 골라 주세요. 그다음 이 화면을 새로고침하면 돼요.</p><p><a href="https://jjojjolonglong-sudo.github.io/mnmn/" target=_blank>mnmn 열기 ↗</a> <button data-a=reload>새로고침</button></p>`);
-  try{await h.getDirectoryHandle('Mods')}catch(e){if(e.name!=='NotAllowedError'&&e.name!=='SecurityError')return gateView(`<p>지정된 폴더 「${E(h.name)}」 안에 Mods 폴더가 없어요.</p><p class=mut>mnmn에서 <b>The Sims 4</b> 폴더(Mods·saves·Tray가 들어 있는 폴더)를 다시 지정해 주세요.</p>`)}
+  try{await h.getDirectoryHandle('Mods')}catch(e){if(e.name!=='NotAllowedError'&&e.name!=='SecurityError'&&!(await shareRoot(false)))return gateView(`<p>지정된 폴더 「${E(h.name)}」 안에 Mods 폴더가 없어요.</p><p class=mut>mnmn에서 <b>The Sims 4</b> 폴더(Mods·saves·Tray가 들어 있는 폴더)를 다시 지정해 주세요.</p>`)}
   try{await load()}catch(e){return gateView('<p>데이터를 못 불러왔어요: '+E(e.message)+'</p><button data-a=reload>새로고침</button>')}
   const p=await Promise.race([h.queryPermission({mode:'readwrite'}),new Promise(r=>setTimeout(()=>r('timeout'),5000))]);
   if(p!=='granted'){S.pending=h;return gateView(p=='timeout'?'<p>폴더가 응답하지 않아요. 잠시 뒤 새로고침해 주세요.</p>':`<p>「${E(h.name)}」 폴더를 읽고 정리하려면 허용이 필요해요.</p><button class=pri data-a=perm>폴더 허용</button>`)}
-  S.root=h;render();
+  const sh=await shareRoot(false);if(sh==='perm'){S.pending=h;return gateView('<p>smsm 플레이 전환으로 Mods가 「Electronic Arts › smsm_공용」에 있어요. 그 폴더를 읽으려면 허용이 필요해요.</p><button class=pri data-a=perm>폴더 허용</button>')}
+  S.root=h;S.mr=sh||h;render();
   const last=+localStorage.getItem('sscc:scan')||0;if(!S.items.length||Date.now()-last>36e5)scan()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 var DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e;instBtn()});
