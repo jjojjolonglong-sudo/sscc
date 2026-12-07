@@ -231,7 +231,8 @@ V.open=async function(x,opt){/* opt: {SW,file,idb,label} */
     if(sws.length<2&&!opt.edit)bar.style.display='none';
     if(opt.edit){st.ed={sel:new Set(),rc:[],e:null,buf,opt};sws.forEach(s=>s.ai=A.sw.indexOf(s));bar.classList.add('ed');barRender()}
     setup(root.querySelector('canvas'));new ResizeObserver(resize).observe(root.querySelector('.cv'));
-    await showSwatch(0,true);
+    st.zoom=opt.zoom||'';let si=0;if(opt.start!=null){const k=sws.findIndex(s=>A.sw.indexOf(s)===opt.start);if(k>=0)si=k}
+    await showSwatch(si,true);
   }catch(e){note('3D로 못 열었어요: '+e.message)}
 };
 async function texture(i){const st=cur;if(st.ov&&st.ov.k===i&&st.ov.t)return st.ov.t;if(st.tex.has(i))return st.tex.get(i);const s=st.sws[i];
@@ -314,7 +315,10 @@ function frame(){const st=cur;let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],any=false
   const L=st.meshes.filter(m=>m.kind!='body');for(const m of(L.length?L:st.meshes)){const p=m.G.pos;for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){if(p[i+k]<mn[k])mn[k]=p[i+k];if(p[i+k]>mx[k])mx[k]=p[i+k]}any=true}
   if(!any){st.o0={tx:0,ty:1,tz:0,r:3,th:0,ph:.06};st.o={...st.o0};return}
   const c=mn.map((v,k)=>(v+mx[k])/2),sz=Math.max(mx[0]-mn[0],mx[2]-mn[2]),hy=mx[1]-mn[1];
-  st.o0={tx:c[0],ty:c[1],tz:c[2],r:Math.max(.45,hy*2.45+.1,sz*1.6+.15),th:0,ph:.06};st.o={...st.o0}}
+  st.o0={tx:c[0],ty:c[1],tz:c[2],r:Math.max(.45,hy*2.45+.1,sz*1.6+.15),th:0,ph:.06};
+  /* 눈 미리보기: 얼굴 쪽으로 가까이 (머리 모양의 위쪽 ⅔쯤이 눈 높이) */
+  if(st.zoom=='eye'&&L.length){st.o0.ty=mn[1]+hy*.62;st.o0.r=Math.max(.22,hy*1.15)}
+  st.o={...st.o0}}
 function draw(){const st=cur;if(!st||!st.R)return;const{gl,pr,U}=st.R,cv=gl.canvas,o=st.o;
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pr);
   const e=[o.tx+o.r*Math.sin(o.th)*Math.cos(o.ph),o.ty+o.r*Math.sin(o.ph),o.tz+o.r*Math.cos(o.th)*Math.cos(o.ph)];
