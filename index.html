@@ -204,15 +204,29 @@ dialog{border:1px solid var(--ln);padding:16px;width:min(420px,92vw)}
 dialog::backdrop{background:#0005}
 @media(max-width:900px){:root{--det:280px;--side:190px}}
 @media(max-width:700px){#dsz{display:none}#main{grid-template-columns:1fr}#side,#det{display:none}#main.m-side #side,#main.m-det #det{display:block}#main.m-side #grid,#main.m-det #grid{display:none}#tool input[type=search]{width:100%}}
-#cards .eyw{grid-column:1/-1;display:flex;flex-direction:column;gap:12px}
-.eyh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.eyh select{max-width:420px}
-.eyrow{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--ln);background:#fff}
-.eysw{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--ln);flex:none;overflow:hidden;font-size:10px;color:var(--mut)}
-.eysw img{width:100%;height:100%;object-fit:cover}.eysw i{position:absolute;right:1px;bottom:0;font-style:normal;font-size:9px;background:rgba(255,255,255,.85);padding:0 2px;color:#333}
-.eysw.none{background:repeating-linear-gradient(45deg,#f4f4f2 0 4px,#fff 4px 8px)}
-.eyg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
-.eyl{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ln);background:#fff;font-size:12px}.eyl.on{border-color:var(--ac)}
-.eyn{flex:1;min-width:0;line-height:1.35}.eyn .mut{font-size:11px}.eya{color:var(--mut)}.eyl select{width:96px;font-size:12px}
+#cards .eyw{grid-column:1/-1;display:grid;grid-template-columns:214px minmax(0,1fr);gap:12px;align-items:start}
+.eyL{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto;border:1px solid var(--ln);background:#fff}
+.eyLh{position:sticky;top:0;z-index:1;background:#fff;padding:8px;border-bottom:1px solid var(--ln)}.eyLh select{width:100%}
+.eyS{padding:8px;border-bottom:1px solid var(--ln)}.eyS:last-child{border-bottom:0}
+.eySh{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px}.eySh+.eySh{margin-bottom:8px}.eySh b{flex:1}.eySh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eySh .btn{font-size:11px;padding:2px 7px;flex:none}.eySh .mut{flex:none}
+.eytag{flex:none;font-size:10px;padding:0 5px;border:1px solid var(--ac);color:var(--ac)}
+.eySg{display:grid;grid-template-columns:repeat(auto-fill,58px);gap:6px}
+.eyp{position:relative;padding:0;border:2px solid transparent;background:none;cursor:pointer;line-height:0}.eyp:hover{border-color:#bfd6cb}.eyp.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(47,125,94,.25)}
+.eyp em{position:absolute;left:2px;top:2px;font-style:normal;font-size:9px;line-height:13px;min-width:13px;padding:0 2px;background:var(--ac);color:#fff;text-align:center}
+.eyb{position:relative;display:inline-block;width:54px;height:54px;border:1px solid var(--ln);overflow:hidden;flex:none;background:#fff;line-height:0}
+.eyb img,.eyb0{position:absolute;left:0;top:0;width:100%;height:calc(100% - 9px);object-fit:cover;display:block}.eybc{position:absolute;left:0;right:0;bottom:0;height:9px;border-top:1px solid rgba(0,0,0,.12)}
+.eyb i{position:absolute;right:0;bottom:9px;font-style:normal;font-size:9px;line-height:12px;background:rgba(255,255,255,.9);padding:0 3px;color:#333}
+.eyR{display:flex;flex-direction:column;gap:4px;min-width:0}
+.eyRh{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 0 4px}.eyRh .btn{font-size:11.5px;padding:2px 8px}
+.eyno{font-size:12px;padding:8px 10px;border:1px dashed var(--ln);background:#fafaf8;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eyno .btn{font-size:11.5px;padding:2px 8px}
+.eyhint{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid var(--ln);background:#f6f6f3;color:var(--mut)}
+.eyhint.on{background:#eef6f1;border-color:var(--ac);color:#234}.eyhint.on .eyb{width:40px;height:40px}.eyhint>span:not(.eyb){flex:1;min-width:0}.eyhint .btn{font-size:11.5px;padding:2px 8px;flex:none}
+.eyr{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--ln);background:#fff;font-size:12px}.eyr.on{border-color:var(--ac)}
+.eyr.can{cursor:pointer}.eyr.can:hover{background:#eef6f1;border-color:var(--ac)}.eyr:not(.on) .eyb:first-child{opacity:1}
+.eyr .btn{font-size:11.5px;padding:3px 8px;flex:none}.eyr .x{padding:3px 7px}
+.eyc{flex:0 1 110px;min-width:0;font-size:11px;line-height:1.35;display:flex;flex-direction:column}.eyc .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
+.eyr .eyb{width:46px;height:46px}.eyr .eyb .eybc{height:8px}.eyr .eyb img,.eyr .eyb .eyb0{height:calc(100% - 8px)}.eyr .eyb i{bottom:8px}
+.eyn{flex:1;min-width:70px;line-height:1.35;overflow:hidden}.eyn b{white-space:nowrap}.eyn .mut{font-size:11px}.eya{color:var(--mut)}
 </style></head><body>
 <div id="app"></div>
 <div id="prog" hidden></div>
@@ -354,7 +368,7 @@ async function readBatch(list,onp){const by=new Map();for(const w of list){if(!b
       for(let k=i;k<=j;k++){const e=ws[k].e;try{out.set(ws[k].key,await decomp(buf.subarray(e.off-s0,e.off-s0+e.fs),e.cp))}catch(err){}n++}
       if(onp)onp(n);i=j+1}}
   return out}
-async function eaScan(fl){
+async function eaMeta(fl){
   const all0=[...fl],cut=p=>{const s=p.split('/'),i=s.findIndex(x=>/^(Data|Delta|Game)$/i.test(x)||/^(EP|GP|SP|FP)\d+$/i.test(x));return i<0?null:s.slice(i)};
   let ver='';const ini=all0.find(f=>/(^|\/)Game\/Bin\/Default\.ini$/i.test(f.webkitRelativePath||''));if(ini){const t=await ini.text();ver=(t.match(/gameversion\s*=\s*([\d.]+)/i)||[])[1]||''}
   const files=all0.filter(f=>/\.package$/i.test(f.name)).map(f=>({f,r:cut(f.webkitRelativePath||f.name)})).filter(x=>x.r);
@@ -365,6 +379,8 @@ async function eaScan(fl){
     else if(r[0].toLowerCase()=='delta'&&r.length==3){pack=r[1].toUpperCase();delta=1;if(pack!='BG'&&!packs.has(pack))continue}
     else if(r.length==2&&packs.has(r[0].toUpperCase()))pack=r[0].toUpperCase();else continue;
     const th=/^thumbnails/i.test(nm);if(!th&&!/^Client(Full|Delta)Build\d*\.package$/i.test(nm))continue;meta.push({f,pack,delta,th})}
+  return{ver,meta}}
+async function eaScan(fl){const{ver,meta}=await eaMeta(fl);
   if(!meta.some(m=>!m.th))throw new Error('게임 파일을 못 찾았어요. 「The Sims 4」 폴더(안에 Data·EP01 같은 폴더가 있는 곳)를 골라 주세요.');
   const casp=new Map(),thumbs=new Map();let done=0;
   for(const m of meta){say(`EA 목록 읽는 중… 파일 ${++done}/${meta.length}`);let es;try{es=await readIndex(m.f)}catch(e){continue}
@@ -382,6 +398,7 @@ async function eaScan(fl){
   const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
   try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||ob.bv!==V3.BV||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
   EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length,eyes:EYES.sort((a,b)=>(a.n||'').localeCompare(b.n||'','en'))};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
+  try{await eaEyeTex(meta)}catch(e){console.warn('눈 그림',e)}
   eaPrefetch(groups);
   say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
 function eaList(){if(!EA.cat)return[];const q=S.q.trim().toLowerCase(),am=S.age?AGEM[S.age]:0;
@@ -458,63 +475,108 @@ async function eaBuild(){await eaFlush();if(!S.root)return alert('The Sims 4 문
 /* ---------------- 디폴트 눈 만들기 ----------------
    게임의 눈 색(EA 눈 CASP)과 똑같은 번호의 CASP를 Mods에 넣으면 게임이 그걸 대신 씀(= 디폴트).
    EA CASP는 그대로 복사하고 그림(diffuse) 자리만 고른 눈 CC의 텍스처로 바꿔요. 텍스처도 같은 파일에 넣어요. */
-const EYE={src:null,A:null,sw:[],map:{},busy:0};
+/* 왼쪽 = 가져온 눈 CC 파일들(여러 개), 오른쪽 = 게임 눈 색(색 이름마다 한 줄).
+   왼쪽 색을 누르고(고름) 오른쪽 줄을 누르면 연결. map: 색 이름 → '파일번호:스와치번호' */
+const EYE={srcs:[],map:{},pick:null,busy:0,eath:null,seq:0};
 const labOf=c=>{if(c==null)return null;const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};const r=f(c>>16&255),g=f(c>>8&255),b=f(c&255);
   const x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883,h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   return[116*h(y)-16,500*(h(x)-h(y)),200*(h(y)-h(z))]};
 const hexOf=c=>c==null?'#ccc':'#'+(c&0xffffff).toString(16).padStart(6,'0');
 const eyeName=n=>{const m=String(n||'').match(/EyeColor_?(.+)$/i);return(m?m[1]:String(n||'').replace(/^.*_/,'')).replace(/([a-z])([A-Z])/g,'$1 $2')};
 const eyeAge=a=>{const L=[];if(a&0x81)L.push('영아');if(a&2)L.push('유아');if(a&4)L.push('어린이');if(a&0x78)L.push('청소년~노년');return L.join('·')||'모든 연령'};
-const eyeItems=()=>S.items.filter(x=>x.body==35&&x.status!='missing'&&x.status!='quarantine').sort((a,b)=>fname(a.path).localeCompare(fname(b.path),'ko'));
-async function eyeLoad(id){if(!id){EYE.src=null;EYE.A=null;EYE.sw=[];EYE.map={};return}
-  const it=byId(+id||id);if(!it)return;EYE.busy=1;say('눈 CC 읽는 중…');
-  try{for(const s of EYE.sw)if(s.u)URL.revokeObjectURL(s.u);
-    const f=await fileOf(it),A=await SW.analyze(await f.arrayBuffer());EYE.src=it.id;EYE.A=A;
-    EYE.sw=[];let n=0;for(const s of A.sw){if(!s.c||!s.diffE)continue;let u='';if(s.thumb){try{const j=await SW.getData(A.P,s.thumb);u=URL.createObjectURL(new Blob([j],{type:'image/jpeg'}))}catch(e){}}
-      EYE.sw.push({n:++n,col:s.col,lab:labOf(s.col),de:s.diffE,u,ai:A.sw.indexOf(s)})}
-    eyeAuto();say(EYE.sw.length?`눈 CC 색 ${EYE.sw.length}개를 읽었어요`:'이 파일에는 텍스처가 든 눈 색이 없어요')}
-  catch(e){alert('눈 CC를 못 읽었어요: '+e.message);say('')}finally{EYE.busy=0}}
-/* 게임 눈 색은 연령마다 따로(같은 색 이름) → 색 이름으로 묶어 한 줄. 그림은 연령 상관없이 같아서 한 번에 같은 CC 색을 넣음 */
+/* 눈 CC 후보: 게임 분류 '눈 색' + 이름에 eye가 든 CAS CC(메이크업 등으로 만든 눈) */
+const eyeItems=()=>{const ok=x=>x.status!='missing'&&x.status!='quarantine',by=(a,b)=>fname(a.path).localeCompare(fname(b.path),'ko');
+  const A=S.items.filter(x=>ok(x)&&x.body==35).sort(by),B=S.items.filter(x=>ok(x)&&x.body!=35&&x.body>0&&(t=>/eye|iris|눈/i.test(t)&&!/liner|brow|lash|shadow|섀도|셰도|라이너|속눈썹|눈썹/i.test(t))(fname(x.path)+' '+(x.name||''))).sort(by);return{A,B}};
+/* 그림에서 눈 부분만: 투명하지 않은 곳의 테두리 → 가운데 정사각형 */
+function eyeCrop(im,sz=72){if(!im)return null;const{w,h,rgba}=im;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y+=2){const r=y*w*4;for(let x=0;x<w;x+=2)if(rgba[r+x*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return null;const bw=x1-x0+1,bh=y1-y0+1,side=Math.max(4,Math.round(Math.min(bw,bh)*.78)),cx=(x0+x1)/2,cy=(y0+y1)/2,sx=Math.max(0,Math.round(cx-side/2)),sy=Math.max(0,Math.round(cy-side/2));
+  const cw=Math.min(side,w-sx),ch=Math.min(side,h-sy),id=new ImageData(cw,ch);for(let y=0;y<ch;y++)id.data.set(rgba.subarray(((sy+y)*w+sx)*4,((sy+y)*w+sx+cw)*4),y*cw*4);
+  const c1=document.createElement('canvas');c1.width=cw;c1.height=ch;c1.getContext('2d').putImageData(id,0,0);
+  const c2=document.createElement('canvas');c2.width=c2.height=sz;const g=c2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.imageSmoothingQuality='high';g.drawImage(c1,0,0,sz,sz);return c2.toDataURL('image/webp',.85)}
+const eyeTexCrop=async(A,de)=>{try{return eyeCrop(V3.decodeImg(SW,await SW.getData(A.P,de),1024))}catch(e){return null}};
+async function eyeAdd(id){const it=byId(+id||id);if(!it)return;if(EYE.srcs.some(x=>x.id==it.id))return say('이미 가져온 파일이에요');EYE.busy=1;say('눈 CC 읽는 중…');eyePaint();
+  try{const f=await fileOf(it),A=await SW.analyze(await f.arrayBuffer()),keys=new Set((EA.cat.eyes||[]).map(e=>e.k));
+    const src={sid:++EYE.seq,id:it.id,name:fname(it.path),A,sw:[],def:false};let n=0;
+    for(const s of A.sw){if(!s.c||!s.diffE)continue;n++;let u='';if(s.thumb){try{const j=await SW.getData(A.P,s.thumb);u=URL.createObjectURL(new Blob([j],{type:'image/jpeg'}))}catch(e){}}
+      const ik=(s.e.i!=null?BigInt(s.e.i):0n).toString(16).padStart(16,'0');if(keys.has(ik))src.def=true;
+      src.sw.push({n,col:s.col,lab:labOf(s.col),de:s.diffE,u,ai:A.sw.indexOf(s),ik,crop:null})}
+    if(!src.sw.length){alert('이 파일에는 텍스처가 든 눈 색이 없어요');return}
+    EYE.srcs.push(src);
+    /* 디폴트 파일: 게임 눈과 같은 번호 → 그 줄에 바로 연결(빈 줄만) */
+    if(src.def)for(const g of eyeGroups()){if(EYE.map[g.n])continue;const j=src.sw.findIndex(w=>g.list.some(e=>e.k===w.ik));if(j>=0)EYE.map[g.n]=src.sid+':'+j}
+    say(`「${src.name}」 색 ${src.sw.length}개${src.def?' · 디폴트 파일이라 같은 자리 게임 눈에 연결했어요':''}`);eyePaint();
+    for(const w of src.sw){w.crop=await eyeTexCrop(A,w.de);eyePaintSoon()}}
+  catch(e){alert('눈 CC를 못 읽었어요: '+e.message);say('')}finally{EYE.busy=0;eyePaint()}}
+const eyeSrc=sid=>EYE.srcs.find(x=>x.sid==sid);
+const eyeRef=r=>{if(!r)return null;const[a,b]=String(r).split(':'),src=eyeSrc(a);return src&&src.sw[+b]?{src,w:src.sw[+b]}:null};
+/* 빈 줄을 그 파일의 가까운 색으로 */
+function eyeFill(sid){const src=eyeSrc(sid);if(!src)return;let n=0;for(const g of eyeGroups()){if(EYE.map[g.n])continue;const L=labOf(g.col);if(!L)continue;let best=-1,bd=1e9;
+  src.sw.forEach((s,i)=>{if(!s.lab)return;const d=(L[0]-s.lab[0])**2+(L[1]-s.lab[1])**2+(L[2]-s.lab[2])**2;if(d<bd){bd=d;best=i}});if(best>=0){EYE.map[g.n]=sid+':'+best;n++}}
+  say(n?`빈 줄 ${n}개를 「${src.name}」의 가까운 색으로 채웠어요`:'채울 빈 줄이 없어요')}
+async function eyeView(r){const R=eyeRef(r);if(!R)return;const x=byId(R.src.id);if(!x)return;let file;try{file=await fileOf(x)}catch(e){return alert('파일을 못 열었어요: '+e.message)}
+  V3.open(x,{SW,idb,file,label:R.src.name+' · '+R.w.n+'번',skinPkg,start:R.w.ai,zoom:'eye'})}
+async function eyeEaLoad(){if(EYE.eath!==null)return;try{const o=await idb.get('ea:eyeth');EYE.eath=o&&o.th||{}}catch(e){EYE.eath={}}}
+/* 게임 눈 그림(눈 부분)을 게임 파일에서 읽어 이 PC에 저장 */
+async function eaEyeTex(meta){const eyes=EA.cat&&EA.cat.eyes;if(!eyes||!eyes.length)return;const want=new Map();
+  for(const e of eyes){try{const c=SW.parseCASP(new Uint8Array(e.raw)),d=c.tgi[c.diffuse];if(!d)continue;const h=BigInt(d.i).toString(16).padStart(16,'0');(want.get(h)||want.set(h,[]).get(h)).push(e.k)}catch(er){}}
+  const IM=new Set([0x3453CF95,0x2BC04EDF,0x00B2D882,0xBA856C78]),hit=new Map();let done=0;
+  for(const m of meta){if(m.th)continue;say(`게임 눈 그림 찾는 중… ${++done}/${meta.length}`);let es;try{es=await readIndex(m.f)}catch(e){continue}
+    for(const e of es){if(!IM.has(e.t))continue;const h=instKey(e);if(!want.has(h))continue;const o=hit.get(h);if(!o||m.delta>o.delta)hit.set(h,{f:m.f,e,delta:m.delta,key:'ey:'+h})}}
+  const data=await readBatch([...hit.values()],()=>{}),th={};let n=0;
+  for(const[h,ks]of want){const b=data.get('ey:'+h);if(!b)continue;let u=null;try{u=eyeCrop(V3.decodeImg(SW,b,1024))}catch(e){}if(!u)continue;for(const k of ks)th[k]=u;n++}
+  await idb.set('ea:eyeth',{ver:EA.cat.ver,th});EYE.eath=th;say(`게임 눈 그림 ${n}개를 읽었어요`)}
+async function eyeTexScan(fl){const{meta}=await eaMeta(fl);if(!meta.some(m=>!m.th))throw new Error('게임 파일을 못 찾았어요. 「The Sims 4」 폴더를 골라 주세요.');await eaEyeTex(meta)}
+let eyeT=0;const eyePaintSoon=()=>{clearTimeout(eyeT);eyeT=setTimeout(eyePaint,120)};
+function eyePaint(){if(S.view!='ea'||EA.show!='eye')return;const g=$('#grid'),st=g.scrollTop,l=$('.eyL'),ls=l?l.scrollTop:0;renderCards();renderDet();g.scrollTop=st;const l2=$('.eyL');if(l2)l2.scrollTop=ls}
+const eyeBox=(img,col,num,cls='')=>`<span class="eyb ${cls}">${img?`<img src="${img}" alt="">`:`<span class=eyb0 style="background:${hexOf(col)}"></span>`}<span class=eybc style="background:${hexOf(col)}"></span>${num!=null?`<i>${num}</i>`:''}</span>`;
+async function eyeRender(){const c=EA.cat,eyes=c.eyes;$('#cnt').textContent='';
+  if(!eyes){$('#cards').innerHTML=`<div class=eaempty><b>디폴트 눈 만들기</b><p>게임의 눈 색 목록이 아직 없어요. 예전에 읽은 목록이라서 그래요.</p><label class="btn pri">게임 폴더 다시 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`;return}
+  await eyeEaLoad();const G=eyeGroups(),{A:LA,B:LB}=eyeItems(),used={};
+  for(const v of Object.values(EYE.map))used[v]=(used[v]||0)+1;
+  const nOn=G.filter(g=>eyeRef(EYE.map[g.n])).length,P=eyeRef(EYE.pick);
+  const opts=L=>L.filter(x=>!EYE.srcs.some(s=>s.id==x.id)).map(x=>`<option value="${x.id}">${E(fname(x.path))} (${x.parts||'?'}색)</option>`).join('');
+  const left=`<div class=eyL>
+    <div class=eyLh><select id=eyadd ${EYE.busy?'disabled':''}><option value="">＋ 눈 CC 파일 가져오기…</option>${LA.length?`<optgroup label="눈 색 (게임 분류)">${opts(LA)}</optgroup>`:''}${LB.length?`<optgroup label="이름에 eye가 든 다른 CC">${opts(LB)}</optgroup>`:''}</select></div>
+    ${EYE.srcs.length?'':`<p class=mut style="font-size:12px;line-height:1.7;margin:10px 2px">위에서 눈 CC 파일을 가져오세요. 여러 개 가져와서 섞어 쓸 수 있어요.<br>디폴트 눈 파일이면 같은 자리 게임 눈에 저절로 연결돼요.${LA.length+LB.length?'':'<br><b>MOD 목록에 눈 CC가 없어요.</b> Mods에 넣고 스캔하면 여기 나와요.'}</p>`}
+    ${EYE.srcs.map(src=>`<div class=eyS><div class=eySh><b title="${E(src.name)}">${E(src.name)}</b><button class="btn x" data-a=eyrm data-k="${src.sid}" title="목록에서 빼기">×</button></div>
+      <div class=eySh>${src.def?'<span class=eytag>디폴트</span>':''}<span class=mut>${src.sw.length}색</span><span class=sp></span>
+       <button class=btn data-a=eyfill data-k="${src.sid}" title="오른쪽에서 아직 비어 있는 줄을 이 파일의 가까운 색으로 채워요">빈 줄 채우기</button></div>
+      <div class=eySg>${src.sw.map((w,i)=>{const r=src.sid+':'+i,u=used[r];return`<button class="eyp${EYE.pick===r?' on':''}" data-a=eypick data-k="${r}" title="${w.n}번 · 누른 뒤 오른쪽 게임 눈 줄을 누르면 연결">${eyeBox(w.crop,w.col,w.n)}${u?`<em>${u}</em>`:''}</button>`}).join('')}</div></div>`).join('')}</div>`;
+  const right=`<div class=eyR>
+    <div class=eyRh><b>게임 눈 색</b><span class=mut>연결 ${nOn} / ${G.length}</span><span class=sp></span>${nOn?'<button class=btn data-a=eyclr>연결 모두 풀기</button>':''}</div>
+    ${Object.keys(EYE.eath).length?'':`<div class=eyno>게임 눈 그림이 아직 없어요 — 색만 보여요. <label class="btn">게임 폴더 읽어서 그림 가져오기<input type=file id=eyedir webkitdirectory hidden></label></div>`}
+    <div class="eyhint${P?' on':''}">${P?`${eyeBox(P.w.crop,P.w.col,P.w.n)}<span><b>${E(P.src.name)} ${P.w.n}번</b>을 골랐어요 → 연결할 게임 눈 줄을 누르세요 (여러 줄 가능)</span><button class=btn data-a=eypick data-k="">고르기 끝</button>`:'① 왼쪽에서 CC 색을 누르고 ② 여기서 게임 눈 줄을 누르면 연결돼요.'}</div>
+    ${G.map(g=>{const R=eyeRef(EYE.map[g.n]),th=g.list.map(e=>EYE.eath[e.k]).find(Boolean);
+      return`<div class="eyr${R?' on':''}${P?' can':''}" data-a=eyset data-k="${E(g.n)}">${eyeBox(th,g.col,null)}
+        <span class=eyn><b>${E(g.n)}</b><br><span class=mut>${E(eyeAge(g.ag))}${g.list.length>1?` (${g.list.length}개)`:''} · ${E([...g.pk].filter(Boolean).join(', '))}</span></span>
+        <span class=eya>→</span>${R?`${eyeBox(R.w.crop,R.w.col,R.w.n)}<span class=eyc title="${E(R.src.name)} ${R.w.n}번"><b>${R.w.n}번</b><span class=mut>${E(R.src.name)}</span></span>
+          <button class=btn data-a=eyv data-k="${EYE.map[g.n]}" title="3D로 미리보기">3D</button><button class="btn x" data-a=eyx data-k="${E(g.n)}" title="연결 풀기 (게임 그대로)">×</button>`:'<span class=eyc><span class=mut>게임 그대로</span></span>'}</div>`}).join('')}</div>`;
+  $('#cards').innerHTML=`<div class=eyw>${left}${right}</div>`}
 function eyeGroups(){const M=new Map();for(const e of EA.cat.eyes||[]){const n=eyeName(e.n);let g=M.get(n);if(!g){g={n,list:[],ag:0,pk:new Set()};M.set(n,g)}g.list.push(e);g.ag|=e.ag;g.pk.add(EA_PACK(e.pk)||e.pk||'')}
   return[...M.values()].map(g=>({...g,col:(g.list.find(e=>e.col!=null)||g.list[0]).col}))}
-const eyeG=n=>eyeGroups().find(g=>g.n===n);
-const eyeSet=(g,v)=>{for(const e of g.list){if(v>=0)EYE.map[e.k]=v;else delete EYE.map[e.k]}};
-function eyeAuto(){EYE.map={};if(!EYE.sw.length)return;for(const g of eyeGroups()){const L=labOf(g.col);if(!L)continue;let best=-1,bd=1e9;
-  EYE.sw.forEach((s,i)=>{if(!s.lab)return;const d=(L[0]-s.lab[0])**2+(L[1]-s.lab[1])**2+(L[2]-s.lab[2])**2;if(d<bd){bd=d;best=i}});if(best>=0)eyeSet(g,best)}}
-async function eyeView(i){const s=EYE.sw[i],x=EYE.src&&byId(EYE.src);if(!s||!x)return;let file;try{file=await fileOf(x)}catch(e){return alert('파일을 못 열었어요: '+e.message)}
-  V3.open(x,{SW,idb,file,label:fname(x.path)+' · CC '+s.n+'번',skinPkg,start:s.ai,zoom:'eye'})}
-const swChip=(s,big)=>s?`<span class=eysw data-a=eyeview data-i=${EYE.sw.indexOf(s)} title="CC ${s.n}번 · 눌러서 3D 미리보기" style="cursor:pointer;background:${hexOf(s.col)}${big?';width:46px;height:46px':''}">${s.u?`<img src="${s.u}" alt="">`:''}<i>${s.n}</i></span>`:'';
-function eyeRender(){const c=EA.cat,eyes=c.eyes,L=eyeItems();$('#cnt').textContent='';
-  if(!eyes){$('#cards').innerHTML=`<div class=eaempty><b>디폴트 눈 만들기</b><p>게임의 눈 색 목록이 아직 없어요. 예전에 읽은 목록이라서 그래요.</p><label class="btn pri">게임 폴더 다시 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`;return}
-  const G=eyeGroups(),gm=g=>{const v=EYE.map[g.list[0].k];return v!=null&&v>=0?v:-1};
-  const opt=g=>`<select class=eymap data-g="${E(g.n)}"><option value=-1>게임 그대로</option>${EYE.sw.map((s,i)=>`<option value=${i} ${gm(g)===i?'selected':''}>CC ${s.n}번</option>`).join('')}</select>`;
-  $('#cards').innerHTML=`<div class=eyw>
-   <div class=eyh><b>눈 CC</b> <select id=eyesrc><option value="">고르기…</option>${L.map(x=>`<option value="${x.id}" ${EYE.src==x.id?'selected':''}>${E(fname(x.path))} (${x.parts||'?'}색)</option>`).join('')}</select>
-    ${EYE.sw.length?`<button class=btn data-a=eyeauto>가까운 색으로 다시 짝짓기</button><button class=btn data-a=eyeclr>모두 게임 그대로</button>`:''}</div>
-   ${L.length?'':'<p class=mut>MOD 목록에 눈 색 CC(게임 분류 \'눈 색\')가 없어요. Mods에 넣고 스캔하면 여기 나와요.</p>'}
-   ${EYE.sw.length?`<div class=eyrow>${EYE.sw.map(s=>swChip(s)).join('')}</div><p class=mut style="font-size:11px;margin:-4px 0 10px">CC 색을 누르면 3D로 미리 볼 수 있어요.</p>`:''}
-   <div class=eyg>${G.map(g=>{const m=gm(g),s=m>=0?EYE.sw[m]:null;return`<div class="eyl${s?' on':''}"><span class=eysw style="background:${hexOf(g.col)}"></span><span class=eyn><b>${E(g.n)}</b><br><span class=mut>${E(eyeAge(g.ag))}${g.list.length>1?` (${g.list.length}개)`:''} · ${E([...g.pk].filter(Boolean).join(', '))}</span></span><span class=eya>→</span>${EYE.sw.length?`${swChip(s,1)||'<span class="eysw none" style="width:46px;height:46px">그대로</span>'}${opt(g)}${s?`<button class=btn data-a=eyeview data-i=${m} style="font-size:11.5px;padding:3px 8px">미리보기</button>`:''}`:'<span class=mut>눈 CC를 고르면 짝지어요</span>'}</div>`}).join('')}</div></div>`}
-async function eyeDet(d){const B=await idb.get('eye:built'),n=eyeGroups().filter(g=>EYE.map[g.list[0].k]>=0).length,it=EYE.src&&byId(EYE.src);
+async function eyeDet(d){const B=await idb.get('eye:built'),G=eyeGroups(),n=G.filter(g=>eyeRef(EYE.map[g.n])).length,fs=[...new Set(G.map(g=>eyeRef(EYE.map[g.n])).filter(Boolean).map(R=>R.src.name))];
   d.innerHTML=`<div class=dt>디폴트 눈 만들기</div>
-   <p style="font-size:12px;line-height:1.6">게임 기본 눈 색 자리에 마음에 드는 <b>눈 CC</b>의 색을 끼워 넣어요. 게임 눈 색을 고르면 그 CC 색이 나오고, 마을 심·새로 태어나는 심도 그 눈을 써요.</p>
-   <div class=kv><b>게임 눈 색</b><span>${EA.cat.eyes?eyeGroups().length+'색':'—'}</span><b>눈 CC</b><span>${it?E(fname(it.path)):'<span class=mut>안 고름</span>'}</span><b>바꿀 색</b><span>${n}색</span>
+   <p style="font-size:12px;line-height:1.6">게임 기본 눈 색 자리에 마음에 드는 <b>눈 CC</b>의 색을 끼워 넣어요. 마을 심·새로 태어나는 심도 그 눈을 써요.</p>
+   <div class=kv><b>게임 눈 색</b><span>${EA.cat.eyes?G.length+'색':'—'}</span><b>바꿀 색</b><span>${n}색</span><b>쓰는 파일</b><span>${fs.length?fs.map(E).join('<br>'):'<span class=mut>없음</span>'}</span>
     <b>지금 적용</b><span>${B&&B.n?`${B.n}색 · ${E(B.src||'')}<br><span class=mut style="font-size:11px">${new Date(B.at).toLocaleString('ko-KR')}</span>`:'<span class=mut>없음</span>'}</span></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-a=eyebuild ${n&&!EYE.busy?'':'disabled'}>Mods에 적용</button>${B&&B.n?'<button class=btn data-a=eydel>디폴트 눈 지우기</button>':''}</div>
-   <p class=mut style="font-size:11px;line-height:1.6;margin-top:12px">· 파일은 <b>Mods/default/${EYE_FILE}</b> 하나예요. 게임은 꺼 둔 상태에서 적용하세요.<br>· 같은 눈 색을 바꾸는 다른 디폴트 눈 파일이 있으면 적용할 때 격리할지 물어봐요(지금 있는 파일은 그대로 두고 싶으면 '아니요').<br>· 「게임 그대로」로 둔 색은 원래 게임 눈이에요.<br>· 게임이 업데이트돼도 보통 그대로 써요. 이상하면 게임 폴더를 다시 읽고 한 번 더 적용하세요.</p>`}
+   <p class=mut style="font-size:11px;line-height:1.6;margin-top:12px">· 원래 디폴트 파일은 고치지 않고, 고른 색들을 모아 <b>새 파일 하나</b>(Mods/default/${EYE_FILE})로 만들어요. 다시 적용하면 이 파일만 새로 써요.<br>· 같은 게임 눈을 바꾸는 다른 디폴트 파일이 있으면 적용할 때 격리할지 물어봐요. 둘이 같이 있으면 게임이 어느 쪽을 쓸지 몰라요(새 파일에 그림이 들어 있어서 격리해도 괜찮아요).<br>· 연결 안 한 줄은 원래 게임 눈이에요.<br>· 게임은 꺼 둔 상태에서 적용하세요.</p>`}
 async function eyeFindDefaults(){const keys=new Set(EA.cat.eyes.map(e=>e.k)),hit=[];
   for(const x of S.items.filter(x=>x.body==35&&(x.status=='ok'||x.status=='new'))){try{const es=await readIndex(await fileOf(x));if(es.some(e=>e.t===T_CASP&&keys.has(instKey(e))))hit.push(x)}catch(e){}}
   return hit}
-async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const eyes=EA.cat.eyes,use=eyes.filter(e=>EYE.map[e.k]>=0);if(!use.length)return;
-  if(!confirm(`게임 눈 ${new Set(use.map(e=>eyeName(e.n))).size}색을 「${fname(byId(EYE.src).path)}」 색으로 바꾸는 디폴트 파일을 Mods에 쓸까요?\n(게임은 꺼 둔 상태에서)`))return;
-  say('다른 디폴트 눈 파일 찾는 중…');const old=(await eyeFindDefaults()).filter(x=>x.id!=EYE.src||true);
+async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const use=[];for(const g of eyeGroups()){const R=eyeRef(EYE.map[g.n]);if(R)for(const e of g.list)use.push({e,R})}if(!use.length)return;
+  const srcN=[...new Set(use.map(u=>u.R.src.name))];
+  if(!confirm(`게임 눈 ${new Set(use.map(u=>eyeName(u.e.n))).size}색을 고른 CC 색으로 바꾸는 디폴트 파일을 새로 만들까요?\n쓰는 파일: ${srcN.join(', ')}\n(Mods/default/${EYE_FILE} · 게임은 꺼 둔 상태에서)`))return;
+  say('다른 디폴트 눈 파일 찾는 중…');const old=(await eyeFindDefaults());
   if(old.length&&confirm(`같은 눈 색을 바꾸는 디폴트 파일이 ${old.length}개 있어요:\n${old.map(x=>'· '+fname(x.path)).join('\n')}\n\n두 파일이 같이 있으면 게임이 어느 쪽을 쓸지 몰라요. 격리할까요?\n(아니요 = 그대로 두고 만들기만)`))await quarantine(old.map(x=>x.id));
   say('디폴트 눈 만드는 중…');const res=[],tex=new Set();
-  for(const e of use){const s=EYE.sw[EYE.map[e.k]],de=s.de,cb=new Uint8Array(e.raw);const c=SW.parseCASP(cb);
+  for(const{e,R}of use){const de=R.w.de,cb=new Uint8Array(e.raw);const c=SW.parseCASP(cb);
     if(c.diffuse==null||!c.tgi[c.diffuse])continue;const dv=new DataView(cb.buffer,cb.byteOffset,cb.byteLength),p=c.tgio+1+16*c.diffuse;
     dv.setBigUint64(p,de.i,true);dv.setUint32(p+8,de.g,true);dv.setUint32(p+12,de.t,true);res.push({t:T_CASP,g:e.g,i:e.i,data:cb});
-    const tk=de.t+':'+de.g+':'+de.i;if(!tex.has(tk)){tex.add(tk);res.push({t:de.t,g:de.g,i:de.i,data:await SW.getData(EYE.A.P,de)})}}
+    const tk=de.t+':'+de.g+':'+de.i;if(!tex.has(tk)){tex.add(tk);res.push({t:de.t,g:de.g,i:de.i,data:await SW.getData(R.src.A.P,de)})}}
   const bytes=await SW.writePkg(res),mods=await dirAt(S.mr,['Mods','default'],true);try{await (await dirAt(S.mr,['Mods'],false)).removeEntry(EYE_FILE)}catch(e){}const fh=await mods.getFileHandle(EYE_FILE,{create:true}),w=await fh.createWritable();await w.write(bytes);await w.close();
-  const n=new Set(use.map(e=>eyeName(e.n))).size;await idb.set('eye:built',{at:new Date().toISOString(),src:fname(byId(EYE.src).path),n,ver:EA.cat.ver});
+  const n=new Set(use.map(u=>eyeName(u.e.n))).size;await idb.set('eye:built',{at:new Date().toISOString(),src:srcN.join(', '),n,ver:EA.cat.ver});
   say(`디폴트 눈 적용: 게임 눈 ${n}색 (${fmt(bytes.length)})`);render()}
 async function eyeDel(){if(!confirm('디폴트 눈 파일을 지울까요? 게임 기본 눈으로 돌아가요.'))return;if(!(await needWrite()))return;
   try{await (await dirAt(S.mr,['Mods','default'],false)).removeEntry(EYE_FILE)}catch(e){}try{const mods=await dirAt(S.mr,['Mods'],false);await mods.removeEntry(EYE_FILE)}catch(e){}await idb.set('eye:built',null);say('디폴트 눈 파일을 지웠어요');render()}
@@ -1082,8 +1144,8 @@ async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)
   await Core.rest(`sscc_item?id=eq.${id}`,{method:'DELETE'});S.items=S.items.filter(x=>x.id!=id);S.it=S.it.filter(r=>r.item_id!=id);idx();S.sel.clear();render()}
 
 /* ---------------- 클릭 ---------------- */
-document.addEventListener('change',async e=>{if(e.target.id=='eyesrc'){await eyeLoad(e.target.value);return render()}
-  if(e.target.classList.contains('eymap')){const g=eyeG(e.target.dataset.g);if(g)eyeSet(g,+e.target.value);const st=$('#grid').scrollTop;renderCards();renderDet();$('#grid').scrollTop=st;return}
+document.addEventListener('change',async e=>{if(e.target.id=='eyadd'){const v=e.target.value;if(v)await eyeAdd(v);return}
+  if(e.target.id=='eyedir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eyeTexScan(fl);eyePaint()}catch(err){alert(err.message);say('')}return}
 if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='eashow'){EA.show=e.target.value;S.top=1;renderCards()}
   if(e.target.id=='eadir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eaScan(fl);EATH.clear();S.top=1;render()}catch(err){alert(err.message);say('')}return}
   if(e.target.id=='lkg'||e.target.id=='lkf'){const x=byId([...S.sel][0]),w=e.target.id=='lkg'?{g:e.target.checked}:{f:e.target.checked},lb=lockLabel(w);
@@ -1112,9 +1174,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'view':S.view=k;S.sel.clear();S.top=1;EA.lim=300;break;
   case'mode':{if(modeOf()==k)break;if(S.view!='ea'&&S.view!='gal')S.lastMod=S.view;S.view=k=='basic'?'ea':k=='tray'?'gal':(S.lastMod||'all');S.sel.clear();S.top=1;EA.lim=300;S.swOpen=null;break}
   case'eashow':EA.show=k;S.top=1;EA.lim=300;break;
-  case'eyeauto':eyeAuto();break;
-  case'eyeview':return eyeView(+b.dataset.i);
-  case'eyeclr':EYE.map={};break;
+  case'eypick':EYE.pick=k&&EYE.pick!==k?k:null;return eyePaint();
+  case'eyset':if(EYE.pick){EYE.map[k]=EYE.pick}return eyePaint();
+  case'eyx':delete EYE.map[k];return eyePaint();
+  case'eyv':return eyeView(k);
+  case'eyfill':eyeFill(k);return eyePaint();
+  case'eyrm':{const src=eyeSrc(k);if(!src)return;const n=Object.values(EYE.map).filter(v=>String(v).split(':')[0]==k).length;if(n&&!confirm(`「${src.name}」에 연결된 줄 ${n}개도 풀려요. 뺄까요?`))return;
+    for(const[g,v]of Object.entries(EYE.map))if(String(v).split(':')[0]==k)delete EYE.map[g];if(EYE.pick&&EYE.pick.split(':')[0]==k)EYE.pick=null;for(const w of src.sw)if(w.u)URL.revokeObjectURL(w.u);EYE.srcs=EYE.srcs.filter(x=>x!==src);return eyePaint()}
+  case'eyclr':if(!confirm('연결을 모두 풀까요?'))return;EYE.map={};return eyePaint();
   case'eyebuild':return eyeBuild();
   case'eydel':return eyeDel();
   case'glv':GLUI._.showQ=k=='q';GLUI._.sel=null;break;
