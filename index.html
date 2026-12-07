@@ -387,8 +387,15 @@ async function eaScan(fl){const{ver,meta}=await eaMeta(fl);
   const casp=new Map(),thumbs=new Map();let done=0;
   for(const m of meta){say(`EA 목록 읽는 중… 파일 ${++done}/${meta.length}`);let es;try{es=await readIndex(m.f)}catch(e){continue}
     for(const e of es){if(m.th){if(e.t!==0x3C1AF1F2)continue;const k=instKey(e),o=thumbs.get(k),sc=m.delta*10+(e.g==2?2:e.g==258?1:0);if(!o||sc>o.sc)thumbs.set(k,{f:m.f,e,sc})}
-      else if(e.t===T_CASP){const k=instKey(e),o=casp.get(k);if(!o||m.delta>o.delta)casp.set(k,{f:m.f,e,delta:m.delta,pack:m.pack,key:k})}}}
-  const L=[...casp.values()];const data=await readBatch(L,n=>{if(n%500==0)say(`EA 아이템 읽는 중… ${n}/${L.length}`)});
+      else if(e.t===T_CASP){const k=instKey(e);let a=casp.get(k);if(!a)casp.set(k,a=[]);a.push({f:m.f,e,delta:m.delta,pack:m.pack,key:k+'|'+a.length,k})}}}
+  /* 같은 번호 CASP가 여러 파일에 있으면(옛 판 + 업데이트 판) 모두 읽어 CASP 판 번호가 가장 높은 것 → 같으면 팩 Delta 폴더 > 델타 > 원본
+     (예전엔 먼저 본 델타를 써서, 외계인 눈 등이 2025 판(52) 대신 옛 판(42)으로 들어갔어요) */
+  const all=[].concat(...casp.values());const raw0=await readBatch(all,n=>{if(n%500==0)say(`EA 아이템 읽는 중… ${n}/${all.length}`)});
+  const data=new Map(),pick=new Map();
+  for(const[k,a]of casp){let best=null,bs=-1;for(const w of a){const r=raw0.get(w.key);if(!r)continue;const v=r.length>=4?(r[0]|r[1]<<8|r[2]<<16|r[3]<<24)>>>0:0;
+      const sc=v*10+w.delta*2+(w.pack&&w.pack!=='BG'&&w.delta?1:0);if(sc>bs){bs=sc;best=w}}
+    if(best){const w={...best,key:k};pick.set(k,w);data.set(k,raw0.get(best.key))}}
+  casp.clear();for(const[k,w]of pick)casp.set(k,w);const L=[...casp.values()];
   const G=new Map(),BC=[],EYES=[];
   for(const w of L){const raw=data.get(w.key);if(!raw)continue;let c;try{c=SW.parseCASP(raw)}catch(e){continue}
     try{const bc=window.V3&&V3.bodyCand(c);if(bc)BC.push(bc)}catch(e){}
@@ -503,7 +510,9 @@ async function eyeAdd(id){const it=byId(+id||id);if(!it)return;if(EYE.srcs.some(
     const src={sid:++EYE.seq,id:it.id,name:fname(it.path),A,sw:[],def:false};let n=0;
     for(const s of A.sw){if(!s.c||!s.diffE)continue;n++;let u='';if(s.thumb){try{const j=await SW.getData(A.P,s.thumb);u=URL.createObjectURL(new Blob([j],{type:'image/jpeg'}))}catch(e){}}
       const ik=(s.e.i!=null?BigInt(s.e.i):0n).toString(16).padStart(16,'0');if(keys.has(ik))src.def=true;
-      src.sw.push({n,col:s.col,lab:labOf(s.col),de:s.diffE,u,ai:A.sw.indexOf(s),ik,crop:null,b:s.c.body==63?63:35})}
+      /* 반사(광택) 그림: CC가 자기 것을 넣어 두었으면 같이 씀 — 없으면 게임 것(번들거림) 그대로 */
+      let se=null;const st=s.c.spec!=null&&s.c.tgi[s.c.spec];if(st&&st.t){const si=BigInt(st.i);se=A.P.es.find(x=>x.t===st.t&&BigInt(x.i)===si)||A.P.es.find(x=>x.t===0xBA856C78&&BigInt(x.i)===si)||null}
+      src.sw.push({n,col:s.col,lab:labOf(s.col),de:s.diffE,se,u,ai:A.sw.indexOf(s),ik,crop:null,b:s.c.body==63?63:35})}
     if(!src.sw.length){alert('이 파일에는 텍스처가 든 눈 색이 없어요');return}
     EYE.srcs.push(src);
     /* 디폴트 파일: 게임 눈과 같은 번호 → 그 줄에 바로 연결(빈 줄만) */
@@ -589,6 +598,8 @@ async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 �
   for(const{e,R}of use){const de=R.w.de,cb=new Uint8Array(e.raw);const c=SW.parseCASP(cb);
     if(c.diffuse==null||!c.tgi[c.diffuse])continue;const dv=new DataView(cb.buffer,cb.byteOffset,cb.byteLength),p=c.tgio+1+16*c.diffuse;
     dv.setBigUint64(p,de.i,true);dv.setUint32(p+8,de.g,true);   /* 그림 종류 번호는 게임 것 그대로 (모양 있는 눈은 RLE2 번호여야 보임 — 외계인 눈이 사라지던 문제) */
+    const se=R.w.se;if(se&&c.spec!=null&&c.tgi[c.spec]&&c.tgi[c.spec].t){const q=c.tgio+1+16*c.spec;dv.setBigUint64(q,BigInt(se.i),true);dv.setUint32(q+8,se.g,true);
+      const sk=se.t+':'+se.g+':'+se.i;if(!tex.has(sk)){tex.add(sk);res.push({t:se.t,g:se.g,i:BigInt(se.i),data:await SW.getData(R.src.A.P,se)})}}
     res.push({t:T_CASP,g:e.g,i:e.i,data:cb});
     const tk=de.t+':'+de.g+':'+de.i;if(!tex.has(tk)){tex.add(tk);res.push({t:de.t,g:de.g,i:de.i,data:await SW.getData(R.src.A.P,de)})}}
   const bytes=await SW.writePkg(res),mods=await dirAt(S.mr,['Mods','default'],true);try{await (await dirAt(S.mr,['Mods'],false)).removeEntry(EYE_FILE)}catch(e){}const fh=await mods.getFileHandle(EYE_FILE,{create:true}),w=await fh.createWritable();await w.write(bytes);await w.close();
