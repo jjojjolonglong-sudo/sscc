@@ -217,6 +217,7 @@ dialog::backdrop{background:#0005}
 .eyb img,.eyb0{position:absolute;left:0;top:0;width:100%;height:calc(100% - 9px);object-fit:cover;display:block}.eybc{position:absolute;left:0;right:0;bottom:0;height:9px;border-top:1px solid rgba(0,0,0,.12)}
 .eyb i{position:absolute;right:0;bottom:9px;font-style:normal;font-size:9px;line-height:12px;background:rgba(255,255,255,.9);padding:0 3px;color:#333}
 .eyR{display:flex;flex-direction:column;gap:4px;min-width:0}
+.eysec{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 4px 4px;border-bottom:2px solid #222;font-size:13px;cursor:pointer;user-select:none}.eysec .fa{width:12px;color:var(--mut)}.eysec .mut{font-size:11.5px}
 .eyRh{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 0 4px}.eyRh .btn{font-size:11.5px;padding:2px 8px}
 .eyno{font-size:12px;padding:8px 10px;border:1px dashed var(--ln);background:#fafaf8;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eyno .btn{font-size:11.5px;padding:2px 8px}
 .eyhint{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid var(--ln);background:#f6f6f3;color:var(--mut)}
@@ -390,7 +391,7 @@ async function eaScan(fl){const{ver,meta}=await eaMeta(fl);
   const G=new Map(),BC=[],EYES=[];
   for(const w of L){const raw=data.get(w.key);if(!raw)continue;let c;try{c=SW.parseCASP(raw)}catch(e){continue}
     try{const bc=window.V3&&V3.bodyCand(c);if(bc)BC.push(bc)}catch(e){}
-    if(!(c.pf&8))continue;if(c.species!=null&&c.species!==1)continue;
+    if(!(c.pf&8))continue;
     if(c.body===35)EYES.push({k:w.key,g:w.e.g,i:(BigInt(w.e.ih)<<32n)|BigInt(w.e.il),n:c.name||w.key,col:c.colors&&c.colors[0],ag:c.ag||0,pk:w.pack,raw:new Uint8Array(raw)});
     const nm=c.name||w.key,pre=nm.includes('_')?nm.replace(/_[^_]*$/,''):nm,gk=pre+'|'+(c.body||0);
     let g=G.get(gk);if(!g){g={k:gk,n:pre,pk:w.pack,b:c.body||0,ag:0,c:[],ins:[]};G.set(gk,g)}
@@ -477,7 +478,7 @@ async function eaBuild(){await eaFlush();if(!S.root)return alert('The Sims 4 문
    EA CASP는 그대로 복사하고 그림(diffuse) 자리만 고른 눈 CC의 텍스처로 바꿔요. 텍스처도 같은 파일에 넣어요. */
 /* 왼쪽 = 가져온 눈 CC 파일들(여러 개), 오른쪽 = 게임 눈 색(색 이름마다 한 줄).
    왼쪽 색을 누르고(고름) 오른쪽 줄을 누르면 연결. map: 색 이름 → '파일번호:스와치번호' */
-const EYE={srcs:[],map:{},pick:null,busy:0,eath:null,seq:0};
+const EYE={srcs:[],map:{},pick:null,busy:0,eath:null,seq:0,fold:new Set(['d','c','x','f','o'])};
 const labOf=c=>{if(c==null)return null;const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};const r=f(c>>16&255),g=f(c>>8&255),b=f(c&255);
   const x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883,h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   return[116*h(y)-16,500*(h(x)-h(y)),200*(h(y)-h(z))]};
@@ -504,15 +505,15 @@ async function eyeAdd(id){const it=byId(+id||id);if(!it)return;if(EYE.srcs.some(
     if(!src.sw.length){alert('이 파일에는 텍스처가 든 눈 색이 없어요');return}
     EYE.srcs.push(src);
     /* 디폴트 파일: 게임 눈과 같은 번호 → 그 줄에 바로 연결(빈 줄만) */
-    if(src.def)for(const g of eyeGroups()){if(EYE.map[g.n])continue;const j=src.sw.findIndex(w=>g.list.some(e=>e.k===w.ik));if(j>=0)EYE.map[g.n]=src.sid+':'+j}
+    if(src.def)for(const g of eyeGroups()){if(EYE.map[g.k])continue;const j=src.sw.findIndex(w=>g.list.some(e=>e.k===w.ik));if(j>=0)EYE.map[g.k]=src.sid+':'+j}
     say(`「${src.name}」 색 ${src.sw.length}개${src.def?' · 디폴트 파일이라 같은 자리 게임 눈에 연결했어요':''}`);eyePaint();
     for(const w of src.sw){w.crop=await eyeTexCrop(A,w.de);eyePaintSoon()}}
   catch(e){alert('눈 CC를 못 읽었어요: '+e.message);say('')}finally{EYE.busy=0;eyePaint()}}
 const eyeSrc=sid=>EYE.srcs.find(x=>x.sid==sid);
 const eyeRef=r=>{if(!r)return null;const[a,b]=String(r).split(':'),src=eyeSrc(a);return src&&src.sw[+b]?{src,w:src.sw[+b]}:null};
 /* 빈 줄을 그 파일의 가까운 색으로 */
-function eyeFill(sid){const src=eyeSrc(sid);if(!src)return;let n=0;for(const g of eyeGroups()){if(EYE.map[g.n])continue;const L=labOf(g.col);if(!L)continue;let best=-1,bd=1e9;
-  src.sw.forEach((s,i)=>{if(!s.lab)return;const d=(L[0]-s.lab[0])**2+(L[1]-s.lab[1])**2+(L[2]-s.lab[2])**2;if(d<bd){bd=d;best=i}});if(best>=0){EYE.map[g.n]=sid+':'+best;n++}}
+function eyeFill(sid){const src=eyeSrc(sid);if(!src)return;let n=0;for(const g of eyeGroups()){if(EYE.map[g.k]||EYE.fold.has(g.sec))continue;const L=labOf(g.col);if(!L)continue;let best=-1,bd=1e9;
+  src.sw.forEach((s,i)=>{if(!s.lab)return;const d=(L[0]-s.lab[0])**2+(L[1]-s.lab[1])**2+(L[2]-s.lab[2])**2;if(d<bd){bd=d;best=i}});if(best>=0){EYE.map[g.k]=sid+':'+best;n++}}
   say(n?`빈 줄 ${n}개를 「${src.name}」의 가까운 색으로 채웠어요`:'채울 빈 줄이 없어요')}
 async function eyeView(r){const R=eyeRef(r);if(!R)return;const x=byId(R.src.id);if(!x)return;let file;try{file=await fileOf(x)}catch(e){return alert('파일을 못 열었어요: '+e.message)}
   V3.open(x,{SW,idb,file,label:R.src.name+' · '+R.w.n+'번',skinPkg,start:R.w.ai,zoom:'eye'})}
@@ -534,7 +535,7 @@ async function eyeRender(){const c=EA.cat,eyes=c.eyes;$('#cnt').textContent='';
   if(!eyes){$('#cards').innerHTML=`<div class=eaempty><b>디폴트 눈 만들기</b><p>게임의 눈 색 목록이 아직 없어요. 예전에 읽은 목록이라서 그래요.</p><label class="btn pri">게임 폴더 다시 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`;return}
   await eyeEaLoad();const G=eyeGroups(),{A:LA,B:LB}=eyeItems(),used={};
   for(const v of Object.values(EYE.map))used[v]=(used[v]||0)+1;
-  const nOn=G.filter(g=>eyeRef(EYE.map[g.n])).length,P=eyeRef(EYE.pick);
+  const nOn=G.filter(g=>eyeRef(EYE.map[g.k])).length,P=eyeRef(EYE.pick);
   const opts=L=>L.filter(x=>!EYE.srcs.some(s=>s.id==x.id)).map(x=>`<option value="${x.id}">${E(fname(x.path))} (${x.parts||'?'}색)</option>`).join('');
   const left=`<div class=eyL>
     <div class=eyLh><select id=eyadd ${EYE.busy?'disabled':''}><option value="">＋ 눈 CC 파일 가져오기…</option>${LA.length?`<optgroup label="눈 색 (게임 분류)">${opts(LA)}</optgroup>`:''}${LB.length?`<optgroup label="이름에 eye가 든 다른 CC">${opts(LB)}</optgroup>`:''}</select></div>
@@ -547,15 +548,26 @@ async function eyeRender(){const c=EA.cat,eyes=c.eyes;$('#cnt').textContent='';
     <div class=eyRh><b>게임 눈 색</b><span class=mut>연결 ${nOn} / ${G.length}</span><span class=sp></span>${nOn?'<button class=btn data-a=eyclr>연결 모두 풀기</button>':''}</div>
     ${Object.keys(EYE.eath).length?'':`<div class=eyno>게임 눈 그림이 아직 없어요 — 색만 보여요. <label class="btn">게임 폴더 읽어서 그림 가져오기<input type=file id=eyedir webkitdirectory hidden></label></div>`}
     <div class="eyhint${P?' on':''}">${P?`${eyeBox(P.w.crop,P.w.col,P.w.n)}<span><b>${E(P.src.name)} ${P.w.n}번</b>을 골랐어요 → 연결할 게임 눈 줄을 누르세요 (여러 줄 가능)</span><button class=btn data-a=eypick data-k="">고르기 끝</button>`:'① 왼쪽에서 CC 색을 누르고 ② 여기서 게임 눈 줄을 누르면 연결돼요.'}</div>
-    ${G.map(g=>{const R=eyeRef(EYE.map[g.n]),th=g.list.map(e=>EYE.eath[e.k]).find(Boolean);
-      return`<div class="eyr${R?' on':''}${P?' can':''}" data-a=eyset data-k="${E(g.n)}">${eyeBox(th,g.col,null)}
-        <span class=eyn><b>${E(g.n)}</b><br><span class=mut>${E(eyeAge(g.ag))}${g.list.length>1?` (${g.list.length}개)`:''} · ${E([...g.pk].filter(Boolean).join(', '))}</span></span>
+    ${EYSEC.filter(([sk])=>G.some(g=>g.sec==sk)).map(([sk,sl])=>{const L=G.filter(g=>g.sec==sk),op=!EYE.fold.has(sk),on=L.filter(g=>eyeRef(EYE.map[g.k])).length;
+      const cnt=sk=='h'?`청소년~노년 ${L.filter(g=>g.list.some(eyAd)).length} · 영아~어린이 ${L.filter(g=>g.list.some(e=>e.ag&0x87)).length}`:`${L.length}색`;
+      return`<div class=eysec data-a=eyfold data-k="${sk}"><span class=fa>${op?'▾':'▸'}</span><b>${sl}</b><span class=mut>${cnt}</span><span class=sp></span><span class=mut>연결 ${on}</span></div>${op?L.map(g=>{const R=eyeRef(EYE.map[g.k]),th=g.list.map(e=>EYE.eath[e.k]).find(Boolean);
+      return`<div class="eyr${R?' on':''}${P?' can':''}" data-a=eyset data-k="${E(g.k)}">${eyeBox(th,g.col,null)}
+        <span class=eyn><b>${E(g.n)}</b><br><span class=mut>${g.sec=='h'?E(g.list.some(eyAd)?(g.list.some(e=>e.ag&0x87)?'모든 연령':'청소년~노년만'):'영아~어린이만')+' · ':''}${E([...g.pk].filter(Boolean).join(', '))}</span></span>
         <span class=eya>→</span>${R?`${eyeBox(R.w.crop,R.w.col,R.w.n)}<span class=eyc title="${E(R.src.name)} ${R.w.n}번"><b>${R.w.n}번</b><span class=mut>${E(R.src.name)}</span></span>
-          <button class=btn data-a=eyv data-k="${EYE.map[g.n]}" title="3D로 미리보기">3D</button><button class="btn x" data-a=eyx data-k="${E(g.n)}" title="연결 풀기 (게임 그대로)">×</button>`:'<span class=eyc><span class=mut>게임 그대로</span></span>'}</div>`}).join('')}</div>`;
+          <button class=btn data-a=eyv data-k="${EYE.map[g.k]}" title="3D로 미리보기">3D</button><button class="btn x" data-a=eyx data-k="${E(g.k)}" title="연결 풀기 (게임 그대로)">×</button>`:'<span class=eyc><span class=mut>게임 그대로</span></span>'}</div>`}).join(''):''}`}).join('')}}</div>`;
   $('#cards').innerHTML=`<div class=eyw>${left}${right}</div>`}
-function eyeGroups(){const M=new Map();for(const e of EA.cat.eyes||[]){const n=eyeName(e.n);let g=M.get(n);if(!g){g={n,list:[],ag:0,pk:new Set()};M.set(n,g)}g.list.push(e);g.ag|=e.ag;g.pk.add(EA_PACK(e.pk)||e.pk||'')}
-  return[...M.values()].map(g=>({...g,col:(g.list.find(e=>e.col!=null)||g.list[0]).col}))}
-async function eyeDet(d){const B=await idb.get('eye:built'),G=eyeGroups(),n=G.filter(g=>eyeRef(EYE.map[g.n])).length,fs=[...new Set(G.map(g=>eyeRef(EYE.map[g.n])).filter(Boolean).map(R=>R.src.name))];
+/* 게임 눈 색: 종족·형상별 묶음(사람·늑대인간·개·고양이·말) → 그 안에서 색 이름마다 한 줄, 순서는 게임 CAS 순서(정렬 값) */
+const EYSEC=[['h','사람'],['w','늑대인간 형상'],['d','개'],['c','고양이'],['x','말'],['f','여우'],['o','기타']];
+const eyInfo=e=>{if(e._i)return e._i;let c=null;try{c=SW.parseCASP(new Uint8Array(e.raw))}catch(er){}const sp=c&&c.species!=null?c.species:1,nm=e.n||'';
+  const sec=sp===1?(/were ?wolf/i.test(nm)?'w':'h'):({2:'d',4:'d',3:'c',5:'f',6:'x',7:'x'})[sp]||(/^[a-z]h/i.test(nm)?'x':'o');
+  return e._i={sec,sp,o:c?[c.sortP||0,c.sort2||0]:[0,0]}};
+const eyAd=e=>(e.ag&0x78)!==0;
+function eyeGroups(){const M=new Map();for(const e of EA.cat.eyes||[]){const I=eyInfo(e),n=eyeName(e.n),k=I.sec+':'+n;let g=M.get(k);if(!g){g={k,n,sec:I.sec,sp:I.sp,list:[],ag:0,pk:new Set()};M.set(k,g)}g.list.push(e);g.ag|=e.ag;g.pk.add(EA_PACK(e.pk)||e.pk||'')}
+  const ord=g=>{const L=g.list.filter(eyAd),m=(L.length?L:g.list).map(e=>eyInfo(e).o).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return m[0]};
+  const si=Object.fromEntries(EYSEC.map(([k],i)=>[k,i]));
+  return[...M.values()].map(g=>({...g,col:(g.list.find(e=>eyAd(e)&&e.col!=null)||g.list.find(e=>e.col!=null)||g.list[0]).col,o:ord(g)}))
+    .sort((a,b)=>si[a.sec]-si[b.sec]||a.o[0]-b.o[0]||a.o[1]-b.o[1]||a.n.localeCompare(b.n,'en'))}
+async function eyeDet(d){const B=await idb.get('eye:built'),G=eyeGroups(),n=G.filter(g=>eyeRef(EYE.map[g.k])).length,fs=[...new Set(G.map(g=>eyeRef(EYE.map[g.k])).filter(Boolean).map(R=>R.src.name))];
   d.innerHTML=`<div class=dt>디폴트 눈 만들기</div>
    <p style="font-size:12px;line-height:1.6">게임 기본 눈 색 자리에 마음에 드는 <b>눈 CC</b>의 색을 끼워 넣어요. 마을 심·새로 태어나는 심도 그 눈을 써요.</p>
    <div class=kv><b>게임 눈 색</b><span>${EA.cat.eyes?G.length+'색':'—'}</span><b>바꿀 색</b><span>${n}색</span><b>쓰는 파일</b><span>${fs.length?fs.map(E).join('<br>'):'<span class=mut>없음</span>'}</span>
@@ -565,7 +577,7 @@ async function eyeDet(d){const B=await idb.get('eye:built'),G=eyeGroups(),n=G.fi
 async function eyeFindDefaults(){const keys=new Set(EA.cat.eyes.map(e=>e.k)),hit=[];
   for(const x of S.items.filter(x=>x.body==35&&(x.status=='ok'||x.status=='new'))){try{const es=await readIndex(await fileOf(x));if(es.some(e=>e.t===T_CASP&&keys.has(instKey(e))))hit.push(x)}catch(e){}}
   return hit}
-async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const use=[];for(const g of eyeGroups()){const R=eyeRef(EYE.map[g.n]);if(R)for(const e of g.list)use.push({e,R})}if(!use.length)return;
+async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const use=[];for(const g of eyeGroups()){const R=eyeRef(EYE.map[g.k]);if(R)for(const e of g.list)use.push({e,R})}if(!use.length)return;
   const srcN=[...new Set(use.map(u=>u.R.src.name))];
   if(!confirm(`게임 눈 ${new Set(use.map(u=>eyeName(u.e.n))).size}색을 고른 CC 색으로 바꾸는 디폴트 파일을 새로 만들까요?\n쓰는 파일: ${srcN.join(', ')}\n(Mods/default/${EYE_FILE} · 게임은 꺼 둔 상태에서)`))return;
   say('다른 디폴트 눈 파일 찾는 중…');const old=(await eyeFindDefaults());
@@ -706,7 +718,7 @@ function sideGA(C){return`<div class=sh>성별</div>${[['','전체'],['f','여 (
     <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}`}
 function renderSide(){const m=modeOf();
   if(m=='basic'){const C=eaCounts(),nv=(k,l,n)=>`<div class="nv${EA.show==k?' on':''}" data-a=eashow data-k=${k}>${l}<span class=n>${n}</span></div>`;
-    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all||'')}${nv('hid','숨긴 것',EA.hide.size)}${nv('vis','보이는 것',C.all?C.all-C.hid:'')}<div class=sh>디폴트</div>${nv('eye','디폴트 눈 만들기',EA.cat&&EA.cat.eyes?EA.cat.eyes.length+'색':'')}${EA.show=='eye'?'':sideGA(C)}
+    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all||'')}${nv('hid','숨긴 것',EA.hide.size)}${nv('vis','보이는 것',C.all?C.all-C.hid:'')}<div class=sh>디폴트</div>${nv('eye','디폴트 눈 만들기',EA.cat&&EA.cat.eyes?eyeGroups().filter(g=>g.sec=='h').length+'색':'')}${EA.show=='eye'?'':sideGA(C)}
      ${EA.show=='eye'?'':`<div class=sh>종류<span class=sp></span>${S.kind?'<button class=ib data-a=kind data-k="'+S.kind+'" style="font-size:11px">해제</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k=${k}>${l}<span class=n>${C.kind[k]}</span></div>`).join('')||'<div class="nv mut" style="cursor:default">게임 폴더를 읽으면 보여요</div>'}`}`;return}
   if(m=='tray'){const G=GLUI._,L=G.list||[],nv=(on,a,k,l,n)=>`<div class="nv${on?' on':''}" data-a=${a} data-k=${k}>${l}${n!==undefined?`<span class=n>${n}</span>`:''}</div>`;
     $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv(!G.showQ,'glv','lib','갤러리 가족',G.list?L.filter(h=>!h.q).length:'')}${nv(G.showQ,'glv','q','격리한 가족',G.list?L.filter(h=>h.q).length:'')}
@@ -1177,6 +1189,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'eypick':EYE.pick=k&&EYE.pick!==k?k:null;return eyePaint();
   case'eyset':if(EYE.pick){EYE.map[k]=EYE.pick}return eyePaint();
   case'eyx':delete EYE.map[k];return eyePaint();
+  case'eyfold':EYE.fold.has(k)?EYE.fold.delete(k):EYE.fold.add(k);return eyePaint();
   case'eyv':return eyeView(k);
   case'eyfill':eyeFill(k);return eyePaint();
   case'eyrm':{const src=eyeSrc(k);if(!src)return;const n=Object.values(EYE.map).filter(v=>String(v).split(':')[0]==k).length;if(n&&!confirm(`「${src.name}」에 연결된 줄 ${n}개도 풀려요. 뺄까요?`))return;

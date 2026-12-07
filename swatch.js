@@ -66,10 +66,10 @@ function tailAt(b,q,v,tgio,tgi,tx,z){const r=rd(b);r.p=q;const o={};
   o.lods=lods;return o}
 function parseCASP(b){const r=rd(b),o={};const v=o.ver=r.u32();o.tgio=r.u32()+8;const pc=r.u32();if(pc)throw new Error('presets');
   {let n=0,s=0;for(;;){const c=r.u8();n|=(c&127)<<s;s+=7;if(c<128)break}let nm='';for(let i=0;i+1<n;i+=2)nm+=String.fromCharCode(b[r.p+i]<<8|b[r.p+i+1]);r.skip(n);o.name=nm}
-  r.skip(4+2+4+4);o.pfPos=r.p;o.pf=b[r.p];r.skip(1);if(v>=39){o.pf2=b[r.p];r.skip(1)}else o.pf2=null;r.skip(8);if(v>=41)r.skip(8);r.skip(v>=36?8:4);if(v>=50)r.skip(2);if(v>=51)r.skip(12);
+  {const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);o.sortP=dv.getFloat32(r.p,true);o.sort2=dv.getUint16(r.p+4,true)}r.skip(4+2+4+4);o.pfPos=r.p;o.pf=b[r.p];r.skip(1);if(v>=39){o.pf2=b[r.p];r.skip(1)}else o.pf2=null;r.skip(8);if(v>=41)r.skip(8);r.skip(v>=36?8:4);if(v>=50)r.skip(2);if(v>=51)r.skip(12);
   o.tagCountPos=r.p;const tc=r.u32();o.tagSize=v>=37?6:4;o.tags=[];
   for(let i=0;i<tc;i++){const pos=r.p,c=r.u16(),val=v>=37?r.u32():r.u16();o.tags.push({c,v:val,pos})}
-  r.skip(12);if(v>=43)r.skip(4);r.skip(1);o.bodyPos=r.p;o.body=r.u32();o.bodySub=r.i32();o.ag=r.u32();if(v>=0x20)r.skip(4);
+  r.skip(12);if(v>=43)r.skip(4);r.skip(1);o.bodyPos=r.p;o.body=r.u32();o.bodySub=r.i32();o.ag=r.u32();if(v>=0x20)o.species=r.u32();
   if(v>=34)r.skip(12);else{const u=r.u8();if(u>0)r.skip(1)}
   o.colPos=r.p;const nc=r.u8();o.colors=[];for(let i=0;i<nc;i++)o.colors.push(r.u32()>>>0);
   r.skip(2);if(v>=28)r.skip(8);if(v>=30){const n=r.u8();if(n>0)r.skip(12)}if(v>=31)r.skip(4);if(v>=38)r.skip(8);if(v>=39)r.skip(8);
