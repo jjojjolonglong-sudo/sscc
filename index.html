@@ -406,7 +406,7 @@ async function eaScan(fl){const{ver,meta}=await eaMeta(fl);
     g.ins.push(w.key);g.ag|=c.ag||0;if(g.c.length<6&&c.colors&&c.colors[0]!=null)g.c.push(c.colors[0])}
   const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
   try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||ob.bv!==V3.BV||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
-  EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length,eyes:EYES.sort((a,b)=>(a.n||'').localeCompare(b.n||'','en')),eyeV:2};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
+  EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length,eyes:EYES.sort((a,b)=>(a.n||'').localeCompare(b.n||'','en')),eyeV:3};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
   try{await eaEyeTex(meta)}catch(e){console.warn('눈 그림',e)}
   eaPrefetch(groups);
   say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
@@ -557,7 +557,7 @@ async function eyeRender(){const c=EA.cat,eyes=c.eyes;$('#cnt').textContent='';
       <div class=eySg>${src.sw.map((w,i)=>{const r=src.sid+':'+i,u=used[r];return`<button class="eyp${EYE.pick===r?' on':''}" data-a=eypick data-k="${r}" title="${w.n}번${w.b==63?' (오드아이·한쪽 눈)':''} · 누른 뒤 오른쪽 게임 눈 줄을 누르면 연결">${eyeBox(w.crop,w.col,w.b==63?w.n+'·한쪽':w.n)}${u?`<em>${u}</em>`:''}</button>`}).join('')}</div></div>`).join('')}</div>`;
   const right=`<div class=eyR>
     <div class=eyRh><b>게임 눈 색</b><span class=mut>연결 ${nOn} / ${G.length}</span><span class=sp></span>${nOn?'<button class=btn data-a=eyclr>연결 모두 풀기</button>':''}</div>
-    ${c.eyeV>=2?'':`<div class=eyno>개·고양이·말의 <b>오드아이(한쪽 눈)</b> 목록은 게임 폴더를 한 번 더 읽어야 생겨요. <label class="btn">게임 폴더 다시 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`}
+    ${c.eyeV>=3?'':`<div class=eyno style="border-color:#d9822b;background:#fff6ea"><b>게임 폴더를 한 번 더 읽어 주세요.</b> 지금 목록은 예전 방식으로 읽은 거라 <b>외계인 눈 등이 옛 판</b>으로 들어 있어요 — 이대로 만들면 게임에서 그 눈이 사라져요.${c.eyeV>=2?'':' (개·고양이·말 오드아이 목록도 이때 생겨요.)'} <label class="btn">게임 폴더 다시 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`}
     ${Object.keys(EYE.eath).length?'':`<div class=eyno>게임 눈 그림이 아직 없어요 — 색만 보여요. <label class="btn">게임 폴더 읽어서 그림 가져오기<input type=file id=eyedir webkitdirectory hidden></label></div>`}
     <div class="eyhint${P?' on':''}">${P?`${eyeBox(P.w.crop,P.w.col,P.w.n)}<span><b>${E(P.src.name)} ${P.w.n}번</b>을 골랐어요 → 연결할 게임 눈 줄을 누르세요 (여러 줄 가능)</span><button class=btn data-a=eypick data-k="">고르기 끝</button>`:'① 왼쪽에서 CC 색을 누르고 ② 여기서 게임 눈 줄을 누르면 연결돼요.'}</div>
     ${EYSEC.filter(([sk])=>G.some(g=>g.sec==sk)).map(([sk,sl])=>{const L=G.filter(g=>g.sec==sk),op=!EYE.fold.has(sk),on=L.filter(g=>eyeRef(EYE.map[g.k])).length;
@@ -593,7 +593,7 @@ async function eyeDet(d){const B=await idb.get('eye:built'),G=eyeGroups(),n=G.fi
 async function eyeFindDefaults(){const keys=new Set(EA.cat.eyes.map(e=>e.k)),hit=[];
   for(const x of S.items.filter(x=>(x.body==35||x.body==63)&&(x.status=='ok'||x.status=='new'))){try{const es=await readIndex(await fileOf(x));if(es.some(e=>e.t===T_CASP&&keys.has(instKey(e))))hit.push(x)}catch(e){}}
   return hit}
-async function eyeBuild(){if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const use=[];for(const g of eyeGroups()){const R=eyeRef(EYE.map[g.k]);if(R)for(const e of g.list)use.push({e,R})}if(!use.length)return;
+async function eyeBuild(){if(!(EA.cat&&EA.cat.eyeV>=3))return alert('먼저 게임 폴더를 다시 읽어 주세요.\n지금 목록은 예전 방식이라 외계인 눈 등이 옛 판으로 들어가 게임에서 사라져요.');if(!(await needWrite()))return alert('폴더 쓰기 권한이 필요해요');const use=[];for(const g of eyeGroups()){const R=eyeRef(EYE.map[g.k]);if(R)for(const e of g.list)use.push({e,R})}if(!use.length)return;
   const srcN=[...new Set(use.map(u=>u.R.src.name))];
   if(!confirm(`게임 눈 ${new Set(use.map(u=>eyeName(u.e.n))).size}색을 고른 CC 색으로 바꾸는 디폴트 파일을 새로 만들까요?\n쓰는 파일: ${srcN.join(', ')}\n(Mods/default/${EYE_FILE} · 게임은 꺼 둔 상태에서)`))return;
   say('다른 디폴트 눈 파일 찾는 중…');const old=(await eyeFindDefaults());
