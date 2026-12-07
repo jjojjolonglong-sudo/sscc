@@ -204,13 +204,13 @@ dialog{border:1px solid var(--ln);padding:16px;width:min(420px,92vw)}
 dialog::backdrop{background:#0005}
 @media(max-width:900px){:root{--det:280px;--side:190px}}
 @media(max-width:700px){#dsz{display:none}#main{grid-template-columns:1fr}#side,#det{display:none}#main.m-side #side,#main.m-det #det{display:block}#main.m-side #grid,#main.m-det #grid{display:none}#tool input[type=search]{width:100%}}
-#cards .eyw{grid-column:1/-1;display:grid;grid-template-columns:214px minmax(0,1fr);gap:12px;align-items:start}
-.eyL{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto;border:1px solid var(--ln);background:#fff}
+#cards .eyw{grid-column:1/-1;display:grid;grid-template-columns:276px minmax(0,1fr);gap:10px;align-items:start}
+.eyL{position:sticky;top:var(--th,0px);max-height:calc(100vh - 150px);overflow:auto;scrollbar-gutter:stable;border:1px solid var(--ln);background:#fff}
 .eyLh{position:sticky;top:0;z-index:1;background:#fff;padding:8px;border-bottom:1px solid var(--ln)}.eyLh select{width:100%}
 .eyS{padding:8px;border-bottom:1px solid var(--ln)}.eyS:last-child{border-bottom:0}
 .eySh{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px}.eySh+.eySh{margin-bottom:8px}.eySh b{flex:1}.eySh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eySh .btn{font-size:11px;padding:2px 7px;flex:none}.eySh .mut{flex:none}
 .eytag{flex:none;font-size:10px;padding:0 5px;border:1px solid var(--ac);color:var(--ac)}
-.eySg{display:grid;grid-template-columns:repeat(auto-fill,58px);gap:6px}
+.eySg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.eySg .eyp{width:100%}.eySg .eyb{width:100%;height:auto;aspect-ratio:1/1}
 .eyp{position:relative;padding:0;border:2px solid transparent;background:none;cursor:pointer;line-height:0}.eyp:hover{border-color:#bfd6cb}.eyp.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(47,125,94,.25)}
 .eyp em{position:absolute;left:2px;top:2px;font-style:normal;font-size:9px;line-height:13px;min-width:13px;padding:0 2px;background:var(--ac);color:#fff;text-align:center}
 .eyb{position:relative;display:inline-block;width:54px;height:54px;border:1px solid var(--ln);overflow:hidden;flex:none;background:#fff;line-height:0}
@@ -221,14 +221,14 @@ dialog::backdrop{background:#0005}
 .eysec{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 4px 4px;border-bottom:2px solid #222;font-size:13px;cursor:pointer;user-select:none}.eysec .fa{width:12px;color:var(--mut)}.eysec .mut{font-size:11.5px}
 .eyRh{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 0 4px}.eyRh .btn{font-size:11.5px;padding:2px 8px}
 .eyno{font-size:12px;padding:8px 10px;border:1px dashed var(--ln);background:#fafaf8;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.eyno .btn{font-size:11.5px;padding:2px 8px}
-.eyhint{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid var(--ln);background:#f6f6f3;color:var(--mut)}
+.eyhint{position:sticky;top:var(--th,0px);z-index:2;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid var(--ln);background:#f6f6f3;color:var(--mut)}
 .eyhint.on{background:#eef6f1;border-color:var(--ac);color:#234}.eyhint.on .eyb{width:40px;height:40px}.eyhint>span:not(.eyb){flex:1;min-width:0}.eyhint .btn{font-size:11.5px;padding:2px 8px;flex:none}
-.eyr{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--ln);background:#fff;font-size:12px}.eyr.on{border-color:var(--ac)}
+.eyr{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--ln);background:#fff;font-size:12px}.eyr.on{border-color:var(--ac)}
 .eyr.can{cursor:pointer}.eyr.can:hover{background:#eef6f1;border-color:var(--ac)}.eyr:not(.on) .eyb:first-child{opacity:1}
-.eyr .btn{font-size:11.5px;padding:3px 8px;flex:none}.eyr .x{padding:3px 7px}
-.eyc{flex:0 1 110px;min-width:0;font-size:11px;line-height:1.35;display:flex;flex-direction:column}.eyc .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
-.eyr .eyb{width:46px;height:46px}.eyr .eyb .eybc{height:8px}.eyr .eyb img,.eyr .eyb .eyb0{height:calc(100% - 8px)}.eyr .eyb i{bottom:8px}
-.eyn{flex:1;min-width:70px;line-height:1.35;overflow:hidden}.eyn b{white-space:nowrap}.eyn .mut{font-size:11px}.eya{color:var(--mut)}
+.eyr .btn{font-size:11px;padding:3px 6px;flex:none}.eyr .x{padding:3px 6px}
+.eyc{flex:0 1 72px;min-width:0;font-size:11px;line-height:1.35;display:flex;flex-direction:column}.eyc b{white-space:nowrap}.eyc .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
+.eyr .eyb{width:42px;height:42px}.eyr .eyb .eybc{height:7px}.eyr .eyb img,.eyr .eyb .eyb0{height:calc(100% - 7px)}.eyr .eyb i{bottom:7px}
+.eyn{flex:1;min-width:60px;line-height:1.35;overflow:hidden;display:flex;flex-direction:column}.eyn b,.eyn .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eyn .mut{font-size:11px}.eya{color:var(--mut)}
 </style></head><body>
 <div id="app"></div>
 <div id="prog" hidden></div>
@@ -564,10 +564,14 @@ async function eyeRender(){const c=EA.cat,eyes=c.eyes;$('#cnt').textContent='';
       const cnt=sk=='h'?`청소년~노년 ${L.filter(g=>g.list.some(eyAd)).length} · 영아~어린이 ${L.filter(g=>g.list.some(e=>e.ag&0x87)).length}`:`${L.length}색`;
       return`<div class=eysec data-a=eyfold data-k="${sk}"><span class=fa>${op?'▾':'▸'}</span><b>${sl}</b><span class=mut>${cnt}</span><span class=sp></span><span class=mut>연결 ${on}</span></div>${op?L.map(g=>{const R=eyeRef(EYE.map[g.k]),th=g.list.map(e=>EYE.eath[e.k]).find(Boolean);
       return`<div class="eyr${R?' on':''}${P?' can':''}" data-a=eyset data-k="${E(g.k)}">${eyeBox(th,g.col,null)}
-        <span class=eyn><b>${E(g.n)}</b><br><span class=mut>${g.sec=='h'?E(g.list.some(eyAd)?(g.list.some(e=>e.ag&0x87)?'모든 연령':'청소년~노년만'):'영아~어린이만')+' · ':''}${E([...g.pk].filter(Boolean).join(', '))}</span></span>
-        <span class=eya>→</span>${R?`${eyeBox(R.w.crop,R.w.col,R.w.n)}<span class=eyc title="${E(R.src.name)} ${R.w.n}번"><b>${R.w.n}번</b><span class=mut>${E(R.src.name)}</span></span>
+        <span class=eyn title="${E(g.n)} · ${E([...g.pk].filter(Boolean).join(', '))}"><b>${E(g.n)}</b><span class=mut>${g.sec=='h'?E(g.list.some(eyAd)?(g.list.some(e=>e.ag&0x87)?'모든 연령':'청소년~노년만'):'영아~어린이만'):E([...g.pk].filter(Boolean).join(', '))}</span></span>
+        ${R?`${eyeBox(R.w.crop,R.w.col,R.w.n)}<span class=eyc title="${E(R.src.name)} ${R.w.n}번"><b>${R.w.n}번</b><span class=mut>${E(R.src.name)}</span></span>
           <button class=btn data-a=eyv data-k="${EYE.map[g.k]}" title="3D로 미리보기">3D</button><button class="btn x" data-a=eyx data-k="${E(g.k)}" title="연결 풀기 (게임 그대로)">×</button>`:'<span class=eyc><span class=mut>게임 그대로</span></span>'}</div>`}).join(''):''}`}).join('')}}</div>`;
-  $('#cards').innerHTML=`<div class=eyw>${left}${right}</div>`}
+  $('#cards').innerHTML=`<div class=eyw>${left}${right}</div>`;eyFit()}
+/* 위 도구 줄(고정) 높이만큼 아래에 붙이고, 왼쪽 칸은 화면 높이에 맞춰 따로 스크롤 */
+function eyFit(){const t=$('#tool'),c=$('#cards'),g=$('#grid'),L=$('.eyL');if(!c)return;const th=t&&t.offsetParent?t.offsetHeight:0;c.style.setProperty('--th',th+'px');
+  if(L&&g)L.style.maxHeight=Math.max(200,g.clientHeight-th-22)+'px'}
+addEventListener('resize',()=>{if(S.view=='ea'&&EA.show=='eye')eyFit()});
 /* 게임 눈 색: 종족·형상별 묶음(사람·늑대인간·개·고양이·말) → 그 안에서 색 이름마다 한 줄, 순서는 게임 CAS 순서(정렬 값) */
 const EYSEC=[['h','사람'],['w','늑대인간 형상'],['d','개'],['d2','개 · 오드아이(한쪽 눈)'],['c','고양이'],['c2','고양이 · 오드아이(한쪽 눈)'],['x','말'],['x2','말 · 오드아이(한쪽 눈)'],['f','여우'],['f2','여우 · 오드아이(한쪽 눈)'],['o','기타']];
 const eyInfo=e=>{if(e._i)return e._i;let c=null;try{c=SW.parseCASP(new Uint8Array(e.raw))}catch(er){}const sp=c&&c.species!=null?c.species:1,nm=e.n||'';
