@@ -31,22 +31,48 @@ async function makePlan(){const md=await mods(),all=[];await walk(md,'',all,0);
   const byPath=Object.fromEntries(S.items.filter(x=>x.status!='missing'&&x.status!='quarantine').map(x=>[x.path,x])),ns=nsfwTags();
   const byQ=Object.fromEntries(S.items.filter(x=>x.status=='quarantine').map(x=>[x.path,x]));
   const taken=new Set(all.map(f=>f.rel.toLowerCase())),qtaken=new Set(qall.map(f=>f.rel.toLowerCase())),moves=[],stay=[],unknown=[],qmoves=[];
+  /* 윈도우는 폴더 이름 대소문자를 구분하지 않아요: 이미 'Hair'가 있으면 'hair'는 같은 폴더 → 그 이름 그대로 씀 */
+  const realOf=async dir=>{const r={};if(dir)for await(const[n,h]of dir.entries())if(h.kind==='directory')r[n.toLowerCase()]=n;return r};
+  const RM=await realOf(md),RQ=await realOf(qd),dn=(R,d)=>R[d]||d;
   for(const f of qall){if(!/\.(package|ts4script)$/i.test(f.name))continue;const x=byQ[f.rel];if(!x)continue;const d=destOf(x,ns);if(!d)continue;
-    const cur=f.rel.split('/');if(cur.length==2&&cur[0]==d)continue;
+    const cur=f.rel.split('/');if(cur.length==2&&cur[0].toLowerCase()==d)continue;const D=dn(RQ,d);
     let nm=f.name,k=2;const dot=nm.search(/\.(package|ts4script)$/i);
     while(qtaken.has((d+'/'+nm).toLowerCase())||taken.has((d+'/'+nm).toLowerCase()))nm=f.name.slice(0,dot)+` (${k++})`+f.name.slice(dot);
-    qtaken.add((d+'/'+nm).toLowerCase());qmoves.push({f,off:false,from:f.rel,to:d+'/'+nm,dir:d,id:x.id,renamed:nm!==f.name,q:true})}
+    qtaken.add((d+'/'+nm).toLowerCase());qmoves.push({f,off:false,from:f.rel,to:D+'/'+nm,dir:D,id:x.id,renamed:nm!==f.name,q:true})}
   for(const f of all){const off=/\.smsm-off$/i.test(f.name),base=off?f.name.slice(0,-9):f.name,path=f.rel.slice(0,f.rel.length-f.name.length)+base;
     let d=null,x=null;
     if(base===EA_HIDER||base===EYE_FILE)d='default';
     else if(!/\.(package|ts4script)$/i.test(base)){stay.push({rel:f.rel,why:'CC 파일이 아님'});continue}
     else{x=byPath[path];if(!x){unknown.push(f.rel);continue}d=destOf(x,ns);if(!d){stay.push({rel:f.rel,why:'MCCC — Mods 맨 위에 그대로'});continue}}
-    const cur=f.rel.split('/');if(cur.length==2&&cur[0]==d)continue;   /* 이미 제자리 */
-    let nm=base,k=2;const dot=base.search(/\.(package|ts4script)$/i);
+    const cur=f.rel.split('/');if(cur.length==2&&cur[0].toLowerCase()==d)continue;   /* 이미 제자리 (대소문자 상관없이) */
+    const D=dn(RM,d);let nm=base,k=2;const dot=base.search(/\.(package|ts4script)$/i);
     while(taken.has((d+'/'+nm+(off?'.smsm-off':'')).toLowerCase())||qtaken.has((d+'/'+nm).toLowerCase()))nm=base.slice(0,dot)+` (${k++})`+base.slice(dot);
     taken.add((d+'/'+nm+(off?'.smsm-off':'')).toLowerCase());
-    moves.push({f,off,from:path,to:d+'/'+nm,dir:d,id:x&&x.id,renamed:nm!==base})}
-  return{moves:moves.concat(qmoves),stay,unknown,total:all.length,nq:qmoves.length}}
+    moves.push({f,off,from:path,to:D+'/'+nm,dir:D,id:x&&x.id,renamed:nm!==base})}
+  const fix=await fixPlan(all,qall);
+  return{moves:moves.concat(qmoves),stay,unknown,total:all.length,nq:qmoves.length,fix}}
+/* 예전 정리가 대소문자 때문에 같은 폴더로 다시 옮기며 이름 끝에 ' (2)'를 붙인 파일 → 기록을 거슬러 원래 이름 찾기 */
+async function fixPlan(all,qall){const L=(await logs()).slice().reverse(),orig={};
+  for(const e of L){let log;try{log=JSON.parse(await(await e.h.getFile()).text())}catch(er){continue}
+    for(const m of log.moves||[]){const pre=m.q?'q:':'',f=pre+m.from.toLowerCase(),t=pre+m.to.toLowerCase();orig[t]=orig[f]||fn(m.from);delete orig[f]}}
+  const out=[],taken=new Set([...all.map(f=>f.rel.toLowerCase()),...qall.map(f=>'q:'+f.rel.toLowerCase())]);
+  for(const[list,q]of[[all,false],[qall,true]])for(const f of list){const off=/\.smsm-off$/i.test(f.name),base=off?f.name.slice(0,-9):f.name,dir=f.rel.slice(0,f.rel.length-f.name.length),path=dir+base;
+    const o=orig[(q?'q:':'')+path.toLowerCase()];if(!o||o===base)continue;
+    const tk=(q?'q:':'')+(dir+o+(off?'.smsm-off':'')).toLowerCase();if(taken.has(tk))continue;taken.add(tk);
+    const x=S.items.find(i=>i.path===path);out.push({f,off,from:path,to:dir+o,id:x&&x.id,q})}
+  return out}
+async function runFix(){const P=O.plan;if(!P||!P.fix.length)return;if(!(await needWrite()))return;
+  if(!confirm(`이름 끝에 ' (2)'가 붙은 파일 ${P.fix.length}개를 원래 이름으로 되돌릴게요.\n게임은 꺼져 있나요?\n(기록을 남겨서 「되돌리기」도 돼요)`))return;
+  O.busy=true;render();const done=[],fail=[];
+  for(let i=0;i<P.fix.length;i++){const m=P.fix[i];if(i%20==0){say(`이름 고치는 중… ${i}/${P.fix.length}`);prog(i,P.fix.length)}
+    try{const nm=fn(m.to)+(m.off?'.smsm-off':'');await moveFile(m.f.h,m.f.dir,m.f.name,m.f.dir,nm);let mt;try{mt=(await(await m.f.dir.getFileHandle(nm)).getFile()).lastModified}catch(e){}
+      done.push({from:m.from,to:m.to,id:m.id,off:m.off,mt,q:m.q})}catch(e){fail.push(m.from+' — '+e.message)}}
+  prog(0,0);
+  try{const od=await S.mr.getDirectoryHandle(ODIR,{create:true}),w=await(await od.getFileHandle(`정리기록_${stamp()}.txt`,{create:true})).createWritable();
+    await w.write(JSON.stringify({at:new Date().toISOString(),kind:'이름 되돌리기',moves:done.map(({from,to,id,off,q})=>({from,to,id,off,...(q?{q:1}:{})}))},null,1));await w.close()}catch(e){fail.push('기록 파일을 못 썼어요: '+e.message)}
+  await moveBackups(done);await patchPaths(done);O.plan=null;O.logs=null;await load();
+  say(`이름 되돌림 · ${done.length}개${fail.length?' · 실패 '+fail.length:''}`);if(fail.length)alert('못 고친 파일:\n'+fail.slice(0,30).join('\n'));
+  O.result={n:done.length,fail:fail.length,fixed:1};O.busy=false;render()}
 async function moveFile(h,srcDir,srcName,dstDir,dstName){if(typeof h.move==='function'){try{await h.move(dstDir,dstName);return}catch(e){}}
   const file=await h.getFile(),nh=await dstDir.getFileHandle(dstName,{create:true}),w=await nh.createWritable();await w.write(file);await w.close();await srcDir.removeEntry(srcName)}
 const parts=p=>{const a=p.split('/');const n=a.pop();return[a,n]};
@@ -110,7 +136,9 @@ async function renderCards(){const C=$('#cards');$('#grid').classList.remove('gl
   const grp=(k,l,list)=>{const op=O.open.has(k);return`<div class=orgg><div class=orgh data-a=orgfold data-k="${k}"><span class=fa>${op?'▾':'▸'}</span><b>${E(k)}</b><span class=mut>${E(l)}</span><span class=sp></span><span><b>${list.length}</b>개</span></div>
     ${op?`<div class=orgl>${list.map(m=>`<div><span class=mut>${E(m.from)}</span> → <b>${E(m.to)}</b>${m.renamed?' <em>이름 겹쳐 번호 붙임</em>':''}${m.off?' <em class=mut>꺼짐</em>':''}</div>`).join('')}</div>`:''}</div>`};
   C.innerHTML=`<div class=orgw>
-    ${O.result?`<div class=orgres>정리했어요 · ${O.result.n}개 옮김${O.result.fail?` · 실패 ${O.result.fail}개`:''}${O.result.left?` · 안에 남은 게 있어 지우지 않은 폴더가 있어요`:''}</div>`:''}
+    ${P.fix&&P.fix.length?`<div class=orgfix><b>이름 끝에 ' (2)'가 붙은 파일 ${P.fix.length}개</b><span>예전 정리가 'Hair'·'Makeup' 폴더를 'hair'·'makeup'과 다른 폴더로 착각해서 붙였어요. 정리 기록을 보고 원래 이름으로 되돌려요.</span><button class=pri data-a=orgfix ${O.busy?'disabled':''}>원래 이름으로 되돌리기</button></div>`:''}
+    ${O.result&&O.result.fixed?`<div class=orgres>이름을 되돌렸어요 · ${O.result.n}개${O.result.fail?` · 실패 ${O.result.fail}개`:''}</div>`:''}
+    ${O.result&&!O.result.fixed?`<div class=orgres>정리했어요 · ${O.result.n}개 옮김${O.result.fail?` · 실패 ${O.result.fail}개`:''}${O.result.left?` · 안에 남은 게 있어 지우지 않은 폴더가 있어요`:''}</div>`:''}
     <p class=mut style="margin:0 0 8px;line-height:1.6">옮길 파일 <b>${P.moves.length}</b>개 · 전체 ${P.total}개. 폴더 이름을 누르면 목록이 펼쳐져요. 19금으로 가야 하는데 빠진 게 있으면 MOD에서 '19금' 마스터 태그를 붙이고 「미리 보기 다시 만들기」를 눌러요.</p>
     ${DIRS.filter(([k])=>by[k]).map(([k,l])=>grp(k,l,by[k])).join('')||(qm.length?'':'<div class=empty>옮길 파일이 없어요 — 이미 정리돼 있어요</div>')}
     ${qm.length?grp(QDIR,'격리한 파일도 같은 폴더 모양으로 — 복원하면 Mods의 그 폴더로 돌아가요',qm):''}
@@ -126,6 +154,7 @@ async function onClick(a,b){const k=b.dataset.k;
   if(a=='orgfold'){O.open.has(k)?O.open.delete(k):O.open.add(k);return renderCards()}
   if(a=='orgplan'){O.plan=null;O.result=null;return render()}
   if(a=='orgrun')return run();
+  if(a=='orgfix')return runFix();
   if(a=='orgundo')return undo(k)}
 G.ORG={renderTool,renderCards,renderDet,onClick,_:O,makePlan,destOf,nsfwTags};
 })(window);
