@@ -121,14 +121,41 @@ function tiSplit(b,keepId,newHH,name){const ed=[],top=sc(b,8,b.length);
   const top2=ed.filter(z=>z.app&&z.lo==8);let np=rebuild(b,8,b.length,ed.filter(z=>!(z.app&&z.lo==8)));if(top2.length)np=cat([np,...top2.map(z=>z.b)]);
   const out=new Uint8Array(8+np.length);out.set(b.subarray(0,8));out.set(np,8);new DataView(out.buffer).setUint32(4,np.length,true);
   const r=parseTray(out);if(r.sims.length!==1||String(r.sims[0].id)!==keepId||r.name!==name)throw new Error('확인 실패(목록 파일) — 만들지 않았어요');return out}
+/* 심 번호 바꾸기 — 게임은 심 사진(.sgi)을 '심 번호'와 같은 이름으로 찾아요. 떼어낸 가족은 새 번호를 줘야 사진이 이어져요.
+   파일 속 같은 번호(fixed64 8바이트·varint)를 모두 새 번호로. 위 16비트가 같아서 varint 길이도 같아요. */
+function swapId(b,oldId,newId){const o=BigInt(oldId),n=BigInt(newId),venc=x=>{const a=[];do{let y=Number(x&127n);x>>=7n;if(x)y|=128;a.push(y)}while(x);return a},
+    f8=x=>{const a=[];for(let i=0n;i<8n;i++)a.push(Number((x>>(8n*i))&255n));return a},pairs=[[f8(o),f8(n)],[venc(o),venc(n)]],out=b.slice();let cnt=0;
+  for(const[A,B]of pairs){if(A.length!==B.length)throw new Error('번호 길이가 달라요');
+    for(let i=0;i+A.length<=out.length;i++){let k=0;while(k<A.length&&out[i+k]===A[k])k++;if(k===A.length){out.set(B,i);cnt++;i+=A.length-1}}}
+  return{out,cnt}}
+/* 예전 「따로 떼어내기」로 만든 가족: 심 번호가 원래 가족 것 그대로라 게임이 심 사진을 못 찾고(사진 파일을 지워 버림) 목록도 안 눌려요.
+   심 번호를 이 가족 번호에 맞게 바꾸고, 사진은 가족 사진(.hhi — 떼어낼 때 그 심 사진을 넣어 둠)에서 다시 만들어요. */
+async function fixIds(h){const bad=h.sims.filter(s=>s.badId);if(!bad.length)return;if(!(await needWrite()))return;
+  if(!confirm(`「${h.name}」 가족의 심 번호를 고쳐서 게임에서 심 사진이 보이고 눌리게 할게요.\n원본은 ${ODIR}/Tray에 보관해요. 게임은 꺼져 있나요?`))return;
+  const fe=hbFile(h),ti=h.files.find(f=>f.x==='trayitem'),hx=x=>x.toString(16).padStart(16,'0');
+  try{let hb=new Uint8Array(await(await fe.h.getFile()).arrayBuffer()),tb=new Uint8Array(await(await ti.h.getFile()).arrayBuffer());const hb0=hb,tb0=tb;
+    for(const s of bad){hb=swapId(hb,s.id,s.badId).out;tb=swapId(tb,s.id,s.badId).out}
+    const r=hbRead(hb);for(const s of bad)if(!r.sims.some(z=>z.id===s.badId.toString()))throw new Error('확인 실패 — 고치지 않았어요');
+    const dir=await trayDir(false,false),od=await origDir(true);
+    for(const[f,org]of[[fe,hb0],[ti,tb0]]){let has=true;try{await od.getFileHandle(f.n)}catch(e){has=false}
+      if(!has){const w=await(await od.getFileHandle(f.n,{create:true})).createWritable();await w.write(org);await w.close()}}
+    for(const[f,d]of[[fe,hb],[ti,tb]]){const w=await f.h.createWritable();await w.write(d);await w.close()}
+    let ph=0;const src=h.sims.length===1&&(h.hhiL||h.hhiS);
+    if(src){const g=new Uint8Array(await(await src.h.getFile()).arrayBuffer()),s=bad[0];
+      const w=await(await dir.getFileHandle(`0x00000013!0x${hx(s.badId)}.sgi`,{create:true})).createWritable();await w.write(g);await w.close();ph=1}
+    say(`「${h.name}」 심 번호를 고쳤어요${ph?' · 심 사진도 다시 넣었어요':' · 심 사진은 게임에서 한 번 저장하면 생겨요'}`)}
+  catch(e){return alert('고치지 못했어요: '+e.message)}
+  const id=h.id;GL.list=null;await load(true);GL.sel=id;rerender()}
 async function splitSim(h,j){const s=h.sims[j],fe=hbFile(h),ti=h.files.find(f=>f.x==='trayitem');if(!(await needWrite()))return;
   const nm=prompt(`「${simName(s)}」만 있는 새 가족을 갤러리에 만들어요. 원래 가족은 그대로예요.\n같이 살던 가족과의 가계도·배우자 연결은 빼요.\n\n새 가족 이름:`,simName(s));if(nm===null)return;
   const dir=await trayDir(false,false);const names=new Set();let mx=0n;for await(const n of dir.keys()){names.add(n);const m=n.match(RX);if(m){const l=lo48(m[2]);if(l>mx)mx=l}}
   const top16=BigInt('0x'+h.id)>>48n,newLo=mx+0x100n,newHH=(top16<<48n)|newLo,hx=x=>x.toString(16).padStart(16,'0');
   try{const hb=new Uint8Array(await(await fe.h.getFile()).arrayBuffer()),tb=new Uint8Array(await(await ti.h.getFile()).arrayBuffer());
     const fn=nm.trim()||simName(s),sp=hbSplit(hb,String(s.id),newHH),to=tiSplit(tb,String(s.id),newHH,fn);
-    const W=[[`0x00000000!0x${hx(newHH)}.householdbinary`,sp.out],[`0x00000001!0x${hx(newHH)}.trayitem`,to]];
-    if(s.sgi){const g=new Uint8Array(await(await s.sgi.h.getFile()).arrayBuffer()),gt=BigInt('0x'+s.sgi.i)>>48n;W.push([`0x00000013!0x${hx((gt<<48n)|(newLo+1n))}.sgi`,g]);
+    const nid=((BigInt(s.id)>>48n)<<48n)|(newLo+1n),hbN=swapId(sp.out,s.id,nid).out,toN=swapId(to,s.id,nid).out;
+    {const r=hbRead(hbN);if(r.sims.length!==1||r.sims[0].id!==nid.toString())throw new Error('심 번호 바꾸기 확인 실패')}
+    const W=[[`0x00000000!0x${hx(newHH)}.householdbinary`,hbN],[`0x00000001!0x${hx(newHH)}.trayitem`,toN]];
+    if(s.sgi){const g=new Uint8Array(await(await s.sgi.h.getFile()).arrayBuffer());W.push([`0x00000013!0x${hx(nid)}.sgi`,g]);
       const hp=(h.hhiS&&h.hhiS.t.slice(0,6))||'5c5c5c';W.push([`0x${hp}02!0x${hx(newHH)}.hhi`,g],[`0x${hp}03!0x${hx(newHH)}.hhi`,g])}
     for(const[n]of W)if(names.has(n))throw new Error('같은 이름의 파일이 이미 있어요: '+n);
     for(const[n,data]of W){const w=await(await dir.getFileHandle(n,{create:true})).createWritable();await w.write(data);await w.close()}
@@ -174,7 +201,7 @@ async function scanDir(dir,q){const F=[];if(!dir)return[];for await(const[n,h]of
   const out=[];for(const f of F){if(f.x!=='trayitem')continue;const hb=F.find(g=>g.x==='householdbinary'&&g.i===f.i);if(!hb)continue;
     let info;try{const file=await f.h.getFile();info=parseTray(new Uint8Array(await file.arrayBuffer()));info.mt=file.lastModified}catch(e){info={name:'(못 읽음)',sims:[],mt:0}}
     const base=lo48(f.i),files=[f,hb,...F.filter(g=>g.x==='hhi'&&g.i===f.i)];
-    info.sims.forEach((s,j)=>{const i=j+1,tp=(i*16+3).toString(16).padStart(8,'0');const sg=(byLo.get(base+BigInt(i))||[]).find(g=>g.x==='sgi'&&g.t===tp);if(sg){s.sgi=sg;files.push(sg)}});
+    info.sims.forEach((s,j)=>{const i=j+1,tp=(i*16+3).toString(16).padStart(8,'0');const sg=(byLo.get(base+BigInt(i))||[]).find(g=>g.x==='sgi'&&g.t===tp);if(sg){s.sgi=sg;files.push(sg)}else if(s.id!=null&&(BigInt(s.id)&0xffffffffffffn)!==base+BigInt(i))s.badId=((BigInt(s.id)>>48n)<<48n)|(base+BigInt(i))});
     const hhi=files.filter(g=>g.x==='hhi');info.hhiS=hhi.find(g=>g.t.endsWith('02'))||hhi[0];info.hhiL=hhi.find(g=>g.t.endsWith('03'))||hhi[0];
     out.push({id:f.i,q,files,...info})}
   return out}
@@ -367,6 +394,7 @@ function renderDet(){const d=$('#det');const h=(GL.list||[]).find(x=>x.id==GL.se
    ${h.desc?`<p style="white-space:pre-wrap;line-height:1.6;margin:8px 0">${E(h.desc)}</p>`:''}
    <div class=kv><b>심</b><span>${h.sims.length}명</span><b>저장한 날</b><span>${fmtD(h.at||h.mt)}</span>${h.creator?`<b>만든 사람</b><span>${E(h.creator)}</span>`:''}<b>파일</b><span>${h.files.length}개${h.q?' · 격리됨':''}</span></div>
    <div class=dl>가족 구성원</div>
+   ${!h.q&&h.sims.some(s=>s.badId)?`<div class=glwarn>게임에서 이 가족의 심 사진이 안 보이고 눌리지 않을 수 있어요(예전 「따로 떼어내기」로 만든 가족 — 심 번호가 원래 가족 것 그대로예요). <button class=sb data-a=glfixid>심 번호 고치기</button></div>`:''}
    <div class=glsims>${h.sims.map((s,j)=>`<div class=gls><div class=ph>${s.sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div><div>${E(simName(s))}</div>${!h.q&&h.sims.length>1?`<button class=glsp data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">따로 떼어내기</button>`:''}</div>`).join('')}</div>
    <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`<button data-a=glopt>심 옵션 편집</button><button data-a=glclean title="기술·무드렛·관계·보상 특성 같은 플레이 기록을 지워 CAS에서 막 만든 심처럼">깨끗하게 만들기</button><button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
   if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d)}
@@ -379,6 +407,7 @@ async function move(h,toQ){if(!(await needWrite()))return false;const src=await 
   return true}
 async function onClick(a,b){const k=b.dataset.k;
   switch(a){
+  case'glfixid':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await fixIds(h);return}
   case'glsplit':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await splitSim(h,+k);return}
   case'glclean':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await clOpen(h);return}
   case'glcx':GL.cl=null;return renderCards();
@@ -414,5 +443,5 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id=='gltune'&
     if(t.dataset.gr){const s=S2(t.dataset.gr),L=LNo(s);if(t.value===''||L==null)return renderEd();eSet(s,'days',Math.max(0,L-Math.floor(+t.value)));return renderEd()}
     if(t.dataset.gd){const v=t.value===''?null:Math.max(0,Math.floor(+t.value));eSet(S2(t.dataset.gd),'days',v);return renderEd()}
     if(t.dataset.gk){const k=t.dataset.gk;eSet(S2(t.dataset.gs),k,k=='repro'?t.value:SELK[k]?t.value==='1':t.checked);return renderEd()}}if(e.target.id=='gls'){GL.sort=e.target.value;renderCards()}if(e.target.id=='glqv'){GL.showQ=e.target.checked;GL.sel=null;renderCards();renderDet()}});
-G.GLUI={renderTool,renderCards,renderDet,onClick,count:()=>GL.list?GL.list.filter(h=>!h.q).length:'',_:GL,parseTray,_t:{clInfo,hbClean,clsTrait,hbRead}};
+G.GLUI={renderTool,renderCards,renderDet,onClick,count:()=>GL.list?GL.list.filter(h=>!h.q).length:'',_:GL,parseTray,_t:{clInfo,hbClean,clsTrait,hbRead,swapId}};
 })(window);

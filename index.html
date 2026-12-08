@@ -146,6 +146,7 @@ button:disabled{opacity:.45;cursor:default}
 .cd.gl .th{aspect-ratio:4/3;background:#e9e7e2}.cd.gl .nm{height:auto;padding-top:6px;font-weight:600}.cd.gl .kd{padding-bottom:6px}.cd.gl .th img{object-fit:cover}
 .glf{display:flex;gap:2px;padding:0 6px 6px;flex-wrap:wrap}.glf span{width:26px;height:26px;background:#eef0ec;overflow:hidden;display:block}.glf img{width:100%;height:100%;object-fit:cover;display:block}
 .glbig{background:#e9e7e2;margin:6px 0;aspect-ratio:4/3;overflow:hidden}.glbig img{width:100%;height:100%;object-fit:cover;display:block}
+.glwarn{background:#fff4d6;border:1px solid #e0b34a;padding:8px 10px;margin:8px 0;font-size:12px;line-height:1.6}.glwarn .sb{margin-left:6px}
 .glsims{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;font-size:12px}.gls{text-align:center;line-height:1.35}.gls .ph{aspect-ratio:3/4;background:#eef0ec;overflow:hidden;margin-bottom:3px}.gls .ph img{width:100%;height:100%;object-fit:contain;display:block}
 .mcchk{display:inline-flex;align-items:center;gap:4px;font-size:12px}#tool #mcq{width:150px}#tool #mcg{max-width:128px}#tool #mca{max-width:150px}
 .swp{padding:14px 16px 30px;max-width:980px}.swh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.swh b{font-size:14px}.swh .sp,.swsec .sp,.swbar .sp{flex:1}
@@ -1202,7 +1203,7 @@ if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='easho
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
- if(/^gl(pick|reload|quar|restore|del|opt|edx|eclr|ego|orig|ea|split|clean|cx|ctog|cgo|corig)$/.test(a))return GLUI.onClick(a,b);
+ if(/^gl(pick|reload|quar|restore|del|opt|edx|eclr|ego|orig|ea|split|fixid|clean|cx|ctog|cgo|corig)$/.test(a))return GLUI.onClick(a,b);
  if(/^org(fold|plan|run|undo|fix)$/.test(a))return ORG.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
