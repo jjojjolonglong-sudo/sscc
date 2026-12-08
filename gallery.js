@@ -48,7 +48,9 @@ function hbRead(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);if(
     const tr=new Set();if(t1){let p=t1.a;while(p<t1.c){let r=0,m=1;for(;;){const q=b[p++];r+=(q&127)*m;m*=128;if(q<128)break}tr.add(r)}}
     const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}
     const P=tr.has(136875),I=tr.has(136874),sg=L.find(z=>z.f==8&&z.w==0),pg=L.find(z=>z.f==13&&z.w==5);
-    const ap=L.find(z=>z.f==10&&z.w==0);sims.push({id:idF?dv.getBigUint64(idF.a,true).toString():'',first:str(5),last:str(6),trs:t1?vlist(b,t1.a,t1.c):[],asp:ap?String(ap.v):null,male:gd?Number(gd.v)==4096:null,stage:sg?Number(sg.v):null,prog:pg?dv.getFloat32(pg.a,true):null,tl:!!t1,opt:o,repro:P&&I?'both':P?'preg':I?'impreg':(tr.has(137716)||tr.has(137717))?'none':null})}
+    const ap=L.find(z=>z.f==10&&z.w==0),f13=at&&sc(b,at.a,at.c).find(z=>z.f==13&&z.w==2),sk={};
+    if(f13)for(const e of sc(b,f13.a,f13.c)){if(e.f!=1||e.w!=2)continue;const E2=sc(b,e.a,e.c),i=E2.find(q=>q.f==1&&q.w==0),v=E2.find(q=>q.f==2&&q.w==5);if(i)sk[String(i.v)]=v?dv.getFloat32(v.a,true):0}
+    sims.push({sk,id:idF?dv.getBigUint64(idF.a,true).toString():'',first:str(5),last:str(6),trs:t1?vlist(b,t1.a,t1.c):[],asp:ap?String(ap.v):null,male:gd?Number(gd.v)==4096:null,stage:sg?Number(sg.v):null,prog:pg?dv.getFloat32(pg.a,true):null,tl:!!t1,opt:o,repro:P&&I?'both':P?'preg':I?'impreg':(tr.has(137716)||tr.has(137717))?'none':null})}
   return{name,sims}}
 /* 고친 곳(ed: {lo,hi,b})을 넣고 감싼 칸 길이를 다시 셈 */
 /* ed.app = 그 칸 안 맨 끝에 새 칸 덧붙이기(없던 이름 칸 등) */
@@ -73,6 +75,13 @@ function hbWrite(b,changes,hname){const dv=new DataView(b.buffer,b.byteOffset,b.
     if(c.first!==undefined)setStr(L,5,c.first,x,ed);if(c.last!==undefined)setStr(L,6,c.last,x,ed);
     if(c.prog!==undefined){const f=new Uint8Array(4);new DataView(f.buffer).setFloat32(0,c.prog,true);const z=L.find(q=>q.f==13&&q.w==5);
       if(z)ed.push({lo:z.a,hi:z.c,b:f});else ed.push({lo:x.a,hi:x.c,app:true,b:cat([Uint8Array.from(venc((13<<3)|5)),f])})}
+    if(c.sk){/* 기술 = 심 30→13: 줄마다 {1 기술 번호, 2 점수(float)}. 바꾼 기술만 고치고 나머지 줄은 그대로 */
+      const at=L.find(z=>z.f==30&&z.w==2);if(!at)throw new Error('기술 칸을 못 찾은 심이 있어요');const A=sc(b,at.a,at.c),f13=A.find(z=>z.f==13&&z.w==2);
+      const ent=f13?sc(b,f13.a,f13.c).filter(z=>z.f==1&&z.w==2).map(z=>{const i=sc(b,z.a,z.c).find(q=>q.f==1&&q.w==0);return{id:i?String(i.v):'',raw:b.slice(z.h,z.c)}}):[];
+      const one=(id,pts)=>{const f=new Uint8Array(5);f[0]=0x15;new DataView(f.buffer).setFloat32(1,pts,true);return lenF(1,cat([kv(1,BigInt(id)),f]))};
+      for(const id in c.sk){const i=ent.findIndex(q=>q.id===String(id));if(c.sk[id]==null){if(i>=0)ent.splice(i,1)}else if(i>=0)ent[i].raw=one(id,c.sk[id]);else ent.push({id,raw:one(id,c.sk[id])})}
+      const body=cat(ent.map(q=>q.raw));
+      if(f13)ed.push({lo:f13.a,hi:f13.c,b:body});else{const nx=A.find(z=>z.f>13);if(nx)ed.push({lo:nx.h,hi:nx.c,raw:true,b:cat([lenF(13,body),b.slice(nx.h,nx.c)])});else ed.push({lo:at.a,hi:at.c,app:true,b:lenF(13,body)})}}
     if(c.asp!==undefined){const z=L.find(q=>q.f==10&&q.w==0);if(z)ed.push({lo:z.h,hi:z.c,raw:true,b:kv(10,BigInt(c.asp))});else ed.push({lo:x.a,hi:x.c,app:true,b:kv(10,BigInt(c.asp))})}
     if(c.repro===undefined&&!c.opt&&!c.rm&&!c.add)continue;
     const at=L.find(z=>z.f==30&&z.w==2),t10=at&&sc(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&sc(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
@@ -93,7 +102,7 @@ function hbWrite(b,changes,hname){const dv=new DataView(b.buffer,b.byteOffset,b.
   /* 다시 읽어서 확인 */
   const r=hbRead(out),o=hbRead(b);if(r.sims.length!==o.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
   if(hname!==undefined&&r.name!==hname)throw new Error('확인 실패: 가족 이름이 안 바뀌었어요 — 저장하지 않았어요');
-  for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>s.opt[k]!==c.opt[k])||c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.asp!==undefined&&s.asp!==String(c.asp)||(c.add||[]).some(v=>!s.trs.includes(String(v)))||(c.rm||[]).some(v=>!(c.add||[]).map(String).includes(String(v))&&s.trs.includes(String(v))))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
+  for(const c of changes){const s=r.sims.find(z=>z.id==String(c.id));if(!s||c.repro!==undefined&&s.repro!==c.repro||c.opt&&Object.keys(c.opt).some(k=>s.opt[k]!==c.opt[k])||c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last||c.prog!==undefined&&Math.abs(s.prog-c.prog)>1e-3||c.asp!==undefined&&s.asp!==String(c.asp)||c.sk&&Object.keys(c.sk).some(k=>c.sk[k]==null?k in s.sk:Math.abs((s.sk[k]??-1)-c.sk[k])>.01)||(c.add||[]).some(v=>!s.trs.includes(String(v)))||(c.rm||[]).some(v=>!(c.add||[]).map(String).includes(String(v))&&s.trs.includes(String(v))))throw new Error('확인 실패: 값이 안 바뀌었어요 — 저장하지 않았어요')}
   for(const s of o.sims){if(C.has(s.id))continue;const t=r.sims.find(z=>z.id==s.id);if(JSON.stringify(s)!==JSON.stringify(t))throw new Error('확인 실패: 다른 심이 바뀌었어요 — 저장하지 않았어요')}
   return out}
 
@@ -260,6 +269,11 @@ async function scanDir(dir,q){const F=[];if(!dir)return[];for await(const[n,h]of
 async function load(force){if(GL.busy||(GL.list&&!force))return;GL.busy=true;GL.err='';
   try{const a=await scanDir(await trayDir(false),false),b=await scanDir(await trayDir(true),true);GL.list=[...a,...b]}
   catch(e){GL.err='갤러리 폴더를 못 읽었어요: '+e.message;GL.list=[]}finally{GL.busy=false}}
+/* 정리됨 표시: 심마다 플레이 기록(관계·진행·기술 말고 다른 기록)이 없으면 '정리됨'. 파일 크기·시각이 같으면 다시 안 읽음 */
+async function clStat(){GL.cst=GL.cst||new Map();for(const h of GL.list||[]){if(h.q)continue;const f=hbFile(h);if(!f)continue;
+    try{const F=await f.h.getFile(),key=f.n+':'+F.size+':'+F.lastModified;let m=GL.cst.get(key);
+      if(!m){m={};for(const o of clInfo(new Uint8Array(await F.arrayBuffer())))m[o.id]=o.clean;GL.cst.set(key,m)}
+      h.sims.forEach((x,j)=>{x.clean=!!m[String(x.id)];document.querySelectorAll(`[data-cs="${h.id}:${j}"]`).forEach(el=>el.classList.toggle('cln',x.clean))})}catch(e){}}}
 
 /* ---------- 화면 ---------- */
 const fmtD=t=>t?new Date(t).toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'}):'';
@@ -279,14 +293,14 @@ async function edOpen(h){const f=await hbFile(h).h.getFile(),b=new Uint8Array(aw
   GL.ed={id:h.id,r,b,life,nm,mt:f.lastModified,sz:f.size,ch:new Map(),cur:keep&&r.sims.some(s=>s.id==keep)?keep:(r.sims[0]||{}).id,orig:await hasOrig(h),pk:false,pq:''};renderCards();renderDet();
   /* CC 특성 목록: 처음이거나 1시간 지났으면 뒤에서 다시 찾기(바뀐 파일만 읽음) */
   if(G.Tune&&Tune.tab){GL.ed.ccBusy=true;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.ccBusy=false;GL.ed.cands=null;renderEd()}})}}
-const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;if(k=='pers')return e&&e.pers?e.pers:(s.tp||[]);if(k=='asp')return e&&e.asp!==undefined?e.asp:s.asp;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
-const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'||k=='pers'||k=='asp'?e[k]!==undefined:!!(e.opt&&k in e.opt))};
+const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;if(k=='pers')return e&&e.pers?e.pers:(s.tp||[]);if(k=='asp')return e&&e.asp!==undefined?e.asp:s.asp;if(k=='sk')return e&&e.sk?e.sk:s.sk;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
+const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'||k=='pers'||k=='asp'||k=='sk'?e[k]!==undefined:!!(e.opt&&k in e.opt))};
 const dOf=s=>s.prog==null?null:Math.floor(s.prog);
 const LNo=s=>{const L=GL.ed&&GL.ed.life&&s.stage!=null&&GL.ed.life.d[STK[s.stage]];return L>0?+L:null};
 function eSet(s,k,v){const M=GL.ed.ch;let e=M.get(s.id)||{};if(k=='days'){if(v===dOf(s)||v==null)delete e.prog;else e.prog=v+(s.prog!=null?s.prog-Math.floor(s.prog):0)}else if(k=='first'||k=='last'){if(v===s[k])delete e[k];else e[k]=v}else if(k=='repro'){if(v===s.repro)delete e.repro;else e.repro=v}
-  else if(k=='pers'){if(v.join()===(s.tp||[]).join())delete e.pers;else e.pers=v}else if(k=='asp'){if(v===s.asp)delete e.asp;else e.asp=v}
+  else if(k=='pers'){if(v.join()===(s.tp||[]).join())delete e.pers;else e.pers=v}else if(k=='asp'){if(v===s.asp)delete e.asp;else e.asp=v}else if(k=='sk'){if(JSON.stringify(v)===JSON.stringify(s.sk))delete e.sk;else e.sk=v}
   else{e.opt=e.opt||{};if(v===s.opt[k])delete e.opt[k];else e.opt[k]=v;if(!Object.keys(e.opt).length)delete e.opt}
-  if(e.repro===undefined&&!e.opt&&e.first===undefined&&e.last===undefined&&e.prog===undefined&&!e.pers&&e.asp===undefined)M.delete(s.id);else M.set(s.id,e)}
+  if(e.repro===undefined&&!e.opt&&e.first===undefined&&e.last===undefined&&e.prog===undefined&&!e.pers&&e.asp===undefined&&!e.sk)M.delete(s.id);else M.set(s.id,e)}
 const nmV=(s,k)=>{const e=GL.ed.ch.get(s.id);return e&&e[k]!==undefined?e[k]:s[k]};
 const edN=()=>GL.ed.ch.size+(GL.ed.hn!==undefined?1:0);
 /* ---------- 특성·야망 고르기 ---------- */
@@ -301,6 +315,10 @@ const conflicts=(a,b)=>{const A=G.Tune&&Tune.tr(a),B=G.Tune&&Tune.tr(b);return!!
 function aspCands(st){if(!G.Tune||!Tune.tab||!Tune.tab.asp)return[];const child=st==4,o=[];
   for(const id in Tune.tab.asp.trk){const a=Tune.asp(id);if(!a||a.hid||a.sip||/ftue|challenge/i.test(a.catN)||!a.ko)continue;if(/ch(i)?ld/i.test(a.catN)!==child)continue;o.push(a)}
   return o.sort((a,b)=>a.ord-b.ord||a.catKo.localeCompare(b.catKo,'ko')||a.ko.localeCompare(b.ko,'ko'))}
+/* 기술: 게임(DLC 포함) 기술만 — 숨김·그 연령이 못 하는 기술은 빼고, 고르면 레벨 4 점수 */
+function skCands(st){if(!G.Tune||!Tune.tab||!Tune.tab.asp||!Tune.tab.asp.sk)return[];const o=[];
+  for(const id in Tune.tab.asp.sk){const k=Tune.skill(id);if(!k||k.hid||!k.ko)continue;if(k.ages&&!(k.ages&st))continue;o.push(k)}return o.sort((a,b)=>a.ko.localeCompare(b.ko,'ko'))}
+const skName=id=>{const k=G.Tune&&Tune.skill(id);return k?(k.ko||k.n):null};
 function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),r=E2.r,nn=edN(),g=$('#grid'),gs=g?g.scrollTop:0,ls=$('.sedL')?$('.sedL').scrollTop:0;
   const s=r.sims.find(z=>z.id==E2.cur)||r.sims[0],multi=r.sims.length>1;
   const face=(x,md)=>{const j=h.sims.findIndex(t=>String(t.id)==x.id||(t.first==x.first&&t.last==x.last));return j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}"${md?' data-md=body':''} alt="">`:''};
@@ -351,7 +369,15 @@ function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
      <h5>연애 경계선</h5>${row('정서적 바람에 질투',yn('jEmo'))}${row('신체적 바람에 질투',yn('jPhy'))}${row('우후 바람에 질투',yn('jWoo'))}${row('경계선 알아가는 중',yn('bound'))}</section>
    <section class=ssec><h4>나이</h4>${row('연령대',`<b>${AGN[st]||'?'}</b> <span class=mut>(바꿀 수 없어요)</span>`)}${row('진행 일수',ageC)}${L!=null?`<div class=srow style="padding-top:0"><span class=sl></span><div class=sc style="min-height:0"><span class=mut style="font-size:11.5px">/ ${L}은 지금 게임에 들어 있는 플레이 「${E(E2.life.name)}」의 ${AGN[st]||''} 수명이에요(참고용).</span></div></div>`:''}</section>
    <section class=ssec><h4>야망 · 특성</h4>${row('야망',aspH)}${row('보너스 특성',pt?`<span class=tch>${E(pt)}</span>`:'<span class=mut>없음</span>')}${row(`특성${lim?` <small class=mut>${P.length}/${lim}</small>`:''}`,trH)}</section>
+   <section class=ssec><h4>기술 <small class=mut>고르면 레벨 4로 시작</small></h4>${skH(s)}</section>
    <section class=ssec><h4>취향 <small class=mut>보기만</small></h4>${tm?row('좋아함',`<div class=pchs>${pref(tm.likes,'lk')}</div>`)+row('싫어함',`<div class=pchs>${pref(tm.dis,'dk')}</div>`):'<p class=mut>목록 파일에서 못 찾았어요</p>'}</section>`}
+function skH(s){const E2=GL.ed,cur=eVal(s,'sk')||{},ids=Object.keys(cur).filter(id=>skName(id)),ch=eCh(s,'sk');
+  if(!G.Tune||!Tune.tab||!Tune.tab.asp||!Tune.tab.asp.sk)return`<div class=gltip>기술 목록은 게임 폴더를 한 번 더 읽어야 보여요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div>`;
+  if(!s.tl)return'<p class=mut>특성 목록이 없는 심이라 기술을 고칠 수 없어요.</p>';
+  const lv=id=>{const k=Tune.skill(id);return Tune.skillLv(k.lt,cur[id])};
+  let h=`<div class="tchips${ch?' chg':''}">${ids.map(id=>`<span class=tch>${E(skName(id))} <small class=mut>Lv.${lv(id)}</small><button data-a=glskx data-k="${s.id}|${id}" title="빼기">×</button></span>`).join('')}<button class="tch add" data-a=glsko>＋ 기술</button></div>`;
+  if(E2.sk){const C=skCands(s.stage).filter(k=>!(k.id in cur));h+=`<div class=tpk><div class=tpkh><span class=mut>${AGN[s.stage]||''}이 배울 수 있는 게임 기술 · 누르면 레벨 4</span><button data-a=glskc>닫기</button></div><div class=tpg style="grid-template-columns:1fr;border-top:0"><div>${C.map(k=>`<button class=tpc data-a=glska data-k="${s.id}|${k.id}">${E(k.ko)}</button>`).join('')||'<span class=mut>더 넣을 기술이 없어요</span>'}</div></div></div>`}
+  return h}
 async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);if(!(await needWrite()))return;
   const fh=fe.h,cur=await fh.getFile();if(cur.lastModified!==E2.mt||cur.size!==E2.sz)return alert('파일이 그사이 바뀌었어요(게임에서 다시 저장했나요?). ‹ 갤러리로 나갔다가 다시 열어 주세요.');
   const ch=[],tch=[];for(const[id,e]of E2.ch){const s=E2.r.sims.find(z=>z.id==id),c={id};
@@ -361,6 +387,7 @@ async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(
       if(e.asp!==undefined){let o=s.asp&&Tune.asp(s.asp);const n=Tune.asp(e.asp);if(!o&&s.tm&&s.tm.ptName){const t=s.trs.map(x=>Tune.tr(x)).find(t=>t&&t.ty=='ASPIRATION'&&t.ko==s.tm.ptName);if(t)o={pt:t.id}}
       if(o&&o.pt&&(!n||n.pt!==o.pt))rm.push(o.pt);if(n&&n.pt&&(!o||n.pt!==o.pt))add.push(n.pt);if(!o&&s.asp)return alert(`「${simName(s)}」의 지금 야망을 게임 목록에서 못 찾았어요(CC 야망?). 야망은 그대로 두고 저장해 주세요.`);c.asp=e.asp;t.asp=e.asp}
       if(rm.length)c.rm=rm;if(add.length)c.add=add;if(e.pers)t.pers=e.pers;t.gm=s.male==null?undefined:s.male;t.gf=e.first!==undefined?e.first:s.first}
+    if(e.sk){const o=s.sk||{},n=e.sk,d={};for(const k in n)if(o[k]!==n[k])d[k]=n[k];for(const k in o)if(!(k in n))d[k]=null;if(Object.keys(d).length)c.sk=d}
     ch.push(c);if(Object.keys(t).length>1)tch.push(t)}
   const hn=E2.hn,ti=h.files.find(f=>f.x==='trayitem');
   if(!confirm(`「${h.name}」 가족${ch.length?' '+ch.length+'명 정보':''}${hn!==undefined?(ch.length?'와 ':'의 ')+'가족 이름':''}을 파일에 써요.\n게임은 꺼져 있나요?`))return;
@@ -400,7 +427,8 @@ function clInfo(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=d
     const o={id:z.id,first:str(5),last:str(6),rel:f20?sc(b,f20.a,f20.c).length:0,c47:f47?f47.c-f47.a:0,drop30:0,b30:0,fam:0,famOut:0,tr:[],tl:false};
     if(at)for(const g of sc(b,at.a,at.c)){if(g.f==10&&g.w==2){const t1=sc(b,g.a,g.c).find(q=>q.f==1&&q.w==2);if(t1){o.tl=true;let p=t1.a;while(p<t1.c){let r=0n,sh=0n;for(;;){const q=b[p++];r|=BigInt(q&127)<<sh;sh+=7n;if(q<128)break}o.tr.push(r.toString())}}}
       else if(g.f==14&&g.w==2){for(const y of sc(b,g.a,g.c)){if(bigIds(b,y).every(v=>ids.has(v)))o.fam++;else o.famOut++}}
-      else if(g.f!=17&&g.f!=27){o.drop30++;o.b30+=g.c-g.h}}
+      else if(g.f!=17&&g.f!=27){o.drop30++;o.b30+=g.c-g.h;if(g.f==13)o.s13=1}}
+    o.clean=!o.rel&&!o.c47&&o.drop30-(o.s13||0)===0&&!!at;
     out.push(o)}
   return out}
 function hbClean(b,keep){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=dv.getUint32(12,true),pa=16,pe=16+N;
@@ -420,7 +448,7 @@ function hbClean(b,keep){const dv=new DataView(b.buffer,b.byteOffset,b.byteLengt
   const ov=new DataView(out.buffer);ov.setUint32(4,dv.getUint32(4,true)+d,true);ov.setUint32(12,np.length,true);
   /* 다시 읽어 확인: 심 수·이름·성별·나이·옵션 그대로, 특성은 고른 것만, 관계·기록은 비었는지 */
   const r=hbRead(out),o=hbRead(b),ci=clInfo(out);if(r.sims.length!==o.sims.length)throw new Error('확인 실패: 심 수가 달라졌어요 — 저장하지 않았어요');
-  const nt=x=>JSON.stringify({...x,trs:undefined});for(const s of o.sims){const t=r.sims.find(q=>q.id==s.id);if(!t||nt(s)!==nt(t))throw new Error('확인 실패: 「'+s.first+'」의 이름·성별·나이·옵션이 달라졌어요 — 저장하지 않았어요')}
+  const nt=x=>JSON.stringify({...x,trs:undefined,sk:undefined});for(const s of o.sims){const t=r.sims.find(q=>q.id==s.id);if(!t||nt(s)!==nt(t))throw new Error('확인 실패: 「'+s.first+'」의 이름·성별·나이·옵션이 달라졌어요 — 저장하지 않았어요')}
   for(const c of ci){const K=keep.get(c.id);if(!K)continue;if(c.rel||c.c47||c.drop30||c.famOut||c.tr.some(t=>!K.has(t)))throw new Error('확인 실패: 「'+c.first+'」이(가) 덜 지워졌어요 — 저장하지 않았어요')}
   return out}
 function clKeep(c){const C=GL.cl,o=C.ov;return t=>{const k=c.id+':'+t.id;return o.has(k)?o.get(k):t.k}}
@@ -477,6 +505,7 @@ function renderTool(){$('#tool').innerHTML=`<input type=search id=glq placeholde
 <span class=mut id=cnt></span><span class=sp></span><button data-a=glreload>다시 읽기</button>`}
 async function renderCards(){const g=$('#grid');g.classList.remove('swm','mcm');g.classList.add('glm');const C=$('#cards');
   if(!GL.list){C.innerHTML='<div class=empty>갤러리를 읽는 중…</div>';await load();if(S.view!='gal')return;renderSideN()}
+  if(!GL.cs0){GL.cs0=1;setTimeout(()=>{clStat().finally(()=>{GL.cs0=0})},0)}
   const mn=$('#main');if(GL.ed&&GL.list.find(x=>x.id==GL.ed.id)){mn&&mn.classList.add('gledon');return renderEd()}GL.ed=null;
   if(GL.cl&&GL.list.find(x=>x.id==GL.cl.id)){mn&&mn.classList.add('gledon');return renderCl()}GL.cl=null;mn&&mn.classList.remove('gledon');
   if(GL.err){C.innerHTML=`<div class=eaempty><b>갤러리</b><p>${E(GL.err)}</p><button data-a=glreload>다시 읽기</button></div>`;return}
@@ -485,7 +514,7 @@ async function renderCards(){const g=$('#grid');g.classList.remove('swm','mcm');
      <div class=th><img data-gl="${h.id}" alt=""></div>
      <div class=nm>${E(h.name||'(이름 없음)')}</div>
      <div class=kd>${h.sims.length}명 · ${fmtD(h.at||h.mt)}</div>
-     <div class=glf>${h.sims.slice(0,8).map((s,j)=>`<span title="${E(simName(s))}">${s.sgi?`<img data-gls="${h.id}:${j}" alt="">`:''}</span>`).join('')}</div></div>`).join('')
+     <div class=glf>${h.sims.slice(0,8).map((s,j)=>`<span data-cs="${h.id}:${j}" class="${s.clean?'cln':''}" title="${E(simName(s))}${s.clean?' · 정리됨':''}">${s.sgi?`<img data-gls="${h.id}:${j}" alt="">`:''}</span>`).join('')}</div></div>`).join('')
     :`<div class=empty style="grid-column:1/-1">${GL.showQ?'격리한 가족이 없어요':'갤러리에 저장된 가족이 없어요'}</div>`;
   g.scrollTop=st;fillImgs(C)}
 function fillImgs(root){const io=new IntersectionObserver(es=>{for(const en of es){if(!en.isIntersecting)continue;io.unobserve(en.target);const im=en.target;
@@ -501,7 +530,7 @@ function renderDet(){const d=$('#det');const h=(GL.list||[]).find(x=>x.id==GL.se
    <div class=kv><b>심</b><span>${h.sims.length}명</span><b>저장한 날</b><span>${fmtD(h.at||h.mt)}</span>${h.creator?`<b>만든 사람</b><span>${E(h.creator)}</span>`:''}<b>파일</b><span>${h.files.length}개${h.q?' · 격리됨':''}</span></div>
    <div class=dl>가족 구성원</div>
    ${!h.q&&h.sims.some(s=>s.badId)?`<div class=glwarn>게임에서 이 가족의 심 사진이 안 보이고 눌리지 않을 수 있어요(예전 「따로 떼어내기」로 만든 가족 — 심 번호가 원래 가족 것 그대로예요). <button class=sb data-a=glfixid>심 번호 고치기</button></div>`:''}
-   <div class=glsims>${h.sims.map((s,j)=>`<div class=gls><div class=ph>${s.sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div><div>${E(simName(s))}</div>${!h.q&&h.sims.length>1?`<button class=glsp data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">따로 떼어내기</button>`:''}</div>`).join('')}</div>
+   <div class=glsims>${h.sims.map((s,j)=>`<div class=gls><div class="ph${s.clean?' cln':''}" data-cs="${h.id}:${j}">${s.sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div><div>${E(simName(s))}</div>${!h.q&&h.sims.length>1?`<button class=glsp data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">따로 떼어내기</button>`:''}</div>`).join('')}</div>
    <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`<button data-a=glopt>심 옵션 편집</button><button data-a=glclean title="기술·무드렛·관계·보상 특성 같은 플레이 기록을 지워 CAS에서 막 만든 심처럼">깨끗하게 만들기</button><button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
   if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d)}
 function renderSideN(){if(document.querySelector('#side [data-a=glv]'))G.renderSide()}
@@ -525,7 +554,11 @@ async function onClick(a,b){const k=b.dataset.k;
   case'gleclr':GL.ed.ch.clear();delete GL.ed.hn;return renderEd();
   case'glego':return edSave();
   case'glorig':return edOrig();
-  case'glsim':GL.ed.cur=k;GL.ed.pk=false;GL.ed.pq='';renderEd();{const r=$('.sedR');if(r)r.scrollTop=0}return;
+  case'glsko':GL.ed.sk=true;return renderEd();
+  case'glskc':GL.ed.sk=false;return renderEd();
+  case'glska':{const[sid,id]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid),k2=Tune.skill(id);eSet(x,'sk',{...eVal(x,'sk'),[id]:Tune.skillPts(k2.lt,4)});return renderEd()}
+  case'glskx':{const[sid,id]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid),m={...eVal(x,'sk')};delete m[id];eSet(x,'sk',m);return renderEd()}
+  case'glsim':GL.ed.cur=k;GL.ed.pk=false;GL.ed.sk=false;GL.ed.pq='';renderEd();{const r=$('.sedR');if(r)r.scrollTop=0}return;
   case'glsv':{const[sid,kk,v]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid);if(!x)return;eSet(x,kk,kk=='repro'?v:v==='true');return renderEd()}
   case'gltr':{const[sid,tid]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid);eSet(x,'pers',eVal(x,'pers').filter(t=>t!==tid));return renderEd()}
   case'gltpo':GL.ed.pk=true;GL.ed.pqf=true;return renderEd();
