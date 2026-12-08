@@ -67,6 +67,13 @@ button:disabled{opacity:.45;cursor:default}
 .cd .nm{padding:4px 6px 0;font-size:11.5px;line-height:1.3;height:34px;overflow:hidden;word-break:break-all}
 .cd .kd{padding:0 6px 5px;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd.sel{outline:2px solid var(--ac);outline-offset:-1px}
+.glcr{border:1px solid var(--ln);background:var(--card);padding:8px 10px}.glcr.bad{border-color:#d9822b;background:#fff8ee}
+.glch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.glch b{font-size:14px}.glch .fc img{width:34px;height:34px;object-fit:cover;object-position:top;display:block;border:1px solid var(--ln)}.glch em{color:#b35c00;font-style:normal;font-size:12px}
+.glcc{display:grid;grid-template-columns:1fr 1fr;gap:10px}.glck{min-width:0}.glcl{font-size:11px;font-weight:700;color:var(--mut);border-bottom:1px solid var(--ln);margin-bottom:4px;padding-bottom:2px}
+.glcg{font-size:12px;line-height:1.5;margin:3px 0;display:flex;flex-wrap:wrap;gap:3px 4px;align-items:baseline}.glcg>b{font-weight:600;margin-right:4px}.glcg>span{color:var(--ink)}
+.glct{display:inline-block;padding:0 6px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-size:11.5px;line-height:18px}.glct i{font-style:normal;font-size:10px;color:var(--mut)}
+.glcg.dr .glct{background:#fbeaea;border-color:#e3b4b4;text-decoration:line-through;color:#8a3a3a}.glcg.kp .glct{background:#e9f4ee;border-color:#b5d6c4}
+.glct.un{border-style:dashed}.glct.chg{outline:2px solid #f2c94c}
 .gled{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}.gledh{display:flex;gap:10px;align-items:center}.gledh b{font-size:15px}
 .gled .edbulk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px;border:1px solid var(--ln);background:var(--card)}.gled .edbulk>b{flex-basis:100%;font-size:12.5px}
 .gled .edbulk label{margin:0;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}.gled .edbulk select{font-size:12px}
@@ -234,6 +241,7 @@ dialog::backdrop{background:#0005}
 <div id="prog" hidden></div>
 <script src="swatch.js"></script>
 <script src="view3d.js"></script>
+<script src="tune.js"></script>
 <script src="gallery.js"></script>
 <script src="organize.js"></script>
 <script>
@@ -406,7 +414,7 @@ async function eaScan(fl){const{ver,meta}=await eaMeta(fl);
     g.ins.push(w.key);g.ag|=c.ag||0;if(g.c.length<6&&c.colors&&c.colors[0]!=null)g.c.push(c.colors[0])}
   const groups=[...G.values()].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
   try{const ob=await idb.get('ea:body');if(window.V3&&(!ob||ob.ver!==ver||ob.bv!==V3.BV||!(ob.yf||ob.ym))){say('3D 미리보기용 기본 몸 읽는 중…');await V3.buildBody(BC,meta,readIndex,readBatch,idb,null,ver)}}catch(e){console.warn('기본 몸',e)}
-  EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length,eyes:EYES.sort((a,b)=>(a.n||'').localeCompare(b.n||'','en')),eyeV:3};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);
+  EA.cat={ver,at:new Date().toISOString(),groups,nCasp:L.length,eyes:EYES.sort((a,b)=>(a.n||'').localeCompare(b.n||'','en')),eyeV:3};EA.casp=casp;EA.thumbs=thumbs;await idb.set('ea:cat',EA.cat);if(window.Tune)try{await Tune.scan(fl,ver)}catch(e){console.warn('tune',e)}
   try{await eaEyeTex(meta)}catch(e){console.warn('눈 그림',e)}
   eaPrefetch(groups);
   say(`EA 아이템 ${groups.length}개 (스와치 ${groups.reduce((s,g)=>s+g.ins.length,0)}개) 읽었어요${ver?' · 게임 '+ver:''}`)}
@@ -1194,7 +1202,7 @@ if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='easho
   if(e.target.id=='kfix'){const v=e.target.value;if(!v)return;const ids=e.target.id=='kfix'?[[...S.sel][0]]:[...S.sel];
     for(const i of ids){const x=byId(i);await patch(i,{kind_fix:v==x.kind?null:v})}await refreshAll()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,k=b.dataset.k;if(['view','kind','tag','cr','gender','age','clr','miss','crnosrc','crinfo'].includes(a))S.swOpen=null;
- if(/^gl(pick|reload|quar|restore|del|opt|edx|eclr|ego|orig|ea|split)$/.test(a))return GLUI.onClick(a,b);
+ if(/^gl(pick|reload|quar|restore|del|opt|edx|eclr|ego|orig|ea|split|clean|cx|ctog|cgo|corig)$/.test(a))return GLUI.onClick(a,b);
  if(/^org(fold|plan|run|undo|fix)$/.test(a))return ORG.onClick(a,b);
  try{switch(a){
   case'reload':return location.reload();
