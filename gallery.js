@@ -206,13 +206,16 @@ async function trRun(list){if(!('Translator' in self)){TRK.av='none';return}
     const t=await Translator.create({sourceLanguage:'en',targetLanguage:'ko'});
     for(const x of [...TRK.q]){TRK.q.delete(x);try{TRK.m[x]=(await t.translate(x)).trim();n++}catch(e){}}
     await idb.set('tr:ko',TRK.m)}catch(e){TRK.av='err'}finally{TRK.busy=false}
-  if(n&&GL.ed){GL.ed.cands=null;renderEd()}}
+  if(n){if(GL.ed){GL.ed.cands=null;renderEd()}else renderDet()}}
 function trBlock(t,six,g){g=g||{};const raw=gtxt(t.ko,g.male,g.first)||pretty(t.n),nm=HAN.test(raw)?raw:(trOf(raw)||raw);const parts=[kv(1,t.dn||0),strF(2,nm),kv(3,t.dh||0),strF(4,gtxt(t.dsc,g.male,g.first))],ic=iconMsg(t.icon);if(ic)parts.push(lenF(5,ic));parts.push(kv(6,six||0),lenF(9,Uint8Array.from([8,0,16,0,24,0])));return cat(parts)}
 function aspBlock(a,g){g=g||{};const t=Tune.tr(a.pt),parts=[kv(1,a.dn||0),strF(2,gtxt(a.ko,g.male,g.first)||a.n),kv(3,a.dh||0),strF(4,gtxt(a.dsc,g.male,g.first))],ic=iconMsg(a.icon);if(ic)parts.push(lenF(5,ic));parts.push(strF(6,'   '));if(t)parts.push(lenF(7,trBlock(t,6,g)));return cat(parts)}
 function tiWrite(b,hname,changes){const ed=[],top=sc(b,8,b.length),C=new Map(changes.map(c=>[String(c.id),c]));
   if(hname!==undefined)setStr(top,4,hname,{a:8,c:b.length},ed);
   const h=top.find(z=>z.f==10&&z.w==2),c2=h&&sc(b,h.a,h.c).find(z=>z.f==2&&z.w==2);
   if(c2)for(const x of sc(b,c2.a,c2.c)){if(x.f!=2||x.w!=2)continue;const L=sc(b,x.a,x.c),i=L.find(z=>z.f==5&&z.w==0),c=i&&C.get(String(i.v));if(!c)continue;
+    if(c.prefClr){/* 깨끗하게: 좋아함(18 번호·19 표시)·싫어함(20·21)을 비움 */
+      const out=[];for(const z of L){if(z.w==2&&(z.f==19||z.f==21))continue;if(z.w==2&&(z.f==18||z.f==20)){out.push(lenF(z.f,new Uint8Array(0)));continue}out.push(b.subarray(z.h,z.c))}
+      ed.push({lo:x.a,hi:x.c,b:cat(out)});continue}
     if(c.pers||c.asp!==undefined){/* 심 칸을 통째로 다시 씀: 이름·성격 특성 목록·특성 표시·야망 */
       const out=[];let did10=false,did7=false;const oldBl=L.filter(z=>z.f==10&&z.w==2),oldIds=(()=>{const f1=L.find(z=>z.f==1&&z.w==2),p1=f1&&sc(b,f1.a,f1.c).find(z=>z.f==1&&z.w==2);return p1?vlist(b,p1.a,p1.c):[]})();
       const blkOf=id=>{const i=oldIds.indexOf(String(id));if(i>=0&&oldBl.length===oldIds.length)return b.slice(oldBl[i].h,oldBl[i].c);const t=Tune.tr(id);if(t){const o=oldBl.find(z=>{const d=sc(b,z.a,z.c).find(q=>q.f==1&&q.w==0);return d&&Number(d.v)===t.dn});if(o)return b.slice(o.h,o.c);return lenF(10,trBlock(t,0,{male:c.gm,first:c.gf}))}return null};
@@ -233,7 +236,7 @@ function tiWrite(b,hname,changes){const ed=[],top=sc(b,8,b.length),C=new Map(cha
   const out=new Uint8Array(8+np.length);out.set(b.subarray(0,8));out.set(np,8);new DataView(out.buffer).setUint32(4,np.length,true);
   const r=parseTray(out);if(hname!==undefined&&r.name!==hname)throw new Error('확인 실패(목록 파일) — 저장하지 않았어요');
   for(const c of changes){const s=r.sims.find(z=>String(z.id)==String(c.id));if(s&&(c.first!==undefined&&s.first!==c.first||c.last!==undefined&&s.last!==c.last))throw new Error('확인 실패(목록 파일) — 저장하지 않았어요')}
-  {const M=tiSims(out);for(const c of changes){const m=M.get(String(c.id));if((c.pers||c.asp!==undefined)&&!m)throw new Error('확인 실패(목록 파일): 심을 못 찾음');if(c.pers&&m.ids.join()!==c.pers.map(String).join())throw new Error('확인 실패(목록 파일): 특성');if(c.asp!==undefined&&m.asp!==String(c.asp))throw new Error('확인 실패(목록 파일): 야망')}}
+  {const M=tiSims(out);for(const c of changes){const m=M.get(String(c.id));if((c.pers||c.asp!==undefined||c.prefClr)&&!m)throw new Error('확인 실패(목록 파일): 심을 못 찾음');if(c.pers&&m.ids.join()!==c.pers.map(String).join())throw new Error('확인 실패(목록 파일): 특성');if(c.asp!==undefined&&m.asp!==String(c.asp))throw new Error('확인 실패(목록 파일): 야망');if(c.prefClr&&(m.likes.length||m.dis.length))throw new Error('확인 실패(목록 파일): 취향')}}
   return out}
 
 /* ---------- .hhi·.sgi 그림 (24바이트 머리 + 8바이트 반복 XOR JPEG, 안의 ALFA 조각은 배경 마스크) ---------- */
@@ -270,7 +273,7 @@ async function load(force){if(GL.busy||(GL.list&&!force))return;GL.busy=true;GL.
   try{const a=await scanDir(await trayDir(false),false),b=await scanDir(await trayDir(true),true);GL.list=[...a,...b]}
   catch(e){GL.err='갤러리 폴더를 못 읽었어요: '+e.message;GL.list=[]}finally{GL.busy=false}}
 /* 정리됨 표시: 심마다 플레이 기록(관계·진행·기술 말고 다른 기록)이 없으면 '정리됨'. 파일 크기·시각이 같으면 다시 안 읽음 */
-async function clStat(){GL.cst=GL.cst||new Map();for(const h of GL.list||[]){if(h.q)continue;const f=hbFile(h);if(!f)continue;
+async function clStat(){GL.cst=GL.cst||new Map();if(G.Tune)try{await Tune.load()}catch(e){}for(const h of GL.list||[]){if(h.q)continue;const f=hbFile(h);if(!f)continue;
     try{const F=await f.h.getFile(),key=f.n+':'+F.size+':'+F.lastModified;let m=GL.cst.get(key);
       if(!m){m={};for(const o of clInfo(new Uint8Array(await F.arrayBuffer())))m[o.id]=o.clean;GL.cst.set(key,m)}
       h.sims.forEach((x,j)=>{x.clean=!!m[String(x.id)];document.querySelectorAll(`[data-cs="${h.id}:${j}"]`).forEach(el=>el.classList.toggle('cln',x.clean))})}catch(e){}}}
@@ -285,13 +288,13 @@ function visible(){const q=GL.q.trim().toLowerCase();let L=(GL.list||[]).filter(
 const hbFile=h=>h.files.find(f=>f.x==='householdbinary');
 async function origDir(create){try{return await dirAt(S.mr,[ODIR,'Tray'],!!create)}catch(e){return null}}
 async function hasOrig(h){const d=await origDir(false);if(!d)return false;try{await d.getFileHandle(hbFile(h).n);return true}catch(e){return false}}
-async function edOpen(h){const f=await hbFile(h).h.getFile(),b=new Uint8Array(await f.arrayBuffer()),ti=h.files.find(x=>x.x==='trayitem');
+async function edOpen(h,sid){const f=await hbFile(h).h.getFile(),b=new Uint8Array(await f.arrayBuffer()),ti=h.files.find(x=>x.x==='trayitem');
   let tm=new Map();try{tm=tiSims(new Uint8Array(await(await ti.h.getFile()).arrayBuffer()))}catch(e){}
   if(G.Tune)await Tune.load();const r=hbRead(b),life=await lifeLoad(),nm=new Map();
   r.sims.forEach(s=>{const m=tm.get(s.id);s.tm=m||null;s.tp=m?m.ids:null;if(m&&m.bl.length===m.ids.length)m.ids.forEach((id,i)=>{if(m.bl[i].name)nm.set(id,m.bl[i].name)})});
-  const keep=GL.ed&&GL.ed.id==h.id?GL.ed.cur:null;
-  GL.ed={id:h.id,r,b,life,nm,mt:f.lastModified,sz:f.size,ch:new Map(),cur:keep&&r.sims.some(s=>s.id==keep)?keep:(r.sims[0]||{}).id,orig:await hasOrig(h),pk:false,pq:''};renderCards();renderDet();
-  /* CC 특성 목록: 처음이거나 1시간 지났으면 뒤에서 다시 찾기(바뀐 파일만 읽음) */
+  const d=$('#det');GL.dsc=d?d.scrollTop:0;
+  GL.ed={id:h.id,r,b,life,nm,mt:f.lastModified,sz:f.size,ch:new Map(),cur:r.sims.some(s=>s.id==sid)?sid:(r.sims[0]||{}).id,pk:false,pq:''};renderEd();if(d)d.scrollTop=0;
+  /* CC 특성 목록: 창을 열 때마다 뒤에서 다시 찾기(바뀐 파일만 읽음) */
   if(G.Tune&&Tune.tab){GL.ed.ccBusy=true;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.ccBusy=false;GL.ed.cands=null;renderEd()}})}}
 const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;if(k=='pers')return e&&e.pers?e.pers:(s.tp||[]);if(k=='asp')return e&&e.asp!==undefined?e.asp:s.asp;if(k=='sk')return e&&e.sk?e.sk:s.sk;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
 const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'||k=='pers'||k=='asp'||k=='sk'?e[k]!==undefined:!!(e.opt&&k in e.opt))};
@@ -307,7 +310,7 @@ const edN=()=>GL.ed.ch.size+(GL.ed.hn!==undefined?1:0);
 const LIM=st=>[16,32,64].includes(st)?3:st==8?2:st==4?1:0;
 const TGR={Emotional:'감정',Hobbies:'취미',Lifestyle:'생활 방식',Social:'사교','':'기타'};
 const pretty=n=>String(n||'').replace(/^.*?_/,'').replace(/_?Trait.*$/i,'').replace(/([a-z])([A-Z])/g,'$1 $2')||String(n||'');
-function tRaw(id){const t=G.Tune&&Tune.tr(id);return gtxt(t&&t.ko)||GL.ed.nm.get(String(id))||(t?pretty(t.n):'#'+id)}
+function tRaw(id){const t=G.Tune&&Tune.tr(id);return gtxt(t&&t.ko)||(GL.ed&&GL.ed.nm.get(String(id)))||(t?pretty(t.n):'#'+id)}
 function tLabel(id){const r=tRaw(id);return HAN.test(r)||/^#/.test(r)?r:(trOf(r)||r)}
 function trCands(){if(!G.Tune||!Tune.tab)return[];if(GL.ed.cands)return GL.ed.cands;const o=[],add=id=>{const t=Tune.tr(id);if(!t||t.ty!=='PERSONALITY'||t.fl&7)return;if(!t.cc&&!t.ko)return;o.push(t)};
   for(const id in Tune.tab.traits)add(id);if(Tune.cc2)for(const id in Tune.cc2.tr)add(id);o.forEach(t=>{t.raw=tRaw(t.id);t.lb=tLabel(t.id)});o.sort((a,b)=>a.lb.localeCompare(b.lb,'ko'));return GL.ed.cands=o}
@@ -319,65 +322,57 @@ function aspCands(st){if(!G.Tune||!Tune.tab||!Tune.tab.asp)return[];const child=
 function skCands(st){if(!G.Tune||!Tune.tab||!Tune.tab.asp||!Tune.tab.asp.sk)return[];const o=[];
   for(const id in Tune.tab.asp.sk){const k=Tune.skill(id);if(!k||k.hid||!k.ko)continue;if(k.ages&&!(k.ages&st))continue;o.push(k)}return o.sort((a,b)=>a.ko.localeCompare(b.ko,'ko'))}
 const skName=id=>{const k=G.Tune&&Tune.skill(id);return k?(k.ko||k.n):null};
-function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),r=E2.r,nn=edN(),g=$('#grid'),gs=g?g.scrollTop:0,ls=$('.sedL')?$('.sedL').scrollTop:0;
-  const s=r.sims.find(z=>z.id==E2.cur)||r.sims[0],multi=r.sims.length>1;
+function renderEd(){const d=$('#det'),E2=GL.ed;if(!d||!E2)return;const h=GL.list.find(x=>x.id==E2.id),r=E2.r,s=r.sims.find(z=>z.id==E2.cur)||r.sims[0],sc0=d.scrollTop;if(!h||!s)return;
   const face=(x,md)=>{const j=h.sims.findIndex(t=>String(t.id)==x.id||(t.first==x.first&&t.last==x.last));return j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}"${md?' data-md=body':''} alt="">`:''};
-  const list=multi?`<div class=sedL>${r.sims.map(x=>`<button class="sedi${x.id==s.id?' on':''}" data-a=glsim data-k="${x.id}"><span class=fc>${face(x)}</span><span class=nm>${E([nmV(x,'last'),nmV(x,'first')].filter(Boolean).join(' ')||'(이름 없음)')}<small>${x.stage!=null?AGN[x.stage]||'':''}${x.male==null?'':x.male?' · 남':' · 여'}</small></span>${E2.ch.has(x.id)?'<i class=dot title="바꾼 것 있음"></i>':''}</button>`).join('')}</div>`:'';
-  C.innerHTML=`<div class=gled><div class=gledh><button data-a=gledx>‹ 갤러리</button><label class=ghn>가족 이름<input class="gnm${E2.hn!==undefined?' chg':''}" id=ghn value="${E(E2.hn!==undefined?E2.hn:r.name)}"></label><span class=sp></span>
-    ${E2.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<button data-a=gleclr ${nn?'':'disabled'}>바꾼 것 모두 취소</button><button class=pri data-a=glego ${nn?'':'disabled'}>${E2.ch.size?E2.ch.size+'명 ':''}${E2.hn!==undefined?(E2.ch.size?'· 가족 이름 ':'가족 이름 '):''}저장</button></div>
-   <div class="sed${multi?'':' one'}">${list}<div class=sedR>${s?simPanel(s,h,face):''}</div></div>
-   <p class=mut style="font-size:12px;line-height:1.6;margin:0">바꾼 칸은 노랗게 보여요. 처음 저장할 때 원래 파일을 <b>${ODIR}/Tray</b>에 한 번 보관해요. 게임을 끈 상태에서 하세요.</p></div>`;
-  {const tl=$('#tool');if(g&&tl)g.style.setProperty('--th',tl.offsetHeight+'px')}{const en=[];for(const x of r.sims)for(const id of(eVal(x,'pers')||[]))en.push(tRaw(id));if(E2.pk)for(const t of trCands())en.push(t.raw);const L=en.filter(x=>x&&!HAN.test(x)&&!/^#/.test(x));if(L.length)trRun(L)}
-  fillImgs(C);if(g)g.scrollTop=gs;const l2=$('.sedL');if(l2)l2.scrollTop=ls;if(E2.pk){const q=$('#gtpq');if(q&&E2.pqf){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+  const nn=E2.ch.size;
+  d.innerHTML=`<div class=sedh><button data-a=gledx>‹ 가족 정보</button><span class=sedt>심 옵션 편집</span></div>
+   <div class=sedR>${simPanel(s,h,face)}</div>
+   <div class=savebar><span class=mut style="font-size:11.5px">${nn?'바꾼 칸은 노랗게 보여요':'처음 저장할 때 원본을 '+ODIR+'/Tray에 보관해요'}</span><span style="flex:1"></span><button data-a=gleclr ${nn?'':'disabled'}>되돌리기</button><button class=pri data-a=glego ${nn?'':'disabled'}>저장</button></div>`;
+  {const en=[];for(const id of(eVal(s,'pers')||[]))en.push(tRaw(id));if(E2.pk)for(const t of trCands())en.push(t.raw);const L=en.filter(x=>x&&!HAN.test(x)&&!/^#/.test(x));if(L.length)trRun(L)}
+  fillImgs(d);d.scrollTop=sc0;if(E2.pk){const q=$('#gtpq');if(q&&E2.pqf){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
-  const seg=(k,opts,cls)=>{const v=eVal(s,k);return`<div class="seg${eCh(s,k)?' chg':''}${cls||''}">${opts.map(([x,l])=>`<button data-a=glsv data-k="${s.id}|${k}|${x}" class="${String(v)===String(x)?'on':''}" ${dis?'disabled':''}>${l}</button>`).join('')}${v==null&&!eCh(s,k)?'<span class=mut>(값 없음)</span>':''}</div>`};
+  const seg=(k,opts)=>{const v=eVal(s,k);return`<div class="seg${eCh(s,k)?' chg':''}">${opts.map(([x,l])=>`<button data-a=glsv data-k="${s.id}|${k}|${x}" class="${String(v)===String(x)?'on':''}" ${dis?'disabled':''}>${l}</button>`).join('')}</div>${v==null&&!eCh(s,k)?'<span class=mut>(값 없음)</span>':''}`};
   const yn=k=>seg(k,[[true,'예'],[false,'아니오']]),mf=k=>seg(k,[[true,'남성적'],[false,'여성적']]);
-  const tog=(k,l)=>{const v=eVal(s,k);return`<button data-a=glsv data-k="${s.id}|${k}|${!v}" class="tgl${v?' on':''}${eCh(s,k)?' chg':''}" ${dis?'disabled':''}>${v?'✓ ':''}${l}</button>`};
+  const tog=(k,l)=>{const v=eVal(s,k);return`<button data-a=glsv data-k="${s.id}|${k}|${!v}" class="${v?'on':''}${eCh(s,k)?' chg':''}" ${dis?'disabled':''}>${l}</button>`};
   const row=(l,c)=>`<div class=srow><span class=sl>${l}</span><div class=sc>${c}</div></div>`;
   /* 나이 */
   const L=LNo(s),e=E2.ch.get(s.id),dch=e&&e.prog!==undefined,d=dch?Math.floor(e.prog):dOf(s);
-  const ageC=d==null?'<span class=mut>(파일에 날짜 없음)</span>':`<input type=number min=0 step=1 class="gday${dch?' chg':''}" data-gd=${s.id} value=${d}> 일 지남${L!=null?` <span class=mut>/ ${L}</span>${d>=L?` <em class=over>${d-L}일 넘음 — 「${E(E2.life.name)}」 수명이면 불러오자마자 다음 연령</em>`:''}`:''}`;
+  const ageC=d==null?'<span class=mut>(파일에 날짜 없음)</span>':`<input type=number min=0 step=1 class="gday${dch?' chg':''}" data-gd=${s.id} value=${d}><span>일 지남</span>${L!=null?`<span class=mut>/ ${L}</span>${d>=L?`<em class=over>${d-L}일 넘음</em>`:''}`:''}`;
   /* 특성·야망 */
   const lim=LIM(st),P=eVal(s,'pers'),hasT=!!s.tp&&G.Tune&&Tune.tab;
   let trH;
-  if(!s.tp)trH='<p class=mut>목록 파일(.trayitem)에서 이 심을 못 찾아서 특성을 고칠 수 없어요.</p>';
-  else if(!lim)trH=`<div class=tchips>${P.map(id=>`<span class=tch>${E(tLabel(id))}</span>`).join('')||'<span class=mut>없음</span>'}</div><p class=mut>${AGN[st]||''} 특성은 그대로 둬요.</p>`;
+  if(!s.tp)trH='<span class=mut>목록 파일(.trayitem)에서 이 심을 못 찾아서 특성을 고칠 수 없어요.</span>';
+  else if(!lim)trH=`<div class=tchips>${P.map(id=>`<span class=tch>${E(tLabel(id))}</span>`).join('')||'<span class=mut>없음</span>'}</div><span class=mut>${AGN[st]||''} 특성은 그대로 둬요.</span>`;
   else{const ch=eCh(s,'pers');
-    trH=`<div class="tchips${ch?' chg':''}">${P.map(id=>`<span class=tch>${E(tLabel(id))}<button data-a=gltr data-k="${s.id}|${id}" title="빼기" ${hasT?'':'disabled'}>×</button></span>`).join('')}
-      ${Array.from({length:Math.max(0,lim-P.length)},()=>`<button class="tch add" data-a=gltpo ${hasT?'':'disabled'}>＋ 특성</button>`).join('')}
-      ${P.length>lim?`<span class=mut>${AGN[st]} 한도는 ${lim}개예요 — 지금 ${P.length}개</span>`:''}</div>`;
+    trH=`<div class="tchips${ch?' chg':''}">${P.map(id=>`<span class="tch${P.length>lim?' over':''}">${E(tLabel(id))}<button data-a=gltr data-k="${s.id}|${id}" title="빼기" ${hasT?'':'disabled'}>×</button></span>`).join('')}
+      ${Array.from({length:Math.max(0,lim-P.length)},()=>`<button class="tch add" data-a=gltpo ${hasT?'':'disabled'}>＋ 특성</button>`).join('')}</div>
+      ${P.length>lim?`<span class=warnt>! ${AGN[st]}은 ${lim}개까지예요 — 지금 ${P.length}개</span>`:''}`;
     if(E2.pk&&hasT){const q=E2.pq.trim().toLowerCase(),all=trCands(),G2={};
       for(const t of all){if(q&&!(t.lb.toLowerCase().includes(q)||t.raw.toLowerCase().includes(q)||t.n.toLowerCase().includes(q)))continue;let why='';
-        if(t.ages&&!(t.ages&st))why=`${AGN[st]}은 못 가져요`;else if(P.includes(t.id))why='이미 있어요';else{const c=P.find(x=>conflicts(x,t.id));if(c)why=`「${tLabel(c)}」와 함께 못 가져요`;else if(P.length>=lim)why='먼저 하나를 빼 주세요'}
-        if(why&&why.endsWith('못 가져요')&&t.ages&&!(t.ages&st))continue;/* 연령이 안 맞는 특성은 아예 안 보임 */
+        if(t.ages&&!(t.ages&st))continue;/* 연령이 안 맞는 특성은 아예 안 보임 */
+        if(P.includes(t.id))why='이미 있어요';else{const c=P.find(x=>conflicts(x,t.id));if(c)why=`「${tLabel(c)}」와 함께 못 가져요`;else if(P.length>=lim)why='먼저 하나를 빼 주세요'}
         (G2[t.grp]||(G2[t.grp]=[])).push(`<button class="tpc${why?' off':''}" ${why?`disabled title="${E(why)}"`:''} data-a=gltp data-k="${s.id}|${t.id}" title="${E((t.lb!==t.raw?t.raw+'\n':'')+gtxt(t.dsc,s.male,s.first))}">${E(t.lb)}${t.cc?'<i>CC</i>':''}</button>`)}
-      trH+=`<div class=tpk><div class=tpkh><input type=search id=gtpq placeholder="특성 찾기" value="${E(E2.pq)}"><span class=mut>${AGN[st]}이 가질 수 있는 특성만 보여요${E2.ccBusy?' · CC 특성 찾는 중…':''}${TRK.busy?' · 영어 이름 번역 중…':TRK.av=='none'||TRK.av=='unavailable'?' · 이 크롬은 자동 번역을 못 해서 영어 이름은 그대로예요':''}</span><button data-a=gltpx>닫기</button></div>
+      trH+=`<div class=tpk><div class=tpkh><input type=search id=gtpq placeholder="특성 찾기" value="${E(E2.pq)}"><button data-a=gltpx>닫기</button></div>
+        <div class=tpkm>${AGN[st]}이 가질 수 있는 특성만 보여요${E2.ccBusy?' · CC 특성 찾는 중…':''}${TRK.busy?' · 영어 이름 번역 중…':TRK.av=='none'||TRK.av=='unavailable'?' · 이 크롬은 자동 번역을 못 해서 영어 이름은 그대로예요':''}</div>
         ${['Emotional','Hobbies','Lifestyle','Social',''].filter(k=>G2[k]).map(k=>`<div class=tpg><b>${TGR[k]}</b><div>${G2[k].join('')}</div></div>`).join('')||'<p class=mut>맞는 특성이 없어요</p>'}</div>`}}
   const A=eVal(s,'asp'),ac=aspCands(st),aI=A&&G.Tune&&Tune.asp(A),pt=aI&&aI.pt?tLabel(aI.pt):(s.tm&&!eCh(s,'asp')?s.tm.ptName:'');
   let aspH;if(!lim)aspH='<span class=mut>없음</span>';
-  else if(!ac.length)aspH=`<span>${E((aI&&gtxt(aI.ko))||(s.tm&&s.tm.aspName)||'#'+A)}</span> <span class=mut>(게임 폴더를 읽으면 바꿀 수 있어요)</span>`;
+  else if(!ac.length)aspH=`<span>${E((aI&&gtxt(aI.ko))||(s.tm&&s.tm.aspName)||'#'+A)}</span><span class=mut>(게임 폴더를 읽으면 바꿀 수 있어요)</span>`;
   else{const cats=[];for(const a of ac){let c=cats.find(x=>x.k==a.cat);if(!c)cats.push(c={k:a.cat,n:a.catKo||a.catN,L:[]});c.L.push(a)}
     aspH=`<select data-gasp=${s.id} class="${eCh(s,'asp')?'chg':''}" ${s.tl?'':'disabled'}>${ac.some(a=>a.id==A)?'':`<option value="${E(A||'')}" selected>${E((s.tm&&s.tm.aspName)||'(모르는 야망)')}</option>`}${cats.map(c=>`<optgroup label="${E(gtxt(c.n))}">${c.L.map(a=>`<option value=${a.id} ${a.id==A?'selected':''}>${E(gtxt(a.ko))}</option>`).join('')}</optgroup>`).join('')}</select>`}
-  const needTune=!G.Tune||!Tune.tab||!Tune.tab.v?`<div class=gltip>특성·야망을 고르려면 게임 특성 목록이 필요해요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label> <span class=mut>Program Files › EA Games › The Sims 4 폴더를 골라 주세요(이 PC에서만 읽어요)</span></div>`:'';
-  const tm=s.tm,pref=(L2,cls)=>L2.length?L2.map(x=>`<span class="pch ${cls}">${E(x)}</span>`).join(''):'<span class=mut>없음</span>';
-  return`<div class=sph><span class=bigf>${face(s,1)}</span><div class=spn><div class=spnr><label>성<input class="gnm${E2.ch.get(s.id)&&E2.ch.get(s.id).last!==undefined?' chg':''}" data-gn=last data-gs=${s.id} value="${E(nmV(s,'last'))}" placeholder="성"></label><label>이름<input class="gnm${E2.ch.get(s.id)&&E2.ch.get(s.id).first!==undefined?' chg':''}" data-gn=first data-gs=${s.id} value="${E(nmV(s,'first'))}" placeholder="이름"></label></div>
-     <div class=mut>${s.male==null?'':s.male?'남성':'여성'} · ${AGN[st]||''}${dis?' · <b style="color:var(--bad)">특성 목록이 없는 심이라 옵션은 못 고쳐요</b>':''}</div></div></div>
+  const needTune=!G.Tune||!Tune.tab||!Tune.tab.v?`<div class=gltip>특성·야망을 고르려면 게임 특성 목록이 필요해요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div>`:'';
+  const ch=E2.ch.get(s.id)||{};
+  return`<div class=sph><span class="bigf${s.clean?' cln':''}">${face(s,1)}</span><div class=spn>
+     <label>성<input class="gnm${ch.last!==undefined?' chg':''}" data-gn=last data-gs=${s.id} value="${E(nmV(s,'last'))}" placeholder="성"></label>
+     <label>이름<input class="gnm${ch.first!==undefined?' chg':''}" data-gn=first data-gs=${s.id} value="${E(nmV(s,'first'))}" placeholder="이름"></label>
+     ${dis?'<div class=warnt>특성 목록이 없는 심이라 옵션은 못 고쳐요</div>':''}</div></div>
    ${needTune}
-   <section class=ssec><h4>성별</h4>${row('기본 성별',`<b>${s.male==null?'?':s.male?'남성':'여성'}</b> <span class=mut>(바꿀 수 없어요)</span>`)}
-     <h5>성별 설정</h5>${row('신체 골격',mf('frame'))}${row('선호 패션',mf('cloth'))}${row('임신',seg('repro',[['preg','임신할 수 있음'],['impreg','임신시킬 수 있음'],['none','둘 다 못 함']].concat(eVal(s,'repro')=='both'?[['both','둘 다 함']]:[])))}${row('모유 수유',yn('lact'))}${row('서서 소변',yn('stand'))}
-     <h5>성적 지향</h5>${row('로맨틱하게 끌리는 성별',`<div class=seg2>${tog('attrM','남성')}${tog('attrF','여성')}</div>`)}${row('지향 알아가는 중',yn('explore'))}${row('우후하고 싶은 성별',`<div class=seg2>${tog('wooM','남성')}${tog('wooF','여성')}</div>`)}
-     <h5>연애 경계선</h5>${row('정서적 바람에 질투',yn('jEmo'))}${row('신체적 바람에 질투',yn('jPhy'))}${row('우후 바람에 질투',yn('jWoo'))}${row('경계선 알아가는 중',yn('bound'))}</section>
-   <section class=ssec><h4>나이</h4>${row('연령대',`<b>${AGN[st]||'?'}</b> <span class=mut>(바꿀 수 없어요)</span>`)}${row('진행 일수',ageC)}${L!=null?`<div class=srow style="padding-top:0"><span class=sl></span><div class=sc style="min-height:0"><span class=mut style="font-size:11.5px">/ ${L}은 지금 게임에 들어 있는 플레이 「${E(E2.life.name)}」의 ${AGN[st]||''} 수명이에요(참고용).</span></div></div>`:''}</section>
-   <section class=ssec><h4>야망 · 특성</h4>${row('야망',aspH)}${row('보너스 특성',pt?`<span class=tch>${E(pt)}</span>`:'<span class=mut>없음</span>')}${row(`특성${lim?` <small class=mut>${P.length}/${lim}</small>`:''}`,trH)}</section>
-   <section class=ssec><h4>기술 <small class=mut>고르면 레벨 4로 시작</small></h4>${skH(s)}</section>
-   <section class=ssec><h4>취향 <small class=mut>보기만</small></h4>${tm?row('좋아함',`<div class=pchs>${pref(tm.likes,'lk')}</div>`)+row('싫어함',`<div class=pchs>${pref(tm.dis,'dk')}</div>`):'<p class=mut>목록 파일에서 못 찾았어요</p>'}</section>`}
-function skH(s){const E2=GL.ed,cur=eVal(s,'sk')||{},ids=Object.keys(cur).filter(id=>skName(id)),ch=eCh(s,'sk');
-  if(!G.Tune||!Tune.tab||!Tune.tab.asp||!Tune.tab.asp.sk)return`<div class=gltip>기술 목록은 게임 폴더를 한 번 더 읽어야 보여요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div>`;
-  if(!s.tl)return'<p class=mut>특성 목록이 없는 심이라 기술을 고칠 수 없어요.</p>';
-  const lv=id=>{const k=Tune.skill(id);return Tune.skillLv(k.lt,cur[id])};
-  let h=`<div class="tchips${ch?' chg':''}">${ids.map(id=>`<span class=tch>${E(skName(id))} <small class=mut>Lv.${lv(id)}</small><button data-a=glskx data-k="${s.id}|${id}" title="빼기">×</button></span>`).join('')}<button class="tch add" data-a=glsko>＋ 기술</button></div>`;
-  if(E2.sk){const C=skCands(s.stage).filter(k=>!(k.id in cur));h+=`<div class=tpk><div class=tpkh><span class=mut>${AGN[s.stage]||''}이 배울 수 있는 게임 기술 · 누르면 레벨 4</span><button data-a=glskc>닫기</button></div><div class=tpg style="grid-template-columns:1fr;border-top:0"><div>${C.map(k=>`<button class=tpc data-a=glska data-k="${s.id}|${k.id}">${E(k.ko)}</button>`).join('')||'<span class=mut>더 넣을 기술이 없어요</span>'}</div></div></div>`}
-  return h}
+   <section class=ssec><h4>성별</h4>${row('기본 성별',`<b>${s.male==null?'?':s.male?'남성':'여성'}</b>`)}
+     <h5>성별 설정</h5>${row('신체 골격',mf('frame'))}${row('선호 패션',mf('cloth'))}${row('임신 조건',seg('repro',[['preg','임신함'],['impreg','임신시킴'],['none','불임']].concat(eVal(s,'repro')=='both'?[['both','둘 다']]:[])))}${row('모유 수유',yn('lact'))}${row('서서 소변',yn('stand'))}
+     <h5>성적 지향</h5>${row('로맨틱 상대',`<div class=seg>${tog('attrM','남성')}${tog('attrF','여성')}</div>`)}${row('지향 탐색',yn('explore'))}${row('섹슈얼 상대',`<div class=seg>${tog('wooM','남성')}${tog('wooF','여성')}</div>`)}
+     <h5>연애 경계선</h5>${row('정서적 질투',yn('jEmo'))}${row('스킨십 질투',yn('jPhy'))}${row('성관계 질투',yn('jWoo'))}${row('경계선 탐색',yn('bound'))}</section>
+   <section class=ssec><h4>나이</h4>${row('연령대',`<b>${AGN[st]||'?'}</b>`)}${row('진행 일수',ageC)}${L!=null?row('',`<span class=mut style="font-size:11.5px">/ ${L}은 지금 게임에 들어 있는 플레이 「${E(E2.life.name)}」의 ${AGN[st]||''} 수명(참고용)</span>`):''}</section>
+   <section class=ssec><h4>야망 · 특성</h4>${row('야망',aspH)}${row('야망 특성',pt?`<span class=tch>${E(pt)}</span>`:'<span class=mut>없음</span>')}${row(`특성${lim?` <small class=mut>${P.length}/${lim}</small>`:''}`,trH)}</section>`}
 async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);if(!(await needWrite()))return;
   const fh=fe.h,cur=await fh.getFile();if(cur.lastModified!==E2.mt||cur.size!==E2.sz)return alert('파일이 그사이 바뀌었어요(게임에서 다시 저장했나요?). ‹ 갤러리로 나갔다가 다시 열어 주세요.');
   const ch=[],tch=[];for(const[id,e]of E2.ch){const s=E2.r.sims.find(z=>z.id==id),c={id};
@@ -387,27 +382,34 @@ async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(
       if(e.asp!==undefined){let o=s.asp&&Tune.asp(s.asp);const n=Tune.asp(e.asp);if(!o&&s.tm&&s.tm.ptName){const t=s.trs.map(x=>Tune.tr(x)).find(t=>t&&t.ty=='ASPIRATION'&&t.ko==s.tm.ptName);if(t)o={pt:t.id}}
       if(o&&o.pt&&(!n||n.pt!==o.pt))rm.push(o.pt);if(n&&n.pt&&(!o||n.pt!==o.pt))add.push(n.pt);if(!o&&s.asp)return alert(`「${simName(s)}」의 지금 야망을 게임 목록에서 못 찾았어요(CC 야망?). 야망은 그대로 두고 저장해 주세요.`);c.asp=e.asp;t.asp=e.asp}
       if(rm.length)c.rm=rm;if(add.length)c.add=add;if(e.pers)t.pers=e.pers;t.gm=s.male==null?undefined:s.male;t.gf=e.first!==undefined?e.first:s.first}
-    if(e.sk){const o=s.sk||{},n=e.sk,d={};for(const k in n)if(o[k]!==n[k])d[k]=n[k];for(const k in o)if(!(k in n))d[k]=null;if(Object.keys(d).length)c.sk=d}
     ch.push(c);if(Object.keys(t).length>1)tch.push(t)}
-  const hn=E2.hn,ti=h.files.find(f=>f.x==='trayitem');
-  if(!confirm(`「${h.name}」 가족${ch.length?' '+ch.length+'명 정보':''}${hn!==undefined?(ch.length?'와 ':'의 ')+'가족 이름':''}을 파일에 써요.\n게임은 꺼져 있나요?`))return;
+  const hn=undefined,ti=h.files.find(f=>f.x==='trayitem');const s0=E2.r.sims.find(z=>z.id==E2.cur);
+  if(!confirm(`「${s0?simName(s0):h.name}」 정보를 파일에 써요.\n게임은 꺼져 있나요?`))return;
   let out,tout=null,tcur=null;try{out=hbWrite(E2.b,ch,hn);if(hn!==undefined||tch.length){tcur=await ti.h.getFile();tout=tiWrite(new Uint8Array(await tcur.arrayBuffer()),hn,tch)}}catch(e){return alert(e.message)}
   try{const od=await origDir(true),keep=async(n,f)=>{let has=true;try{await od.getFileHandle(n)}catch(e){has=false}if(!has){const w=await(await od.getFileHandle(n,{create:true})).createWritable();await w.write(f);await w.close()}};
     await keep(fe.n,cur);if(tout)await keep(ti.n,tcur);
     let w=await fh.createWritable();await w.write(out);await w.close();
     if(tout){w=await ti.h.createWritable();await w.write(tout);await w.close()}}catch(e){return alert('저장하지 못했어요: '+e.message)}
-  say(`「${hn!==undefined?hn:h.name}」 저장했어요`);const id=h.id;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await edOpen(h2)}else{GL.ed=null;rerender()}}
-async function edOrig(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);
-  if(!confirm(`「${h.name}」 가족 파일을 처음 보관한 원본으로 되돌릴까요?\n그 뒤에 고친 옵션은 모두 없어져요. 게임은 꺼 두세요.`))return;if(!(await needWrite()))return;
+  say('저장했어요');GL.ed=null;await reloadSel(h.id)}
+async function famOrig(h){const fe=hbFile(h);
+  if(!confirm(`「${h.name}」 가족 파일을 처음 보관한 원본으로 되돌릴까요?\n그 뒤에 고친 것(옵션 편집·깨끗하게 만들기)은 모두 없어져요. 게임은 꺼 두세요.`))return;if(!(await needWrite()))return;
   try{const od=await origDir(false);for(const f of [fe,h.files.find(x=>x.x==='trayitem')]){let src;try{src=await(await od.getFileHandle(f.n)).getFile()}catch(e){continue}
       const w=await f.h.createWritable();await w.write(src);await w.close();await od.removeEntry(f.n)}}catch(e){return alert('되돌리지 못했어요: '+e.message)}
-  say('원본으로 되돌렸어요');const id=h.id;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await edOpen(h2)}else{GL.ed=null;rerender()}}
+  say('원본으로 되돌렸어요');GL.ed=null;await reloadSel(h.id)}
+async function reloadSel(id){GL.list=null;GL.dd=null;await load(true);GL.sel=GL.list.some(x=>x.id==id)?id:null;rerender()}
+/* 가족 이름 바꾸기(householdbinary 3 + trayitem 4) */
+async function famRename(h){const v=prompt('가족 이름',h.name);if(v==null)return;const nv=v.trim();if(!nv||nv===h.name)return;if(!(await needWrite()))return;
+  const fe=hbFile(h),ti=h.files.find(f=>f.x==='trayitem');let cur,tcur,out,tout;
+  try{cur=await fe.h.getFile();tcur=await ti.h.getFile();out=hbWrite(new Uint8Array(await cur.arrayBuffer()),[],nv);tout=tiWrite(new Uint8Array(await tcur.arrayBuffer()),nv,[])}catch(e){return alert(e.message)}
+  try{await keepOrig(fe.n,cur);await keepOrig(ti.n,tcur);let w=await fe.h.createWritable();await w.write(out);await w.close();w=await ti.h.createWritable();await w.write(tout);await w.close()}catch(e){return alert('저장하지 못했어요: '+e.message)}
+  say('가족 이름을 바꿨어요');await reloadSel(h.id)}
+async function keepOrig(n,f){const od=await origDir(true);let has=true;try{await od.getFileHandle(n)}catch(e){has=false}if(!has){const w=await(await od.getFileHandle(n,{create:true})).createWritable();await w.write(f);await w.close()}}
 
 /* ---------- 깨끗하게 만들기: 플레이 기록을 지우고 CAS에서 막 만든 심처럼 ----------
    심(6): 20 = 관계(가구 밖 심들) → 비움, 47 = 커리어·야망 진행 등 → 비움,
    30 = 플레이 기록 묶음 → 10(특성 목록: 고른 것만)·14(가계도·관계: 같은 가구 심끼리만)·17·27만 남김(CAS에서 막 만든 심과 같은 모양).
    외모·착장·유전·성별·나이·야망(심 34)·이름 등 나머지 칸은 그대로. 특성 종류는 게임 튜닝(tune.js)에서 */
-const KEEPT=new Set(['PERSONALITY','ASPIRATION','WALKSTYLE','TAILSTYLE','GENDER_OPTIONS','LIKE','DISLIKE','GHOST','SIM_PHONE']);
+const KEEPT=new Set(['PERSONALITY','ASPIRATION','WALKSTYLE','TAILSTYLE','GENDER_OPTIONS','GHOST','SIM_PHONE']);/* 좋아함·싫어함·관심 없음(취향)도 지움 — 12-09 사용자 결정 */
 const TYK={PERSONALITY:'성격',ASPIRATION:'야망 보너스',WALKSTYLE:'걸음걸이',TAILSTYLE:'꼬리',GENDER_OPTIONS:'성별·연애',LIKE:'좋아함',DISLIKE:'싫어함',GHOST:'유령',SIM_PHONE:'휴대폰 케이스',
   GAMEPLAY:'보상 특성',HIDDEN:'숨은 특성',FEAR:'두려움',AGENT:'일 관련',LIFESTYLE:'라이프스타일',FOOD:'아기 음식 취향',PREF:'취향(관심 없음)',OCC:'오컬트·체형'};
 /* 오컬트 판정은 '오컬트 표시 특성'만(trait_Occult_뱀파이어 등). 이름에 Vampire·Fairy가 들어간 취향·숨은 특성은 사람 심에도 붙어서 빼요 */
@@ -415,7 +417,7 @@ const OCCX=/^(trait_)?(Occult_?(Alien|Vampire|Werewolf|Mermaid|Witch|WitchOccult
 function clsTrait(id){const i=G.Tune&&Tune.info(id);if(!i)return{id,k:true,u:true,n:'#'+id,ty:'모름'};
   const nm=i.n||String(id),n=nm.replace(/^trait_/i,'');let ty=i.ty==='DEFAULT'?'PERSONALITY':i.ty;
   if(/^foodPreferences/i.test(nm))return{id,k:false,n,ty:TYK.FOOD};
-  if(ty==='HIDDEN'&&/SimPreference_NoOpinion/i.test(nm))return{id,k:true,n,ty:TYK.PREF};
+  if(ty==='HIDDEN'&&/SimPreference_NoOpinion/i.test(nm))return{id,k:false,n,ty:TYK.PREF};
   if(ty==='HIDDEN'&&/Breasts_|Occult_/i.test(nm))return{id,k:true,n,ty:TYK.OCC,occ:OCCX.test(nm)};
   return{id,k:KEEPT.has(ty),n,ty:TYK[ty]||ty,cc:!!i.cc,occ:OCCX.test(nm)}}
 const bigIds=(b,y)=>varsIn(b,y).filter(v=>v.length>=13);
@@ -429,7 +431,8 @@ function clInfo(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=d
     if(at)for(const g of sc(b,at.a,at.c)){if(g.f==10&&g.w==2){const t1=sc(b,g.a,g.c).find(q=>q.f==1&&q.w==2);if(t1){o.tl=true;let p=t1.a;while(p<t1.c){let r=0n,sh=0n;for(;;){const q=b[p++];r|=BigInt(q&127)<<sh;sh+=7n;if(q<128)break}o.tr.push(r.toString())}}}
       else if(g.f==14&&g.w==2){for(const y of sc(b,g.a,g.c)){if(bigIds(b,y).every(v=>ids.has(v)))o.fam++;else o.famOut++}}
       else if(g.f!=17&&g.f!=27){o.drop30++;o.b30+=g.c-g.h;if(g.f==13)o.s13=1}}
-    o.clean=!o.rel&&!o.c47&&o.drop30-(o.s13||0)===0&&!!at;
+    o.pref=G.Tune&&Tune.tab?o.tr.filter(t=>{const c=clsTrait(t);return c.ty===TYK.LIKE||c.ty===TYK.DISLIKE||c.ty===TYK.PREF}).length:0;
+    o.clean=!o.rel&&!o.c47&&o.drop30===0&&!o.pref&&!!at;
     out.push(o)}
   return out}
 function hbClean(b,keep){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),N=dv.getUint32(12,true),pa=16,pe=16+N;
@@ -452,63 +455,26 @@ function hbClean(b,keep){const dv=new DataView(b.buffer,b.byteOffset,b.byteLengt
   const nt=x=>JSON.stringify({...x,trs:undefined,sk:undefined});for(const s of o.sims){const t=r.sims.find(q=>q.id==s.id);if(!t||nt(s)!==nt(t))throw new Error('확인 실패: 「'+s.first+'」의 이름·성별·나이·옵션이 달라졌어요 — 저장하지 않았어요')}
   for(const c of ci){const K=keep.get(c.id);if(!K)continue;if(c.rel||c.c47||c.drop30||c.famOut||c.tr.some(t=>!K.has(t)))throw new Error('확인 실패: 「'+c.first+'」이(가) 덜 지워졌어요 — 저장하지 않았어요')}
   return out}
-function clKeep(c){const C=GL.cl,o=C.ov;return t=>{const k=c.id+':'+t.id;return o.has(k)?o.get(k):t.k}}
-async function clOpen(h){if(!G.Tune)return alert('tune.js를 못 불러왔어요. 새로고침해 주세요.');await Tune.load();
-  const f=await hbFile(h).h.getFile(),b=new Uint8Array(await f.arrayBuffer());let info;try{info=clInfo(b)}catch(e){return alert('가족 파일을 못 읽었어요: '+e.message)}
-  GL.cl={id:h.id,b,info,mt:f.lastModified,sz:f.size,ov:new Map(),orig:await hasOrig(h),busy:false};GL.ed=null;
-  if(Tune.tab){const all=new Set();info.forEach(c=>c.tr.forEach(t=>{if(!Tune.info(t))all.add(t)}));
-    if(all.size){GL.cl.busy=true;renderCards();try{await Tune.findCC(all)}catch(e){}GL.cl&&(GL.cl.busy=false)}}
-  renderCards();renderDet()}
-function renderCl(){const C=$('#cards'),c0=GL.cl,h=GL.list.find(x=>x.id==c0.id);
-  const face=s=>{const j=h.sims.findIndex(t=>String(t.id)==s.id||(t.first==s.first&&t.last==s.last));return j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}" alt="">`:''};
-  if(!Tune.tab){C.innerHTML=`<div class=gled><div class=gledh><button data-a=glcx>‹ 갤러리</button><b>깨끗하게 만들기 · 「${E(h.name)}」 가족</b></div>
-    <div class=eaempty style="text-align:left"><b>게임 특성 목록이 필요해요</b><p>어떤 특성이 성격·취향이고 어떤 게 보상·숨은 특성인지 게임 파일을 보고 가려요. <b>The Sims 4 설치 폴더</b>(보통 C:\\Program Files\\EA Games\\The Sims 4)를 골라 주세요. 브라우저가 '업로드할까요?'라고 물어도 이 PC 안에서만 읽어요.<br>BASIC 탭에서 「게임 폴더 읽기」를 한 적이 있어도, 이 목록은 처음 한 번 더 읽어야 해요.</p>
-    <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div></div>`;return}
-  if(c0.busy){C.innerHTML=`<div class=gled><div class=gledh><button data-a=glcx>‹ 갤러리</button><b>깨끗하게 만들기 · 「${E(h.name)}」 가족</b></div><div class=empty>CC 특성 종류를 Mods에서 찾는 중…</div></div>`;return}
-  const rows=c0.info.map(c=>{const ok=clKeep(c),T=c.tr.map(clsTrait),occ=T.some(t=>t.occ&&ok(t));
-    const grp=k=>{const m=new Map();for(const t of T){if(ok(t)!==k)continue;const g=t.u?'모름':t.ty;if(!m.has(g))m.set(g,[]);m.get(g).push(t)}return m};
-    const chip=t=>`<span class="glct${ok(t)?'':' off'}${t.u?' un':''}${c0.ov.has(c.id+':'+t.id)?' chg':''}" data-a=glctog data-k="${c.id}:${t.id}" title="${E(t.ty)} · 눌러서 ${ok(t)?'지우기':'남기기'}">${E(t.n)}${t.cc?' <i>CC</i>':''}</span>`;
-    const ORD=['성격','야망 보너스','좋아함','싫어함','취향(관심 없음)','성별·연애','걸음걸이','꼬리','오컬트·체형','휴대폰 케이스','유령','보상 특성','숨은 특성','두려움','아기 음식 취향','일 관련','라이프스타일'],oi=g=>{const i=ORD.indexOf(g);return g=='모름'?999:i<0?500:i};
-    const sec=(m,cls)=>[...m].sort((a,b)=>oi(a[0])-oi(b[0])).map(([g,L])=>`<div class="glcg ${cls}"><b>${E(g)} ${L.length}</b>${L.length>8&&(g=='성별·연애'||g=='좋아함'||g=='싫어함'||g=='취향(관심 없음)')?`<span class=mut>(${L.slice(0,3).map(t=>E(t.n)).join(', ')} 등)</span>`:L.map(chip).join('')}</div>`).join('');
-    const keepM=grp(true),dropM=grp(false);
-    return`<div class="glcr${occ?' bad':''}"><div class=glch><span class=fc>${face(c)}</span><b>${E(c.first)} ${E(c.last)}</b>${c.tl?'':'<span class=mut>특성 목록 없음(게임에 한 번도 안 불러온 심)</span>'}${occ?'<em>오컬트 심이라 아직 깨끗하게 못 해요 — 이 심은 건너뛰어요</em>':''}</div>
-      <div class=glcc><div class=glck><div class=glcl>지움</div>
-        <div class=glcg><b>관계</b><span>${c.rel?`가구 밖 심 ${c.rel}명`:'없음'}</span></div>
-        <div class=glcg><b>플레이 기록</b><span>${c.drop30?`${c.drop30}묶음 · ${(c.b30/1024).toFixed(0)}KB (기술·욕구·무드렛·통계 등)`:'없음'}</span></div>
-        <div class=glcg><b>커리어·야망 진행</b><span>${c.c47?`${(c.c47/1024).toFixed(1)}KB`:'없음'}</span></div>
-        ${c.famOut?`<div class=glcg><b>가구 밖 가계도·관계</b><span>${c.famOut}줄</span></div>`:''}
-        ${sec(dropM,'dr')}</div>
-       <div class=glck><div class=glcl>남김</div><div class=glcg><b>외모·착장·유전·나이·야망</b><span>그대로</span></div>${c.fam?`<div class=glcg><b>같은 가구 가족 관계</b><span>${c.fam}줄</span></div>`:''}${sec(keepM,'kp')}</div></div></div>`}).join('');
-  const un=c0.info.some(c=>c.tr.some(t=>!Tune.info(t)));
-  C.innerHTML=`<div class=gled><div class=gledh><button data-a=glcx>‹ 갤러리</button><b>깨끗하게 만들기 · 「${E(h.name)}」 가족</b><span class=mut>CAS에서 막 만든 심처럼 · 특성은 눌러서 지움/남김을 바꿀 수 있어요</span></div>
-    ${un?`<div class=eyno>회색 점선 특성은 종류를 모르는 특성이에요(게임 목록·Mods 어디에도 없음). 기본은 남겨요 — 지우려면 눌러 주세요.</div>`:''}
-    ${rows}
-    <p class=mut style="font-size:12px;line-height:1.6">처음 저장할 때 원래 파일을 <b>${ODIR}/Tray</b>에 한 번 보관해요(「원본으로 되돌리기」 가능). 게임을 끈 상태에서 하세요. 게임 특성 목록: ${E(Tune.tab.ver||'')} ${Tune.tab.n}개 · <label class=lk>다시 읽기<input type=file id=gltune webkitdirectory hidden></label></p>
-    <div class=bar>${c0.orig?`<button data-a=glcorig>원본으로 되돌리기</button>`:''}<span class=sp></span><button class=pri data-a=glcgo>깨끗하게 저장</button></div></div>`;
-  fillImgs(C)}
-async function clSave(){const c0=GL.cl,h=GL.list.find(x=>x.id==c0.id),fe=hbFile(h);if(!(await needWrite()))return;
-  const fh=fe.h,cur=await fh.getFile();if(cur.lastModified!==c0.mt||cur.size!==c0.sz)return alert('파일이 그사이 바뀌었어요(게임에서 다시 저장했나요?). ‹ 갤러리로 나갔다가 다시 열어 주세요.');
-  const keep=new Map();let skip=[];
-  for(const c of c0.info){const ok=clKeep(c),T=c.tr.map(clsTrait);if(T.some(t=>t.occ&&ok(t))){skip.push(c.first);continue}keep.set(c.id,new Set(T.filter(ok).map(t=>t.id)))}
-  if(!keep.size)return alert('깨끗하게 만들 수 있는 심이 없어요');
-  if(!confirm(`「${h.name}」 가족 ${keep.size}명의 플레이 기록·관계·지울 특성을 지워요.${skip.length?'\n(오컬트 심 '+skip.join(', ')+'은 건너뛰어요)':''}\n원본은 ${ODIR}/Tray에 보관해요. 게임은 꺼져 있나요?`))return;
-  let out;try{out=hbClean(c0.b,keep)}catch(e){return alert(e.message)}
-  try{const od=await origDir(true);let has=true;try{await od.getFileHandle(fe.n)}catch(e){has=false}
-    if(!has){const w=await(await od.getFileHandle(fe.n,{create:true})).createWritable();await w.write(cur);await w.close()}
-    const w=await fh.createWritable();await w.write(out);await w.close()}catch(e){return alert('저장하지 못했어요: '+e.message)}
-  say(`「${h.name}」 깨끗하게 저장했어요 (${(c0.b.length/1024).toFixed(0)}KB → ${(out.length/1024).toFixed(0)}KB)`);const id=h.id;GL.cl=null;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await clOpen(h2)}else rerender()}
-async function clOrig(){const c0=GL.cl,h=GL.list.find(x=>x.id==c0.id),fe=hbFile(h);
-  if(!confirm(`「${h.name}」 가족 파일을 처음 보관한 원본으로 되돌릴까요?\n그 뒤에 고친 것(옵션 편집 포함)은 모두 없어져요. 게임은 꺼 두세요.`))return;if(!(await needWrite()))return;
-  try{const od=await origDir(false);for(const f of [fe,h.files.find(x=>x.x==='trayitem')]){let src;try{src=await(await od.getFileHandle(f.n)).getFile()}catch(e){continue}
-      const w=await f.h.createWritable();await w.write(src);await w.close();await od.removeEntry(f.n)}}catch(e){return alert('되돌리지 못했어요: '+e.message)}
-  say('원본으로 되돌렸어요');const id=h.id;GL.cl=null;GL.list=null;await load(true);const h2=GL.list.find(x=>x.id==id);if(h2){GL.sel=id;await clOpen(h2)}else rerender()}
+/* 심 하나 깨끗하게: 관계·플레이 기록(기술 포함)·커리어 진행·취향·보상/숨은 특성을 지우고, 목록 파일의 좋아함·싫어함도 비움 */
+async function clSim(h,sid){if(!G.Tune)return alert('tune.js를 못 불러왔어요. 새로고침해 주세요.');await Tune.load();
+  if(!Tune.tab)return alert('먼저 위 노란 칸의 「게임 폴더 읽기」로 게임 특성 목록을 읽어 주세요.');if(!(await needWrite()))return;
+  const fe=hbFile(h),ti=h.files.find(f=>f.x==='trayitem'),cur=await fe.h.getFile(),b=new Uint8Array(await cur.arrayBuffer());let info;
+  try{info=clInfo(b)}catch(e){return alert('가족 파일을 못 읽었어요: '+e.message)}const c=info.find(z=>z.id==sid);if(!c)return;
+  const unk=c.tr.filter(t=>!Tune.info(t));if(unk.length){say('CC 특성 종류를 찾는 중…');try{await Tune.findCC(new Set(unk))}catch(e){}say('')}
+  const T=c.tr.map(clsTrait);if(T.some(t=>t.occ))return alert(`「${c.first}」은(는) 오컬트 심이라 아직 깨끗하게 못 해요.`);
+  const keep=new Set(T.filter(t=>t.k).map(t=>t.id)),drop=T.filter(t=>!t.k),np=drop.filter(t=>t.ty===TYK.LIKE||t.ty===TYK.DISLIKE||t.ty===TYK.PREF).length;
+  const sk=Object.keys((hbRead(b).sims.find(z=>z.id==sid)||{}).sk||{}).length;
+  const L=[c.rel?`관계 ${c.rel}명`:'',sk?`기술 ${sk}개`:'',np?`취향 ${np}개`:'',drop.length-np?`보상·숨은 특성 등 ${drop.length-np}개`:'',c.c47?'커리어·야망 진행':'',c.drop30-(c.s13||0)>0?'그 밖의 플레이 기록':''].filter(Boolean);
+  if(!confirm(`「${[c.last,c.first].filter(Boolean).join(' ')}」을(를) 깨끗하게 만들어요.\n\n지움: ${L.join(' · ')||'(지울 것 없음)'}\n남김: 외모·옷·나이·야망·성격 특성·성별 설정\n\n처음 한 번 원본을 ${ODIR}/Tray에 보관해요. 게임은 꺼져 있나요?`))return;
+  let out,tcur=null,tout=null;try{out=hbClean(b,new Map([[sid,keep]]));if(ti){tcur=await ti.h.getFile();const tb=new Uint8Array(await tcur.arrayBuffer()),m=tiSims(tb).get(sid);if(m&&(m.likes.length||m.dis.length))tout=tiWrite(tb,undefined,[{id:sid,prefClr:true}])}}catch(e){return alert(e.message)}
+  try{await keepOrig(fe.n,cur);if(tout)await keepOrig(ti.n,tcur);let w=await fe.h.createWritable();await w.write(out);await w.close();if(tout){w=await ti.h.createWritable();await w.write(tout);await w.close()}}catch(e){return alert('저장하지 못했어요: '+e.message)}
+  say(`「${c.first}」 깨끗하게 저장했어요`);await reloadSel(h.id)}
 function renderTool(){$('#tool').innerHTML=`<input type=search id=glq placeholder="가족·심 이름 찾기" value="${E(GL.q)}">
 <span class=mut id=cnt></span><span class=sp></span><button data-a=glreload>다시 읽기</button>`}
 async function renderCards(){const g=$('#grid');g.classList.remove('swm','mcm');g.classList.add('glm');const C=$('#cards');
   if(!GL.list){C.innerHTML='<div class=empty>갤러리를 읽는 중…</div>';await load();if(S.view!='gal')return;renderSideN()}
   if(!GL.cs0){GL.cs0=1;setTimeout(()=>{clStat().finally(()=>{GL.cs0=0})},0)}
-  const mn=$('#main');if(GL.ed&&GL.list.find(x=>x.id==GL.ed.id)){mn&&mn.classList.add('gledon');return renderEd()}GL.ed=null;
-  if(GL.cl&&GL.list.find(x=>x.id==GL.cl.id)){mn&&mn.classList.add('gledon');return renderCl()}GL.cl=null;mn&&mn.classList.remove('gledon');
+  if(GL.ed&&!GL.list.find(x=>x.id==GL.ed.id))GL.ed=null;
   if(GL.err){C.innerHTML=`<div class=eaempty><b>갤러리</b><p>${E(GL.err)}</p><button data-a=glreload>다시 읽기</button></div>`;return}
   const L=visible(),st=g.scrollTop;$('#cnt').textContent=L.length+'가족';
   C.innerHTML=L.length?L.map(h=>`<div class="cd gl${GL.sel==h.id?' sel':''}" data-a=glpick data-k="${h.id}">
@@ -522,18 +488,47 @@ function fillImgs(root){const io=new IntersectionObserver(es=>{for(const en of e
     if(im.dataset.gl){const h=GL.list.find(x=>x.id==im.dataset.gl);if(h&&h.hhiS)imgUrl('s:'+h.id,h.hhiS.h,360,'mask').then(u=>{if(u)im.src=u})}
     else if(im.dataset.gls){const[id,j]=im.dataset.gls.split(':');const h=GL.list.find(x=>x.id==id),s=h&&h.sims[+j],md=im.dataset.md||'face';if(s&&s.sgi)imgUrl(md+':'+s.sgi.n,s.sgi.h,null,md).then(u=>{if(u)im.src=u})}}},{rootMargin:'300px'});
   root.querySelectorAll('img[data-gl],img[data-gls]').forEach(im=>io.observe(im))}
-function renderDet(){const d=$('#det');const h=(GL.list||[]).find(x=>x.id==GL.sel);
+/* 가족 정보 칸: 심마다 블록(사진 · 이름 · 주요 옵션 · 편집/깨끗하게) */
+async function ddLoad(h){const f=hbFile(h),ti=h.files.find(x=>x.x==='trayitem');if(!f)return;
+  try{const F=await f.h.getFile(),key=h.id+':'+F.size+':'+F.lastModified;if(GL.dd&&GL.dd.key===key)return;
+    const b=new Uint8Array(await F.arrayBuffer()),r=hbRead(b);let tm=new Map();try{tm=tiSims(new Uint8Array(await(await ti.h.getFile()).arrayBuffer()))}catch(e){}
+    if(G.Tune)try{await Tune.load()}catch(e){}
+    let cl={};try{for(const o of clInfo(b))cl[o.id]=o.clean}catch(e){}
+    GL.dd={id:h.id,key,r,tm,cl,orig:h.q?false:await hasOrig(h)}}catch(e){GL.dd={id:h.id,key:'',err:e.message}}
+  if(GL.sel==h.id&&!GL.ed)renderDet()}
+const RPN={preg:'임신함',impreg:'임신시킴',none:'불임',both:'임신함 · 임신시킴'};
+function simBlock(h,s,dd){const j=h.sims.findIndex(t=>String(t.id)==s.id||(t.first==s.first&&t.last==s.last)),tm=dd.tm.get(s.id),cln=!!dd.cl[s.id],st=s.stage,lim=LIM(st);
+  const tn=(id,i)=>{const raw=tm&&tm.bl.length===tm.ids.length&&tm.bl[i].name?gtxt(tm.bl[i].name,s.male,s.first):tRaw(id);return HAN.test(raw)||/^#/.test(raw)?raw:(trOf(raw)||raw)};
+  const ids=tm?tm.ids:[],over=lim&&ids.length>lim;
+  const asp=tm&&tm.aspName?gtxt(tm.aspName,s.male,s.first):(G.Tune&&Tune.asp(s.asp)?gtxt(Tune.asp(s.asp).ko,s.male,s.first):'');
+  const sks=Object.keys(s.sk||{}).map(id=>skName(id)||'').filter(Boolean);
+  const tags=[s.male==null?'':s.male?'남성':'여성',AGN[st]||'',RPN[s.repro]||''].filter(Boolean);
+  const row=(l,c)=>`<div class=sbr><span class=sbl>${l}</span><div class=sbv>${c}</div></div>`,none='<span class=mut>—</span>';
+  return`<div class=sbk>
+   <div class="sbp${cln?' cln':''}" data-cs="${h.id}:${j}" title="${cln?'정리됨':''}">${j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}" alt="">`:''}</div>
+   <div class=sbm>
+    <div class=sbh><b>${E([s.last,s.first].filter(Boolean).join(' ')||'(이름 없음)')}</b>${h.q?'':`<span class=sbb><button data-a=gled data-k="${s.id}">편집</button><button data-a=glcs data-k="${s.id}" ${cln?'disabled title="이미 깨끗해요"':'title="관계·기술·취향·플레이 기록을 지워 CAS에서 막 만든 심처럼"'}>${cln?'정리됨':'깨끗하게'}</button>${h.sims.length>1?`<button data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">떼어내기</button>`:''}</span>`}</div>
+    <div class=sbt>${tags.map(t=>`<span>${E(t)}</span>`).join('')}</div>
+    ${row('야망',asp?E(asp):none)}
+    ${row('특성',ids.length?`<span class=sbc>${ids.map((id,i)=>`<span>${E(tn(id,i))}</span>`).join('')}</span>${over?`<em class=sbw title="${AGN[st]}은 특성 ${lim}개까지예요 — 지금 ${ids.length}개">!</em>`:''}`:none)}
+    ${row('기술',sks.length?`<span class=sbc>${sks.map(x=>`<span>${E(x)}</span>`).join('')}</span>`:none)}
+   </div></div>`}
+function renderDet(){const d=$('#det');if(GL.ed&&GL.list&&GL.list.some(x=>x.id==GL.ed.id))return renderEd();const h=(GL.list||[]).find(x=>x.id==GL.sel);
   if(!h){d.innerHTML=`<div class=dt>갤러리</div><p class=mut style="line-height:1.7">게임 안 「갤러리 › 내 라이브러리」에 저장된 가족이에요. 가족을 누르면 여기에 자세히 보여요.</p>
     <p class=mut style="font-size:12px;line-height:1.7">· 격리하면 <b>${QDIR}/Tray</b>로 옮겨져서 게임 라이브러리에서 사라져요. 「격리한 가족」에서 복원할 수 있어요.<br>· 게임이 켜져 있을 땐 라이브러리가 바로 안 바뀔 수 있어요.</p>`;return}
-  d.innerHTML=`<div class=dt>${E(h.name||'(이름 없음)')}</div>
+  const dd=GL.dd&&GL.dd.id==h.id?GL.dd:null;if(!dd||!GL.ddp){GL.ddp=1;ddLoad(h).finally(()=>{GL.ddp=0})}
+  const needTune=!h.q&&G.Tune&&!(Tune.tab&&Tune.tab.v)?`<div class=gltip>야망·특성·기술 이름을 보고 깨끗하게 만들려면 게임 특성 목록이 필요해요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div>`:'';
+  d.innerHTML=`<div class=gdh><div class=dt>${E(h.name||'(이름 없음)')}</div>${h.q?'':`<button class=ib data-a=glren title="가족 이름 바꾸기">✎</button>`}</div>
    <div class=glbig><img id=glbig alt=""></div>
    ${h.desc?`<p style="white-space:pre-wrap;line-height:1.6;margin:8px 0">${E(h.desc)}</p>`:''}
    <div class=kv><b>심</b><span>${h.sims.length}명</span><b>저장한 날</b><span>${fmtD(h.at||h.mt)}</span>${h.creator?`<b>만든 사람</b><span>${E(h.creator)}</span>`:''}<b>파일</b><span>${h.files.length}개${h.q?' · 격리됨':''}</span></div>
-   <div class=dl>가족 구성원</div>
    ${!h.q&&h.sims.some(s=>s.badId)?`<div class=glwarn>게임에서 이 가족의 심 사진이 안 보이고 눌리지 않을 수 있어요(예전 「따로 떼어내기」로 만든 가족 — 심 번호가 원래 가족 것 그대로예요). <button class=sb data-a=glfixid>심 번호 고치기</button></div>`:''}
-   <div class=glsims>${h.sims.map((s,j)=>`<div class=gls><div class="ph${s.clean?' cln':''}" data-cs="${h.id}:${j}">${s.sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div><div>${E(simName(s))}</div>${!h.q&&h.sims.length>1?`<button class=glsp data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">따로 떼어내기</button>`:''}</div>`).join('')}</div>
-   <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`<button data-a=glopt>심 옵션 편집</button><button data-a=glclean title="기술·무드렛·관계·보상 특성 같은 플레이 기록을 지워 CAS에서 막 만든 심처럼">깨끗하게 만들기</button><button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
-  if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d)}
+   ${needTune}
+   <div class=dl>가족 구성원</div>
+   <div class=sbs>${dd?dd.err?`<p class=mut>가족 파일을 못 읽었어요: ${E(dd.err)}</p>`:dd.r.sims.map(s=>simBlock(h,s,dd)).join(''):'<p class=mut>읽는 중…</p>'}</div>
+   <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`${dd&&dd.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
+  if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d);
+  if(dd&&!dd.err){const en=[];for(const s of dd.r.sims){const tm=dd.tm.get(s.id);if(tm)tm.bl.forEach(x=>en.push(gtxt(x.name)))}const L=en.filter(x=>x&&!HAN.test(x));if(L.length)trRun(L)}}
 function renderSideN(){if(document.querySelector('#side [data-a=glv]'))G.renderSide()}
 
 /* ---------- 옮기기 ---------- */
@@ -545,29 +540,21 @@ async function onClick(a,b){const k=b.dataset.k;
   switch(a){
   case'glfixid':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await fixIds(h);return}
   case'glsplit':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await splitSim(h,+k);return}
-  case'glclean':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await clOpen(h);return}
-  case'glcx':GL.cl=null;return renderCards();
-  case'glctog':{const c0=GL.cl;if(!c0)return;const[sid,tid]=k.split(':'),c=c0.info.find(z=>z.id==sid),t=clsTrait(tid),cur=c0.ov.has(k)?c0.ov.get(k):t.k;if(!cur===t.k)c0.ov.delete(k);else c0.ov.set(k,!cur);return renderCl()}
-  case'glcgo':return clSave();
-  case'glcorig':return clOrig();
-  case'glopt':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;try{await edOpen(h)}catch(e){alert('가족 파일을 못 읽었어요: '+e.message)}return}
-  case'gledx':if(GL.ed&&edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 나갈까요?'))return;GL.ed=null;return renderCards();
-  case'gleclr':GL.ed.ch.clear();delete GL.ed.hn;return renderEd();
+  case'glcs':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await clSim(h,k);return}
+  case'gled':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;try{await edOpen(h,k)}catch(e){alert('가족 파일을 못 읽었어요: '+e.message)}return}
+  case'glren':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await famRename(h);return}
+  case'gledx':{if(GL.ed&&edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 나갈까요?'))return;GL.ed=null;renderDet();const d=$('#det');if(d)d.scrollTop=GL.dsc||0;return}
+  case'gleclr':GL.ed.ch.clear();return renderEd();
   case'glego':return edSave();
-  case'glorig':return edOrig();
-  case'glsko':GL.ed.sk=true;return renderEd();
-  case'glskc':GL.ed.sk=false;return renderEd();
-  case'glska':{const[sid,id]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid),k2=Tune.skill(id);eSet(x,'sk',{...eVal(x,'sk'),[id]:Tune.skillPts(k2.lt,4)});return renderEd()}
-  case'glskx':{const[sid,id]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid),m={...eVal(x,'sk')};delete m[id];eSet(x,'sk',m);return renderEd()}
-  case'glsim':GL.ed.cur=k;GL.ed.pk=false;GL.ed.sk=false;GL.ed.pq='';renderEd();{const r=$('.sedR');if(r)r.scrollTop=0}return;
+  case'glorig':{const h=GL.list.find(x=>x.id==GL.sel);if(h)await famOrig(h);return}
   case'glsv':{const[sid,kk,v]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid);if(!x)return;eSet(x,kk,kk=='repro'?v:v==='true');return renderEd()}
   case'gltr':{const[sid,tid]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid);eSet(x,'pers',eVal(x,'pers').filter(t=>t!==tid));return renderEd()}
   case'gltpo':GL.ed.pk=true;GL.ed.pqf=true;return renderEd();
   case'gltpx':GL.ed.pk=false;GL.ed.pq='';return renderEd();
   case'gltp':{const[sid,tid]=k.split('|'),x=GL.ed.r.sims.find(z=>z.id==sid),P=eVal(x,'pers');if(P.includes(tid))return;eSet(x,'pers',[...P,tid]);if(P.length+1>=LIM(x.stage)){GL.ed.pk=false;GL.ed.pq=''}GL.ed.pqf=false;return renderEd()}
-  case'glpick':if(GL.cl){GL.cl=null;GL.sel=k;renderCards();return renderDet()}if(GL.ed){if(edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 다른 가족을 볼까요?'))return;GL.ed=null;GL.sel=k;renderCards();return renderDet()}GL.sel=GL.sel==k?null:k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));renderDet();return;
-  case'glreload':GL.list=null;GL.url.forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u)));GL.url.clear();return rerender();
-  case'glquar':case'glrestore':{const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;
+  case'glpick':if(GL.ed){if(edN()&&!confirm('저장하지 않은 바꾼 칸이 있어요. 버리고 다른 가족을 볼까요?'))return;GL.ed=null;GL.sel=k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));return renderDet()}GL.sel=GL.sel==k?null:k;document.querySelectorAll('.cd.gl').forEach(c=>c.classList.toggle('sel',c.dataset.k==GL.sel));renderDet();return;
+  case'glreload':GL.list=null;GL.dd=null;GL.url.forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u)));GL.url.clear();return rerender();
+  case'glquar':case'glrestore':{GL.dd=null;const h=GL.list.find(x=>x.id==GL.sel);if(!h)return;
     if(a=='glquar'&&!confirm(`「${h.name}」 가족(${h.sims.length}명)을 라이브러리에서 빼서 ${QDIR}/Tray로 옮길까요?\n(나중에 「격리한 가족」에서 복원할 수 있어요)`))return;
     try{if(!(await move(h,a=='glquar')))return;say(a=='glquar'?'격리했어요':'복원했어요');GL.sel=null;GL.list=null;rerender()}catch(e){alert('옮기지 못했어요: '+e.message)}return}
   case'gldel':{const h=GL.list.find(x=>x.id==GL.sel);if(!h||!h.q)return;
@@ -575,10 +562,9 @@ async function onClick(a,b){const k=b.dataset.k;
     try{const dir=await trayDir(true,false);for(const f of h.files)await dir.removeEntry(f.n);say('완전히 지웠어요');GL.sel=null;GL.list=null;rerender()}catch(e){alert('지우지 못했어요: '+e.message)}return}}}
 function rerender(){renderTool();renderCards();renderDet();renderSideN()}
 document.addEventListener('input',e=>{if(e.target.id=='glq'){GL.q=e.target.value;clearTimeout(GL.t);GL.t=setTimeout(renderCards,160)}if(e.target.id=='gtpq'&&GL.ed){GL.ed.pq=e.target.value;GL.ed.pqf=true;clearTimeout(GL.t);GL.t=setTimeout(renderEd,120)}});
-document.addEventListener('change',async e=>{const t=e.target;if(t.id=='gltune'&&t.files.length){const fl=[...t.files];t.value='';try{const r=await Tune.scan(fl);if(!r)return alert('게임 파일을 못 찾았어요. 「The Sims 4」 설치 폴더(안에 Data·EP01 같은 폴더가 있는 곳)를 골라 주세요.');const h=GL.cl&&GL.list.find(x=>x.id==GL.cl.id);if(h)await clOpen(h);if(GL.ed){GL.ed.cands=null;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.cands=null;renderEd()}});renderEd()}}catch(err){alert(err.message);say('')}return}if(GL.ed&&t.closest&&t.closest('.gled')){const r=GL.ed.r,S2=id=>r.sims.find(z=>z.id==id);
+document.addEventListener('change',async e=>{const t=e.target;if(t.id=='gltune'&&t.files.length){const fl=[...t.files];t.value='';try{const r=await Tune.scan(fl);if(!r)return alert('게임 파일을 못 찾았어요. 「The Sims 4」 설치 폴더(안에 Data·EP01 같은 폴더가 있는 곳)를 골라 주세요.');GL.dd=null;GL.cst=new Map();renderDet();clStat();if(GL.ed){GL.ed.cands=null;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.cands=null;renderEd()}});renderEd()}}catch(err){alert(err.message);say('')}return}if(GL.ed&&t.closest&&t.closest('#det')){const r=GL.ed.r,S2=id=>r.sims.find(z=>z.id==id);
     if(t.dataset.gasp){eSet(S2(t.dataset.gasp),'asp',t.value);return renderEd()}
     if(t.dataset.gn){eSet(S2(t.dataset.gs),t.dataset.gn,t.value.trim());return renderEd()}
-    if(t.id=='ghn'){const v=t.value.trim();if(v===r.name)delete GL.ed.hn;else GL.ed.hn=v;return renderEd()}
     if(t.dataset.gr){const s=S2(t.dataset.gr),L=LNo(s);if(t.value===''||L==null)return renderEd();eSet(s,'days',Math.max(0,L-Math.floor(+t.value)));return renderEd()}
     if(t.dataset.gd){const v=t.value===''?null:Math.max(0,Math.floor(+t.value));eSet(S2(t.dataset.gd),'days',v);return renderEd()}
     if(t.dataset.gk){const k=t.dataset.gk;eSet(S2(t.dataset.gs),k,k=='repro'?t.value:SELK[k]?t.value==='1':t.checked);return renderEd()}}if(e.target.id=='gls'){GL.sort=e.target.value;renderCards()}if(e.target.id=='glqv'){GL.showQ=e.target.checked;GL.sel=null;renderCards();renderDet()}});
