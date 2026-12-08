@@ -48,7 +48,7 @@ function hbRead(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);if(
     const tr=new Set();if(t1){let p=t1.a;while(p<t1.c){let r=0,m=1;for(;;){const q=b[p++];r+=(q&127)*m;m*=128;if(q<128)break}tr.add(r)}}
     const o={};for(const k in OPT){const[y,n]=OPT[k];o[k]=tr.has(y)?true:tr.has(n)?false:null}
     const P=tr.has(136875),I=tr.has(136874),sg=L.find(z=>z.f==8&&z.w==0),pg=L.find(z=>z.f==13&&z.w==5);
-    const ap=L.find(z=>z.f==10&&z.w==0),f13=at&&sc(b,at.a,at.c).find(z=>z.f==13&&z.w==2),sk={};
+    const ap=L.find(z=>z.f==34&&z.w==0),f13=at&&sc(b,at.a,at.c).find(z=>z.f==13&&z.w==2),sk={};
     if(f13)for(const e of sc(b,f13.a,f13.c)){if(e.f!=1||e.w!=2)continue;const E2=sc(b,e.a,e.c),i=E2.find(q=>q.f==1&&q.w==0),v=E2.find(q=>q.f==2&&q.w==5);if(i)sk[String(i.v)]=v?dv.getFloat32(v.a,true):0}
     sims.push({sk,id:idF?dv.getBigUint64(idF.a,true).toString():'',first:str(5),last:str(6),trs:t1?vlist(b,t1.a,t1.c):[],asp:ap?String(ap.v):null,male:gd?Number(gd.v)==4096:null,stage:sg?Number(sg.v):null,prog:pg?dv.getFloat32(pg.a,true):null,tl:!!t1,opt:o,repro:P&&I?'both':P?'preg':I?'impreg':(tr.has(137716)||tr.has(137717))?'none':null})}
   return{name,sims}}
@@ -82,7 +82,7 @@ function hbWrite(b,changes,hname){const dv=new DataView(b.buffer,b.byteOffset,b.
       for(const id in c.sk){const i=ent.findIndex(q=>q.id===String(id));if(c.sk[id]==null){if(i>=0)ent.splice(i,1)}else if(i>=0)ent[i].raw=one(id,c.sk[id]);else ent.push({id,raw:one(id,c.sk[id])})}
       const body=cat(ent.map(q=>q.raw));
       if(f13)ed.push({lo:f13.a,hi:f13.c,b:body});else{const nx=A.find(z=>z.f>13);if(nx)ed.push({lo:nx.h,hi:nx.c,raw:true,b:cat([lenF(13,body),b.slice(nx.h,nx.c)])});else ed.push({lo:at.a,hi:at.c,app:true,b:lenF(13,body)})}}
-    if(c.asp!==undefined){const z=L.find(q=>q.f==10&&q.w==0);if(z)ed.push({lo:z.h,hi:z.c,raw:true,b:kv(10,BigInt(c.asp))});else ed.push({lo:x.a,hi:x.c,app:true,b:kv(10,BigInt(c.asp))})}
+    if(c.asp!==undefined){const z=L.find(q=>q.f==34&&q.w==0);if(z)ed.push({lo:z.h,hi:z.c,raw:true,b:kv(34,BigInt(c.asp))});else ed.push({lo:x.a,hi:x.c,app:true,b:kv(34,BigInt(c.asp))})}
     if(c.repro===undefined&&!c.opt&&!c.rm&&!c.add)continue;
     const at=L.find(z=>z.f==30&&z.w==2),t10=at&&sc(b,at.a,at.c).find(z=>z.f==10&&z.w==2),t1=t10&&sc(b,t10.a,t10.c).find(z=>z.f==1&&z.w==2);
     if(!t1)throw new Error('특성 목록이 없는 심이 있어요');
@@ -406,11 +406,12 @@ async function edOrig(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(
 /* ---------- 깨끗하게 만들기: 플레이 기록을 지우고 CAS에서 막 만든 심처럼 ----------
    심(6): 20 = 관계(가구 밖 심들) → 비움, 47 = 커리어·야망 진행 등 → 비움,
    30 = 플레이 기록 묶음 → 10(특성 목록: 고른 것만)·14(가계도·관계: 같은 가구 심끼리만)·17·27만 남김(CAS에서 막 만든 심과 같은 모양).
-   외모·착장·유전·성별·나이·야망(심 10)·이름 등 나머지 칸은 그대로. 특성 종류는 게임 튜닝(tune.js)에서 */
+   외모·착장·유전·성별·나이·야망(심 34)·이름 등 나머지 칸은 그대로. 특성 종류는 게임 튜닝(tune.js)에서 */
 const KEEPT=new Set(['PERSONALITY','ASPIRATION','WALKSTYLE','TAILSTYLE','GENDER_OPTIONS','LIKE','DISLIKE','GHOST','SIM_PHONE']);
 const TYK={PERSONALITY:'성격',ASPIRATION:'야망 보너스',WALKSTYLE:'걸음걸이',TAILSTYLE:'꼬리',GENDER_OPTIONS:'성별·연애',LIKE:'좋아함',DISLIKE:'싫어함',GHOST:'유령',SIM_PHONE:'휴대폰 케이스',
   GAMEPLAY:'보상 특성',HIDDEN:'숨은 특성',FEAR:'두려움',AGENT:'일 관련',LIFESTYLE:'라이프스타일',FOOD:'아기 음식 취향',PREF:'취향(관심 없음)',OCC:'오컬트·체형'};
-const OCCX=/Occult_(?!NoOccult)|Vampire|Werewolf|Spellcaster|Mermaid|Fairy|PlantSim|Servo|Robot_|Alien(?!Abduct)/i;
+/* 오컬트 판정은 '오컬트 표시 특성'만(trait_Occult_뱀파이어 등). 이름에 Vampire·Fairy가 들어간 취향·숨은 특성은 사람 심에도 붙어서 빼요 */
+const OCCX=/^(trait_)?(Occult_?(Alien|Vampire|Werewolf|Mermaid|Witch|WitchOccult|Spellcaster|Fairy|Lycan)|PlantSim|Servo|Robot)$/i;
 function clsTrait(id){const i=G.Tune&&Tune.info(id);if(!i)return{id,k:true,u:true,n:'#'+id,ty:'모름'};
   const nm=i.n||String(id),n=nm.replace(/^trait_/i,'');let ty=i.ty==='DEFAULT'?'PERSONALITY':i.ty;
   if(/^foodPreferences/i.test(nm))return{id,k:false,n,ty:TYK.FOOD};
