@@ -183,15 +183,30 @@ function tiSims(b){const M=new Map(),top=sc(b,8,b.length),h=top.find(z=>z.f==10&
   return M}
 const iconMsg=k=>{const p=String(k||'').split(':');if(p.length!==3)return null;return cat([kv(1,BigInt('0x'+p[0])),kv(2,BigInt('0x'+p[1])),kv(3,BigInt('0x'+p[2]))])};
 /* 새 특성 표시 칸(게임 기본 특성과 같은 모양) */
-function trBlock(t,six){const parts=[kv(1,t.dn||0),strF(2,t.ko||t.n),kv(3,t.dh||0),strF(4,t.dsc||'')],ic=iconMsg(t.icon);if(ic)parts.push(lenF(5,ic));parts.push(kv(6,six||0),lenF(9,Uint8Array.from([8,0,16,0,24,0])));return cat(parts)}
-function aspBlock(a){const t=Tune.tr(a.pt),parts=[kv(1,a.dn||0),strF(2,a.ko||a.n),kv(3,a.dh||0),strF(4,a.dsc||'')],ic=iconMsg(a.icon);if(ic)parts.push(lenF(5,ic));parts.push(strF(6,'   '));if(t)parts.push(lenF(7,trBlock(t,6)));return cat(parts)}
+/* 게임 글의 성별 표시 {M0.제왕}{F0.여왕} → '여왕/제왕'(성별을 알면 그 하나), {0.SimFirstName} → 심 이름 */
+const HAN=/[가-힣]/;
+function gtxt(s,male,first){s=String(s||'');
+  s=s.replace(/\{M(\d)\.([^}]*)\}\{F\1\.([^}]*)\}|\{F(\d)\.([^}]*)\}\{M\4\.([^}]*)\}/g,(m,a,m1,f1,b,f2,m2)=>{const M=a!==undefined?m1:m2,F=a!==undefined?f1:f2;return male===true?M:male===false?F:M===F?M:F+'/'+M});
+  return s.replace(/\{[MF]\d+\.([^}]*)\}/g,'$1').replace(/\{\d+\.SimFirstName\}/g,first||'심').replace(/\{[^}]*\}/g,'').replace(/\s{2,}/g,' ').trim()}
+/* 영어 이름 자동 번역: 크롬에 들어 있는 번역 기능(Translator, 이 PC 안에서 번역)으로, 한 번 번역한 것은 이 PC(IndexedDB 'tr:ko')에 기억 */
+const TRK={m:null,busy:false,av:null,q:new Set()};
+const trOf=x=>(TRK.m&&TRK.m[x])||null;
+async function trRun(list){if(!('Translator' in self)){TRK.av='none';return}
+  if(!TRK.m)TRK.m=(await idb.get('tr:ko'))||{};for(const x of list)if(x&&!HAN.test(x)&&!(x in TRK.m))TRK.q.add(x);if(!TRK.q.size||TRK.busy)return;
+  TRK.busy=true;let n=0;try{const av=await Translator.availability({sourceLanguage:'en',targetLanguage:'ko'});TRK.av=av;if(av==='unavailable')return;
+    const t=await Translator.create({sourceLanguage:'en',targetLanguage:'ko'});
+    for(const x of [...TRK.q]){TRK.q.delete(x);try{TRK.m[x]=(await t.translate(x)).trim();n++}catch(e){}}
+    await idb.set('tr:ko',TRK.m)}catch(e){TRK.av='err'}finally{TRK.busy=false}
+  if(n&&GL.ed){GL.ed.cands=null;renderEd()}}
+function trBlock(t,six,g){g=g||{};const raw=gtxt(t.ko,g.male,g.first)||pretty(t.n),nm=HAN.test(raw)?raw:(trOf(raw)||raw);const parts=[kv(1,t.dn||0),strF(2,nm),kv(3,t.dh||0),strF(4,gtxt(t.dsc,g.male,g.first))],ic=iconMsg(t.icon);if(ic)parts.push(lenF(5,ic));parts.push(kv(6,six||0),lenF(9,Uint8Array.from([8,0,16,0,24,0])));return cat(parts)}
+function aspBlock(a,g){g=g||{};const t=Tune.tr(a.pt),parts=[kv(1,a.dn||0),strF(2,gtxt(a.ko,g.male,g.first)||a.n),kv(3,a.dh||0),strF(4,gtxt(a.dsc,g.male,g.first))],ic=iconMsg(a.icon);if(ic)parts.push(lenF(5,ic));parts.push(strF(6,'   '));if(t)parts.push(lenF(7,trBlock(t,6,g)));return cat(parts)}
 function tiWrite(b,hname,changes){const ed=[],top=sc(b,8,b.length),C=new Map(changes.map(c=>[String(c.id),c]));
   if(hname!==undefined)setStr(top,4,hname,{a:8,c:b.length},ed);
   const h=top.find(z=>z.f==10&&z.w==2),c2=h&&sc(b,h.a,h.c).find(z=>z.f==2&&z.w==2);
   if(c2)for(const x of sc(b,c2.a,c2.c)){if(x.f!=2||x.w!=2)continue;const L=sc(b,x.a,x.c),i=L.find(z=>z.f==5&&z.w==0),c=i&&C.get(String(i.v));if(!c)continue;
     if(c.pers||c.asp!==undefined){/* 심 칸을 통째로 다시 씀: 이름·성격 특성 목록·특성 표시·야망 */
       const out=[];let did10=false,did7=false;const oldBl=L.filter(z=>z.f==10&&z.w==2),oldIds=(()=>{const f1=L.find(z=>z.f==1&&z.w==2),p1=f1&&sc(b,f1.a,f1.c).find(z=>z.f==1&&z.w==2);return p1?vlist(b,p1.a,p1.c):[]})();
-      const blkOf=id=>{const i=oldIds.indexOf(String(id));if(i>=0&&oldBl.length===oldIds.length)return b.slice(oldBl[i].h,oldBl[i].c);const t=Tune.tr(id);if(t){const o=oldBl.find(z=>{const d=sc(b,z.a,z.c).find(q=>q.f==1&&q.w==0);return d&&Number(d.v)===t.dn});if(o)return b.slice(o.h,o.c);return lenF(10,trBlock(t,0))}return null};
+      const blkOf=id=>{const i=oldIds.indexOf(String(id));if(i>=0&&oldBl.length===oldIds.length)return b.slice(oldBl[i].h,oldBl[i].c);const t=Tune.tr(id);if(t){const o=oldBl.find(z=>{const d=sc(b,z.a,z.c).find(q=>q.f==1&&q.w==0);return d&&Number(d.v)===t.dn});if(o)return b.slice(o.h,o.c);return lenF(10,trBlock(t,0,{male:c.gm,first:c.gf}))}return null};
       const newBl=()=>{did10=true;return c.pers?cat(c.pers.map(blkOf).filter(Boolean)):cat(oldBl.map(z=>b.slice(z.h,z.c)))};
       for(const z of L){const raw=b.subarray(z.h,z.c);
         if(z.f==1&&z.w==2&&c.pers){out.push(lenF(1,lenF(1,Uint8Array.from(c.pers.flatMap(v=>venc(BigInt(v)))))));continue}
@@ -200,7 +215,7 @@ function tiWrite(b,hname,changes){const ed=[],top=sc(b,8,b.length),C=new Map(cha
         if(z.f==7&&z.w==0&&c.asp!==undefined){did7=true;out.push(kv(7,BigInt(c.asp)));continue}
         if(z.f==8&&c.asp!==undefined&&!did7){did7=true;out.push(kv(7,BigInt(c.asp)))}
         if(z.f==10&&z.w==2){if(!did10)out.push(newBl());continue}
-        if(z.f==11&&z.w==2&&c.asp!==undefined){if(!did10)out.push(newBl());const a=Tune.asp(c.asp);out.push(a?lenF(11,aspBlock(a)):raw);continue}
+        if(z.f==11&&z.w==2&&c.asp!==undefined){if(!did10)out.push(newBl());const a=Tune.asp(c.asp);out.push(a?lenF(11,aspBlock(a,{male:c.gm,first:c.gf})):raw);continue}
         if((z.f==11||z.f>11)&&!did10)out.push(newBl());out.push(raw)}
       if(!did10)out.push(newBl());ed.push({lo:x.a,hi:x.c,b:cat(out)});continue}
     if(c.first!==undefined)setStr(L,3,c.first,x,ed);if(c.last!==undefined)setStr(L,4,c.last,x,ed)}
@@ -263,7 +278,7 @@ async function edOpen(h){const f=await hbFile(h).h.getFile(),b=new Uint8Array(aw
   const keep=GL.ed&&GL.ed.id==h.id?GL.ed.cur:null;
   GL.ed={id:h.id,r,b,life,nm,mt:f.lastModified,sz:f.size,ch:new Map(),cur:keep&&r.sims.some(s=>s.id==keep)?keep:(r.sims[0]||{}).id,orig:await hasOrig(h),pk:false,pq:''};renderCards();renderDet();
   /* CC 특성 목록: 처음이거나 1시간 지났으면 뒤에서 다시 찾기(바뀐 파일만 읽음) */
-  if(G.Tune&&Tune.tab&&(!Tune.cc2||Date.now()-(Tune.cc2.at||0)>36e5)){GL.ed.ccBusy=true;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.ccBusy=false;GL.ed.cands=null;renderEd()}})}}
+  if(G.Tune&&Tune.tab){GL.ed.ccBusy=true;Tune.scanCC().catch(()=>{}).then(()=>{if(GL.ed){GL.ed.ccBusy=false;GL.ed.cands=null;renderEd()}})}}
 const eVal=(s,k)=>{const e=GL.ed.ch.get(s.id);if(k=='repro')return e&&e.repro!==undefined?e.repro:s.repro;if(k=='pers')return e&&e.pers?e.pers:(s.tp||[]);if(k=='asp')return e&&e.asp!==undefined?e.asp:s.asp;return e&&e.opt&&k in e.opt?e.opt[k]:s.opt[k]};
 const eCh=(s,k)=>{const e=GL.ed.ch.get(s.id);return !!e&&(k=='repro'||k=='pers'||k=='asp'?e[k]!==undefined:!!(e.opt&&k in e.opt))};
 const dOf=s=>s.prog==null?null:Math.floor(s.prog);
@@ -278,9 +293,10 @@ const edN=()=>GL.ed.ch.size+(GL.ed.hn!==undefined?1:0);
 const LIM=st=>[16,32,64].includes(st)?3:st==8?2:st==4?1:0;
 const TGR={Emotional:'감정',Hobbies:'취미',Lifestyle:'생활 방식',Social:'사교','':'기타'};
 const pretty=n=>String(n||'').replace(/^.*?_/,'').replace(/_?Trait.*$/i,'').replace(/([a-z])([A-Z])/g,'$1 $2')||String(n||'');
-function tLabel(id){const t=G.Tune&&Tune.tr(id);return(t&&t.ko)||GL.ed.nm.get(String(id))||(t?pretty(t.n):'#'+id)}
+function tRaw(id){const t=G.Tune&&Tune.tr(id);return gtxt(t&&t.ko)||GL.ed.nm.get(String(id))||(t?pretty(t.n):'#'+id)}
+function tLabel(id){const r=tRaw(id);return HAN.test(r)||/^#/.test(r)?r:(trOf(r)||r)}
 function trCands(){if(!G.Tune||!Tune.tab)return[];if(GL.ed.cands)return GL.ed.cands;const o=[],add=id=>{const t=Tune.tr(id);if(!t||t.ty!=='PERSONALITY'||t.fl&7)return;if(!t.cc&&!t.ko)return;o.push(t)};
-  for(const id in Tune.tab.traits)add(id);if(Tune.cc2)for(const id in Tune.cc2.tr)add(id);o.forEach(t=>t.lb=tLabel(t.id));o.sort((a,b)=>a.lb.localeCompare(b.lb,'ko'));return GL.ed.cands=o}
+  for(const id in Tune.tab.traits)add(id);if(Tune.cc2)for(const id in Tune.cc2.tr)add(id);o.forEach(t=>{t.raw=tRaw(t.id);t.lb=tLabel(t.id)});o.sort((a,b)=>a.lb.localeCompare(b.lb,'ko'));return GL.ed.cands=o}
 const conflicts=(a,b)=>{const A=G.Tune&&Tune.tr(a),B=G.Tune&&Tune.tr(b);return!!(A&&A.conf.includes(String(b))||B&&B.conf.includes(String(a)))};
 function aspCands(st){if(!G.Tune||!Tune.tab||!Tune.tab.asp)return[];const child=st==4,o=[];
   for(const id in Tune.tab.asp.trk){const a=Tune.asp(id);if(!a||a.hid||a.sip||/ftue|challenge/i.test(a.catN)||!a.ko)continue;if(/ch(i)?ld/i.test(a.catN)!==child)continue;o.push(a)}
@@ -293,7 +309,8 @@ function renderEd(){const C=$('#cards'),E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),
     ${E2.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<button data-a=gleclr ${nn?'':'disabled'}>바꾼 것 모두 취소</button><button class=pri data-a=glego ${nn?'':'disabled'}>${E2.ch.size?E2.ch.size+'명 ':''}${E2.hn!==undefined?(E2.ch.size?'· 가족 이름 ':'가족 이름 '):''}저장</button></div>
    <div class="sed${multi?'':' one'}">${list}<div class=sedR>${s?simPanel(s,h,face):''}</div></div>
    <p class=mut style="font-size:12px;line-height:1.6;margin:0">바꾼 칸은 노랗게 보여요. 처음 저장할 때 원래 파일을 <b>${ODIR}/Tray</b>에 한 번 보관해요. 게임을 끈 상태에서 하세요.</p></div>`;
-  {const tl=$('#tool');if(g&&tl)g.style.setProperty('--th',tl.offsetHeight+'px')}fillImgs(C);if(g)g.scrollTop=gs;const l2=$('.sedL');if(l2)l2.scrollTop=ls;if(E2.pk){const q=$('#gtpq');if(q&&E2.pqf){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+  {const tl=$('#tool');if(g&&tl)g.style.setProperty('--th',tl.offsetHeight+'px')}{const en=[];for(const x of r.sims)for(const id of(eVal(x,'pers')||[]))en.push(tRaw(id));if(E2.pk)for(const t of trCands())en.push(t.raw);const L=en.filter(x=>x&&!HAN.test(x)&&!/^#/.test(x));if(L.length)trRun(L)}
+  fillImgs(C);if(g)g.scrollTop=gs;const l2=$('.sedL');if(l2)l2.scrollTop=ls;if(E2.pk){const q=$('#gtpq');if(q&&E2.pqf){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
   const seg=(k,opts,cls)=>{const v=eVal(s,k);return`<div class="seg${eCh(s,k)?' chg':''}${cls||''}">${opts.map(([x,l])=>`<button data-a=glsv data-k="${s.id}|${k}|${x}" class="${String(v)===String(x)?'on':''}" ${dis?'disabled':''}>${l}</button>`).join('')}${v==null&&!eCh(s,k)?'<span class=mut>(값 없음)</span>':''}</div>`};
   const yn=k=>seg(k,[[true,'예'],[false,'아니오']]),mf=k=>seg(k,[[true,'남성적'],[false,'여성적']]);
@@ -312,17 +329,17 @@ function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
       ${Array.from({length:Math.max(0,lim-P.length)},()=>`<button class="tch add" data-a=gltpo ${hasT?'':'disabled'}>＋ 특성</button>`).join('')}
       ${P.length>lim?`<span class=mut>${AGN[st]} 한도는 ${lim}개예요 — 지금 ${P.length}개</span>`:''}</div>`;
     if(E2.pk&&hasT){const q=E2.pq.trim().toLowerCase(),all=trCands(),G2={};
-      for(const t of all){if(q&&!(t.lb.toLowerCase().includes(q)||t.n.toLowerCase().includes(q)))continue;let why='';
+      for(const t of all){if(q&&!(t.lb.toLowerCase().includes(q)||t.raw.toLowerCase().includes(q)||t.n.toLowerCase().includes(q)))continue;let why='';
         if(t.ages&&!(t.ages&st))why=`${AGN[st]}은 못 가져요`;else if(P.includes(t.id))why='이미 있어요';else{const c=P.find(x=>conflicts(x,t.id));if(c)why=`「${tLabel(c)}」와 함께 못 가져요`;else if(P.length>=lim)why='먼저 하나를 빼 주세요'}
         if(why&&why.endsWith('못 가져요')&&t.ages&&!(t.ages&st))continue;/* 연령이 안 맞는 특성은 아예 안 보임 */
-        (G2[t.grp]||(G2[t.grp]=[])).push(`<button class="tpc${why?' off':''}" ${why?`disabled title="${E(why)}"`:''} data-a=gltp data-k="${s.id}|${t.id}" title="${E(t.dsc||'')}">${E(t.lb)}${t.cc?'<i>CC</i>':''}</button>`)}
-      trH+=`<div class=tpk><div class=tpkh><input type=search id=gtpq placeholder="특성 찾기" value="${E(E2.pq)}"><span class=mut>${AGN[st]}이 가질 수 있는 특성만 보여요${E2.ccBusy?' · CC 특성 찾는 중…':''}</span><button data-a=gltpx>닫기</button></div>
+        (G2[t.grp]||(G2[t.grp]=[])).push(`<button class="tpc${why?' off':''}" ${why?`disabled title="${E(why)}"`:''} data-a=gltp data-k="${s.id}|${t.id}" title="${E((t.lb!==t.raw?t.raw+'\n':'')+gtxt(t.dsc,s.male,s.first))}">${E(t.lb)}${t.cc?'<i>CC</i>':''}</button>`)}
+      trH+=`<div class=tpk><div class=tpkh><input type=search id=gtpq placeholder="특성 찾기" value="${E(E2.pq)}"><span class=mut>${AGN[st]}이 가질 수 있는 특성만 보여요${E2.ccBusy?' · CC 특성 찾는 중…':''}${TRK.busy?' · 영어 이름 번역 중…':TRK.av=='none'||TRK.av=='unavailable'?' · 이 크롬은 자동 번역을 못 해서 영어 이름은 그대로예요':''}</span><button data-a=gltpx>닫기</button></div>
         ${['Emotional','Hobbies','Lifestyle','Social',''].filter(k=>G2[k]).map(k=>`<div class=tpg><b>${TGR[k]}</b><div>${G2[k].join('')}</div></div>`).join('')||'<p class=mut>맞는 특성이 없어요</p>'}</div>`}}
   const A=eVal(s,'asp'),ac=aspCands(st),aI=A&&G.Tune&&Tune.asp(A),pt=aI&&aI.pt?tLabel(aI.pt):(s.tm&&!eCh(s,'asp')?s.tm.ptName:'');
   let aspH;if(!lim)aspH='<span class=mut>없음</span>';
-  else if(!ac.length)aspH=`<span>${E((aI&&aI.ko)||(s.tm&&s.tm.aspName)||'#'+A)}</span> <span class=mut>(게임 폴더를 읽으면 바꿀 수 있어요)</span>`;
+  else if(!ac.length)aspH=`<span>${E((aI&&gtxt(aI.ko))||(s.tm&&s.tm.aspName)||'#'+A)}</span> <span class=mut>(게임 폴더를 읽으면 바꿀 수 있어요)</span>`;
   else{const cats=[];for(const a of ac){let c=cats.find(x=>x.k==a.cat);if(!c)cats.push(c={k:a.cat,n:a.catKo||a.catN,L:[]});c.L.push(a)}
-    aspH=`<select data-gasp=${s.id} class="${eCh(s,'asp')?'chg':''}" ${s.tl?'':'disabled'}>${ac.some(a=>a.id==A)?'':`<option value="${E(A||'')}" selected>${E((s.tm&&s.tm.aspName)||'(모르는 야망)')}</option>`}${cats.map(c=>`<optgroup label="${E(c.n)}">${c.L.map(a=>`<option value=${a.id} ${a.id==A?'selected':''}>${E(a.ko)}</option>`).join('')}</optgroup>`).join('')}</select>`}
+    aspH=`<select data-gasp=${s.id} class="${eCh(s,'asp')?'chg':''}" ${s.tl?'':'disabled'}>${ac.some(a=>a.id==A)?'':`<option value="${E(A||'')}" selected>${E((s.tm&&s.tm.aspName)||'(모르는 야망)')}</option>`}${cats.map(c=>`<optgroup label="${E(gtxt(c.n))}">${c.L.map(a=>`<option value=${a.id} ${a.id==A?'selected':''}>${E(gtxt(a.ko))}</option>`).join('')}</optgroup>`).join('')}</select>`}
   const needTune=!G.Tune||!Tune.tab||!Tune.tab.v?`<div class=gltip>특성·야망을 고르려면 게임 특성 목록이 필요해요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label> <span class=mut>Program Files › EA Games › The Sims 4 폴더를 골라 주세요(이 PC에서만 읽어요)</span></div>`:'';
   const tm=s.tm,pref=(L2,cls)=>L2.length?L2.map(x=>`<span class="pch ${cls}">${E(x)}</span>`).join(''):'<span class=mut>없음</span>';
   return`<div class=sph><span class=bigf>${face(s,1)}</span><div class=spn><div class=spnr><label>성<input class="gnm${E2.ch.get(s.id)&&E2.ch.get(s.id).last!==undefined?' chg':''}" data-gn=last data-gs=${s.id} value="${E(nmV(s,'last'))}" placeholder="성"></label><label>이름<input class="gnm${E2.ch.get(s.id)&&E2.ch.get(s.id).first!==undefined?' chg':''}" data-gn=first data-gs=${s.id} value="${E(nmV(s,'first'))}" placeholder="이름"></label></div>
@@ -343,7 +360,7 @@ async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(
     if(e.pers||e.asp!==undefined){const cp=s.tp||[],np=e.pers||cp,rm=cp.filter(x=>!np.includes(x)),add=np.filter(x=>!cp.includes(x));
       if(e.asp!==undefined){let o=s.asp&&Tune.asp(s.asp);const n=Tune.asp(e.asp);if(!o&&s.tm&&s.tm.ptName){const t=s.trs.map(x=>Tune.tr(x)).find(t=>t&&t.ty=='ASPIRATION'&&t.ko==s.tm.ptName);if(t)o={pt:t.id}}
       if(o&&o.pt&&(!n||n.pt!==o.pt))rm.push(o.pt);if(n&&n.pt&&(!o||n.pt!==o.pt))add.push(n.pt);if(!o&&s.asp)return alert(`「${simName(s)}」의 지금 야망을 게임 목록에서 못 찾았어요(CC 야망?). 야망은 그대로 두고 저장해 주세요.`);c.asp=e.asp;t.asp=e.asp}
-      if(rm.length)c.rm=rm;if(add.length)c.add=add;if(e.pers)t.pers=e.pers}
+      if(rm.length)c.rm=rm;if(add.length)c.add=add;if(e.pers)t.pers=e.pers;t.gm=s.male==null?undefined:s.male;t.gf=e.first!==undefined?e.first:s.first}
     ch.push(c);if(Object.keys(t).length>1)tch.push(t)}
   const hn=E2.hn,ti=h.files.find(f=>f.x==='trayitem');
   if(!confirm(`「${h.name}」 가족${ch.length?' '+ch.length+'명 정보':''}${hn!==undefined?(ch.length?'와 ':'의 ')+'가족 이름':''}을 파일에 써요.\n게임은 꺼져 있나요?`))return;
