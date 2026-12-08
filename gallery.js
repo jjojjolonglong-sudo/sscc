@@ -496,29 +496,28 @@ async function ddLoad(h){const f=hbFile(h),ti=h.files.find(x=>x.x==='trayitem');
     let cl={};try{for(const o of clInfo(b))cl[o.id]=o.clean}catch(e){}
     GL.dd={id:h.id,key,r,tm,cl,orig:h.q?false:await hasOrig(h)}}catch(e){GL.dd={id:h.id,key:'',err:e.message}}
   if(GL.sel==h.id&&!GL.ed)renderDet()}
+const IC={undo:'<svg viewBox="0 0 16 16" width=14 height=14 fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round><path d="M3.5 6.5h6.2a3.3 3.3 0 0 1 0 6.6H6"/><path d="M6 3.8 3.3 6.5 6 9.2"/></svg>',box:'<svg viewBox="0 0 16 16" width=14 height=14 fill=none stroke=currentColor stroke-width=1.5 stroke-linejoin=round><rect x="2" y="3" width="12" height="3.2"/><path d="M3.2 6.2V13h9.6V6.2"/><path d="M6.3 8.8h3.4" stroke-linecap=round/></svg>',pen:'<svg viewBox="0 0 16 16" width=14 height=14 fill=none stroke=currentColor stroke-width=1.5 stroke-linejoin=round><path d="M10.6 2.8l2.6 2.6-7.5 7.5H3.1v-2.6z"/><path d="M9.2 4.2l2.6 2.6"/></svg>'};
 const RPN={preg:'임신함',impreg:'임신시킴',none:'불임',both:'임신함 · 임신시킴'};
 function simBlock(h,s,dd){const j=h.sims.findIndex(t=>String(t.id)==s.id||(t.first==s.first&&t.last==s.last)),tm=dd.tm.get(s.id),cln=!!dd.cl[s.id],st=s.stage,lim=LIM(st);
   const tn=(id,i)=>{const raw=tm&&tm.bl.length===tm.ids.length&&tm.bl[i].name?gtxt(tm.bl[i].name,s.male,s.first):tRaw(id);return HAN.test(raw)||/^#/.test(raw)?raw:(trOf(raw)||raw)};
   const ids=tm?tm.ids:[],over=lim&&ids.length>lim;
   const asp=tm&&tm.aspName?gtxt(tm.aspName,s.male,s.first):(G.Tune&&Tune.asp(s.asp)?gtxt(Tune.asp(s.asp).ko,s.male,s.first):'');
-  const sks=Object.keys(s.sk||{}).map(id=>skName(id)||'').filter(Boolean);
   const tags=[s.male==null?'':s.male?'남성':'여성',AGN[st]||'',RPN[s.repro]||''].filter(Boolean);
   const row=(l,c)=>`<div class=sbr><span class=sbl>${l}</span><div class=sbv>${c}</div></div>`,none='<span class=mut>—</span>';
   return`<div class=sbk>
-   <div class="sbp${cln?' cln':''}" data-cs="${h.id}:${j}" title="${cln?'정리됨':''}">${j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}" alt="">`:''}</div>
+   <div class="sbp${cln?' cln':''}" data-cs="${h.id}:${j}" title="${cln?'정리됨':''}">${j>=0&&h.sims[j].sgi?`<img data-gls="${h.id}:${j}" data-md=body alt="">`:''}</div>
    <div class=sbm>
-    <div class=sbh><b>${E([s.last,s.first].filter(Boolean).join(' ')||'(이름 없음)')}</b>${h.q?'':`<span class=sbb><button data-a=gled data-k="${s.id}">편집</button><button data-a=glcs data-k="${s.id}" ${cln?'disabled title="이미 깨끗해요"':'title="관계·기술·취향·플레이 기록을 지워 CAS에서 막 만든 심처럼"'}>${cln?'정리됨':'깨끗하게'}</button>${h.sims.length>1?`<button data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">떼어내기</button>`:''}</span>`}</div>
+    <div class=sbh><b>${E([s.last,s.first].filter(Boolean).join(' ')||'(이름 없음)')}</b>${h.q?'':`<span class=sbb><button data-a=gled data-k="${s.id}">편집</button><button data-a=glcs data-k="${s.id}" ${cln?'disabled title="정리됨"':'title="관계·기술·취향·플레이 기록을 지워 CAS에서 막 만든 심처럼"'}>정리</button>${h.sims.length>1?`<button data-a=glsplit data-k="${j}" title="이 심만 있는 새 가족을 만들어요(원래 가족은 그대로)">분리</button>`:''}</span>`}</div>
     <div class=sbt>${tags.map(t=>`<span>${E(t)}</span>`).join('')}</div>
     ${row('야망',asp?E(asp):none)}
     ${row('특성',ids.length?`<span class=sbc>${ids.map((id,i)=>`<span>${E(tn(id,i))}</span>`).join('')}</span>${over?`<em class=sbw title="${AGN[st]}은 특성 ${lim}개까지예요 — 지금 ${ids.length}개">!</em>`:''}`:none)}
-    ${row('기술',sks.length?`<span class=sbc>${sks.map(x=>`<span>${E(x)}</span>`).join('')}</span>`:none)}
    </div></div>`}
 function renderDet(){const d=$('#det');if(GL.ed&&GL.list&&GL.list.some(x=>x.id==GL.ed.id))return renderEd();const h=(GL.list||[]).find(x=>x.id==GL.sel);
   if(!h){d.innerHTML=`<div class=dt>갤러리</div><p class=mut style="line-height:1.7">게임 안 「갤러리 › 내 라이브러리」에 저장된 가족이에요. 가족을 누르면 여기에 자세히 보여요.</p>
     <p class=mut style="font-size:12px;line-height:1.7">· 격리하면 <b>${QDIR}/Tray</b>로 옮겨져서 게임 라이브러리에서 사라져요. 「격리한 가족」에서 복원할 수 있어요.<br>· 게임이 켜져 있을 땐 라이브러리가 바로 안 바뀔 수 있어요.</p>`;return}
   const dd=GL.dd&&GL.dd.id==h.id?GL.dd:null;if(!dd||!GL.ddp){GL.ddp=1;ddLoad(h).finally(()=>{GL.ddp=0})}
   const needTune=!h.q&&G.Tune&&!(Tune.tab&&Tune.tab.v)?`<div class=gltip>야망·특성·기술 이름을 보고 깨끗하게 만들려면 게임 특성 목록이 필요해요. <label class="btn pri">게임 폴더 읽기<input type=file id=gltune webkitdirectory hidden></label></div>`:'';
-  d.innerHTML=`<div class=gdh><div class=dt>${E(h.name||'(이름 없음)')}</div>${h.q?'':`<button class=ib data-a=glren title="가족 이름 바꾸기">✎</button>`}</div>
+  d.innerHTML=`<div class=gdh><div class=dt>${E(h.name||'(이름 없음)')}</div>${h.q?'':`${dd&&dd.orig?`<button class=ib data-a=glorig title="원본으로 되돌리기">${IC.undo}</button>`:''}<button class=ib data-a=glquar title="격리 (라이브러리에서 빼기)">${IC.box}</button><button class=ib data-a=glren title="가족 이름 바꾸기">${IC.pen}</button>`}</div>
    <div class=glbig><img id=glbig alt=""></div>
    ${h.desc?`<p style="white-space:pre-wrap;line-height:1.6;margin:8px 0">${E(h.desc)}</p>`:''}
    <div class=kv><b>심</b><span>${h.sims.length}명</span><b>저장한 날</b><span>${fmtD(h.at||h.mt)}</span>${h.creator?`<b>만든 사람</b><span>${E(h.creator)}</span>`:''}<b>파일</b><span>${h.files.length}개${h.q?' · 격리됨':''}</span></div>
@@ -526,7 +525,7 @@ function renderDet(){const d=$('#det');if(GL.ed&&GL.list&&GL.list.some(x=>x.id==
    ${needTune}
    <div class=dl>가족 구성원</div>
    <div class=sbs>${dd?dd.err?`<p class=mut>가족 파일을 못 읽었어요: ${E(dd.err)}</p>`:dd.r.sims.map(s=>simBlock(h,s,dd)).join(''):'<p class=mut>읽는 중…</p>'}</div>
-   <div class=bar style="margin-top:14px">${h.q?`<button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button>`:`${dd&&dd.orig?`<button data-a=glorig>원본으로 되돌리기</button>`:''}<button data-a=glquar>격리 (라이브러리에서 빼기)</button>`}</div>`;
+   ${h.q?`<div class=bar style="margin-top:14px"><button class=pri data-a=glrestore>복원</button><button class=danger data-a=gldel>완전 삭제</button></div>`:''}`;
   if(h.hhiL)imgUrl('l:'+h.id,h.hhiL.h,900,'mask').then(u=>{const im=$('#glbig');if(u&&im)im.src=u});fillImgs(d);
   if(dd&&!dd.err){const en=[];for(const s of dd.r.sims){const tm=dd.tm.get(s.id);if(tm)tm.bl.forEach(x=>en.push(gtxt(x.name)))}const L=en.filter(x=>x&&!HAN.test(x));if(L.length)trRun(L)}}
 function renderSideN(){if(document.querySelector('#side [data-a=glv]'))G.renderSide()}
