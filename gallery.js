@@ -301,8 +301,7 @@ function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
   const row=(l,c)=>`<div class=srow><span class=sl>${l}</span><div class=sc>${c}</div></div>`;
   /* 나이 */
   const L=LNo(s),e=E2.ch.get(s.id),dch=e&&e.prog!==undefined,d=dch?Math.floor(e.prog):dOf(s);
-  const ageC=d==null?'<span class=mut>(파일에 날짜 없음)</span>':L==null?`<input type=number min=0 step=1 class="gday${dch?' chg':''}" data-gd=${s.id} value=${d}> 일 지남 <span class=mut>(지금 수명을 못 찾아서 '지난 날'로 고쳐요)</span>`
-    :`<input type=number min=0 max=${L} step=1 class="gday${dch?' chg':''}" data-gr=${s.id} value=${Math.max(0,L-d)}> <span class=mut>/ ${L}</span>${d>=L?` <em class=over>${d-L}일 넘음 — 불러오면 바로 다음 연령</em>`:''}`;
+  const ageC=d==null?'<span class=mut>(파일에 날짜 없음)</span>':`<input type=number min=0 step=1 class="gday${dch?' chg':''}" data-gd=${s.id} value=${d}> 일 지남${L!=null?` <span class=mut>/ ${L}</span>${d>=L?` <em class=over>${d-L}일 넘음 — 「${E(E2.life.name)}」 수명이면 불러오자마자 다음 연령</em>`:''}`:''}`;
   /* 특성·야망 */
   const lim=LIM(st),P=eVal(s,'pers'),hasT=!!s.tp&&G.Tune&&Tune.tab;
   let trH;
@@ -333,7 +332,7 @@ function simPanel(s,h,face){const E2=GL.ed,dis=!s.tl,st=s.stage;
      <h5>성별 설정</h5>${row('신체 골격',mf('frame'))}${row('선호 패션',mf('cloth'))}${row('임신',seg('repro',[['preg','임신할 수 있음'],['impreg','임신시킬 수 있음'],['none','둘 다 못 함']].concat(eVal(s,'repro')=='both'?[['both','둘 다 함']]:[])))}${row('모유 수유',yn('lact'))}${row('서서 소변',yn('stand'))}
      <h5>성적 지향</h5>${row('로맨틱하게 끌리는 성별',`<div class=seg2>${tog('attrM','남성')}${tog('attrF','여성')}</div>`)}${row('지향 알아가는 중',yn('explore'))}${row('우후하고 싶은 성별',`<div class=seg2>${tog('wooM','남성')}${tog('wooF','여성')}</div>`)}
      <h5>연애 경계선</h5>${row('정서적 바람에 질투',yn('jEmo'))}${row('신체적 바람에 질투',yn('jPhy'))}${row('우후 바람에 질투',yn('jWoo'))}${row('경계선 알아가는 중',yn('bound'))}</section>
-   <section class=ssec><h4>나이</h4>${row('연령대',`<b>${AGN[st]||'?'}</b> <span class=mut>(바꿀 수 없어요)</span>`)}${row(L==null?'지난 날':'남은 날',ageC)}</section>
+   <section class=ssec><h4>나이</h4>${row('연령대',`<b>${AGN[st]||'?'}</b> <span class=mut>(바꿀 수 없어요)</span>`)}${row('진행 일수',ageC)}${L!=null?`<div class=srow><span class=sl></span><div class=sc><span class=mut style="font-size:11.5px">/ ${L}은 지금 게임에 들어 있는 플레이 「${E(E2.life.name)}」의 ${AGN[st]||''} 수명이에요(참고용).</span></div></div>`:''}</section>
    <section class=ssec><h4>야망 · 특성</h4>${row('야망',aspH)}${row('보너스 특성',pt?`<span class=tch>${E(pt)}</span>`:'<span class=mut>없음</span>')}${row(`특성${lim?` <small class=mut>${P.length}/${lim}</small>`:''}`,trH)}</section>
    <section class=ssec><h4>취향 <small class=mut>보기만</small></h4>${tm?row('좋아함',`<div class=pchs>${pref(tm.likes,'lk')}</div>`)+row('싫어함',`<div class=pchs>${pref(tm.dis,'dk')}</div>`):'<p class=mut>목록 파일에서 못 찾았어요</p>'}</section>`}
 async function edSave(){const E2=GL.ed,h=GL.list.find(x=>x.id==E2.id),fe=hbFile(h);if(!(await needWrite()))return;
