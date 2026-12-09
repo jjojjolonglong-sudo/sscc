@@ -34,7 +34,7 @@ function tuneOf(u,out,asp){const{node,top}=packed(u),root=node(top);let X=null;c
     const fl=(/true/i.test(v('cas_trait_hidden')||'')?1:0)|(/true/i.test(v('is_npc_only')||'')?2:0)|(sp.length&&!sp.includes('HUMAN')?4:0);
     out[I.a.s]=[I.a.n||'',ty,ages,conf,hx(v('display_name')),hx(v('trait_description')),v('icon')||'',grp,fl];c++}
   if(asp){for(const ip of Rs.aspiration_track||[]){const I=node(ip);if(!I.a.s)continue;const f=fields(I),v=k=>f[k]?val(f[k]):null;
-      asp.trk[I.a.s]=[I.a.n||'',v('category')||'',v('primary_trait')||'',hx(v('display_text')),hx(v('description_text')),v('icon')||'',/true/i.test(v('is_hidden_unlockable')||'')?1:0]}
+      asp.trk[I.a.s]=[I.a.n||'',v('category')||'',v('primary_trait')||'',hx(v('display_text')),hx(v('description_text')),v('icon')||'',/true/i.test(v('is_hidden_unlockable')||'')?1:0,(v('aspirations')||[]).filter(u=>u&&u.value).map(u=>String(u.value))]}   /* [7] = 단계 목표(LEVEL_1~) 번호 — 세이브 30.6.1에 달성한 단계 번호가 쌓임(smsm이 '달성한 야망'에 씀) */
     for(const ip of Rs.aspiration_category||[]){const I=node(ip);if(!I.a.s)continue;const f=fields(I),v=k=>f[k]?val(f[k]):null;
       asp.cat[I.a.s]=[I.a.n||'',hx(v('display_text')),/true/i.test(v('is_sim_info_panel')||'')?1:0,+(v('ui_sort_order')||0)]}
     /* 기술(statistic 중 Skill): [이름, 레벨 종류(MAJOR·MINOR·CHILD·TODDLER…), 연령 비트, 이름 글번호, 숨김] */
@@ -62,7 +62,7 @@ Tune.scan=async function(fl,ver){const L=simFiles(fl);if(!L.length)return null;c
   let SF=fl.filter(f=>/^Strings_KOR_KR\.package$/i.test(f.name));if(!SF.length)SF=fl.filter(f=>/^Strings_ENG_US\.package$/i.test(f.name));
   const str={};let loc=null;n=0;for(const f of SF){say(`게임 글 읽는 중… ${++n}/${SF.length}`);let es;try{es=await readIndex(f)}catch(e){continue}
     for(const e of es){if(e.t!==T_STBL)continue;if(loc==null)loc=e.ih>>>24;try{stbl(await decomp(new Uint8Array(await f.slice(e.off,e.off+e.fs).arrayBuffer()),e.cp),want,str)}catch(er){}}}
-  const tab={v:3,ver:ver||'',at:new Date().toISOString(),n:Object.keys(out).length,traits:out,asp,str,loc:loc==null?0:loc};await idb.set('ea:tune',tab);Tune.tab=tab;say('');return tab};
+  const tab={v:4,ver:ver||'',at:new Date().toISOString(),n:Object.keys(out).length,traits:out,asp,str,loc:loc==null?0:loc};await idb.set('ea:tune',tab);Tune.tab=tab;say('');return tab};
 Tune.load=async function(){if(!Tune.tab)Tune.tab=await idb.get('ea:tune')||null;if(!Tune.cc)Tune.cc=await idb.get('cc:traits')||{};if(!Tune.cc2)Tune.cc2=await idb.get('cc:tr2')||null;return Tune.tab};
 /* CC 특성: Mods 패키지에서 모르는 번호의 특성 튜닝 XML을 찾아 종류를 읽음(없는 trait_type = PERSONALITY) */
 async function walk(dir,pre,out,depth){for await(const[n,h]of dir.entries()){if(h.kind==='directory'){if(depth<6&&!/^(sscc_|smsm_)/.test(n))await walk(h,pre+n+'/',out,depth+1)}else if(/\.package$/i.test(n))out.push({h,p:pre+n})}}
