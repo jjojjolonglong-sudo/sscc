@@ -210,6 +210,7 @@ button:disabled{opacity:.45;cursor:default}
 .zsw{display:flex;border-top:1px solid var(--ln)}.zsw button{flex:1;border:0;border-radius:0;font-size:12px;padding:4px}.zsw button+button{border-left:1px solid var(--ln)}.zsw button.on{background:var(--ac);color:#fff}
 .crr{display:flex;gap:4px}.crr input{flex:1;min-width:0}
 .tsub{font-size:10.5px;color:var(--mut);padding:10px 8px 3px 18px;letter-spacing:.02em}.tsub:first-child{padding-top:2px}
+.icotop{grid-column:1/-1;padding:4px 0}.icosh{grid-column:1/-1;font-weight:700;font-size:14px;margin:12px 0 2px;border-bottom:1px solid var(--ln)}.icog{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.icoc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border:1px solid var(--ln);background:#fff;cursor:pointer;font-size:11px;text-align:center;line-height:1.25}.icoc.on{border-color:#2f7d5e;box-shadow:0 0 0 2px #2f7d5e55}.icoc img{width:48px;height:48px}
 .eaempty{grid-column:1/-1;max-width:560px;margin:40px auto;line-height:1.7;font-size:13px}.eaempty p{margin:8px 0}.eamore{grid-column:1/-1;text-align:center;padding:10px}
 .cd.ea{content-visibility:auto;contain-intrinsic-size:auto 200px}
 .cd.ea.hid .th,.cd.ea.hid .nm,.cd.ea.hid .kd{opacity:.38}label.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ln);background:var(--card);padding:6px 12px;font-size:12.5px;cursor:pointer}label.btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
@@ -287,6 +288,7 @@ dialog::backdrop{background:#0005}
 <script src="swatch.js"></script>
 <script src="view3d.js"></script>
 <script src="tune.js"></script>
+<script src="icons.js"></script>
 <script src="gallery.js"></script>
 <script src="organize.js"></script>
 <script>
@@ -470,7 +472,7 @@ function eaList(){if(!EA.cat)return[];const q=S.q.trim().toLowerCase(),am=S.age?
     if(q&&!(g.n.toLowerCase().includes(q)||EA_PACK(g.pk).toLowerCase().includes(q)))return false;return true})}
 const eaPending=()=>{const b=new Set(EA.built?EA.built.keys:[]);let n=0;EA.hide.forEach(k=>{if(!b.has(k))n++});b.forEach(k=>{if(!EA.hide.has(k))n++});return n};
 function eaCard(g){const h=EA.hide.has(g.k);return`<div class="cd ea${h?' hid':''}" data-a=eapick data-k="${E(g.k)}" data-th="${g.ins[0]}">${h?'<span class="bdg q">숨김</span>':''}<div class=th><span class=ph>…</span></div><div class=nm>${E(g.n)}</div><div class=kd>${E([KN[kindOf(g.b)]||'',EA_PACK(g.pk),g.ins.length>1?g.ins.length+'색':''].filter(Boolean).join(' · '))}</div></div>`}
-async function renderEA(){await eaLoad();const g=$('#grid');g.classList.remove('swm');if(EA.show=='eye'&&EA.cat)return eyeRender();
+async function renderEA(){await eaLoad();const g=$('#grid');g.classList.remove('swm');if(EA.show=='ico')return ICO.render();if(EA.show=='eye'&&EA.cat)return eyeRender();
   if(!EA.cat){$('#cnt').textContent='';$('#cards').innerHTML=`<div class=eaempty><b>EA 기본 아이템 숨기기</b><p>게임에 기본으로 들어 있는 헤어·옷·액세서리 등을 골라 CAS에서 안 보이게 해요. 먼저 게임 설치 폴더를 한 번 읽어야 해요.</p>
     <p class=mut>「게임 폴더 읽기」를 누르고 <b>C:\\Program Files\\EA Games\\The Sims 4</b> 폴더를 골라 주세요. 브라우저가 <b>"파일 ○개를 이 사이트에 업로드할까요?"</b>라고 묻는데, 실제로는 어디에도 올라가지 않고 이 PC 안에서만 읽어요. 몇 분 걸릴 수 있어요.</p>
     <label class="btn pri">게임 폴더 읽기<input type=file id=eadir webkitdirectory hidden></label></div>`;return}
@@ -494,9 +496,9 @@ async function eaThumb(el){const k=el.dataset.th,th=el.querySelector('.th');let 
       if(b)await idb.set('ea:th:'+k,b)}
     u=b?URL.createObjectURL(b):(EA.thumbs?'':null);if(u!==null)EATH.set(k,u)}
   if(th)th.innerHTML=u?`<img src="${u}" alt="">`:`<span class=ph>${u===''?'그림 없음':'그림을 아직 못 받았어요 — 게임 폴더를 한 번 더 읽으면 모두 저장돼요'}</span>`}
-function renderEATool(){if(EA.show=='eye')return $('#tool').innerHTML=`<b style="font-size:14px">디폴트 눈 만들기</b> <span class=mut id=cnt></span>`;$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"> <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
+function renderEATool(){if(EA.show=='ico')return $('#tool').innerHTML=`<b style="font-size:14px">게임 아이콘 뽑기</b> <span class=mut id=cnt></span>`;if(EA.show=='eye')return $('#tool').innerHTML=`<b style="font-size:14px">디폴트 눈 만들기</b> <span class=mut id=cnt></span>`;$('#tool').innerHTML=`<input type=search id=q placeholder="찾기 (EA 내부 이름·팩)" value="${E(S.q)}"> <span class=mut id=cnt></span>${S.kind?`<span class=fch><span class=chip>${E(KN[S.kind])}<button data-a=kind data-k=${S.kind}>×</button></span></span>`:''}<span class=sp></span>
   ${EA.cat?'<button data-a=eaall data-k=1>보이는 것 모두 숨기기</button><button data-a=eaall data-k=0>보이는 것 모두 풀기</button>':''}`}
-function renderEADet(d){if(EA.show=='eye'&&EA.cat)return eyeDet(d);const c=EA.cat,b=EA.built,pend=eaPending();
+function renderEADet(d){if(EA.show=='ico')return ICO.det(d);if(EA.show=='eye'&&EA.cat)return eyeDet(d);const c=EA.cat,b=EA.built,pend=eaPending();
   d.innerHTML=`<div class=dt>EA 기본 아이템 숨기기</div>
    <div class=kv>${c?`<b>읽은 목록</b><span>아이템 ${c.groups.length.toLocaleString()}개${c.ver?`<br><span class=mut style="font-size:11px">게임 ${E(c.ver)} · ${new Date(c.at).toLocaleDateString('ko-KR')} 읽음</span>`:''}</span>`:''}
    <b>숨김</b><span>${EA.hide.size}개 고름</span>
@@ -790,8 +792,8 @@ function sideGA(C){return`<div class=sh>성별</div>${[['','전체'],['f','여 (
     <div class=sh>연령</div>${[['','전체'],...AGEG].map(([k,l])=>`<div class="nv${S.age==k?' on':''}" data-a=age data-k="${k}">${l}${k?`<span class=n>${C.age[k]||0}</span>`:''}</div>`).join('')}`}
 function renderSide(){const m=modeOf();
   if(m=='basic'){const C=eaCounts(),nv=(k,l,n)=>`<div class="nv${EA.show==k?' on':''}" data-a=eashow data-k=${k}>${l}<span class=n>${n}</span></div>`;
-    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all||'')}${nv('hid','숨긴 것',EA.hide.size)}${nv('vis','보이는 것',C.all?C.all-C.hid:'')}<div class=sh>디폴트</div>${nv('eye','디폴트 눈 만들기',EA.cat&&EA.cat.eyes?eyeGroups().filter(g=>g.sec=='h').length+'색':'')}${EA.show=='eye'?'':sideGA(C)}
-     ${EA.show=='eye'?'':`<div class=sh>종류<span class=sp></span>${S.kind?'<button class=ib data-a=kind data-k="'+S.kind+'" style="font-size:11px">해제</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k=${k}>${l}<span class=n>${C.kind[k]}</span></div>`).join('')||'<div class="nv mut" style="cursor:default">게임 폴더를 읽으면 보여요</div>'}`}`;return}
+    $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv('all','전체',C.all||'')}${nv('hid','숨긴 것',EA.hide.size)}${nv('vis','보이는 것',C.all?C.all-C.hid:'')}<div class=sh>디폴트</div>${nv('eye','디폴트 눈 만들기',EA.cat&&EA.cat.eyes?eyeGroups().filter(g=>g.sec=='h').length+'색':'')}<div class=sh>추억</div>${nv('ico','게임 아이콘 뽑기',window.ICO&&ICO.list?ICO.list.length:'')}${EA.show=='eye'||EA.show=='ico'?'':sideGA(C)}
+     ${EA.show=='eye'||EA.show=='ico'?'':`<div class=sh>종류<span class=sp></span>${S.kind?'<button class=ib data-a=kind data-k="'+S.kind+'" style="font-size:11px">해제</button>':''}</div>${KINDS.filter(([k])=>C.kind[k]).map(([k,l])=>`<div class="nv${S.kind==k?' on':''}" data-a=kind data-k=${k}>${l}<span class=n>${C.kind[k]}</span></div>`).join('')||'<div class="nv mut" style="cursor:default">게임 폴더를 읽으면 보여요</div>'}`}`;return}
   if(m=='tray'){const G=GLUI._,L=G.list||[],nv=(on,a,k,l,n)=>`<div class="nv${on?' on':''}" data-a=${a} data-k=${k}>${l}${n!==undefined?`<span class=n>${n}</span>`:''}</div>`;
     $('#side').innerHTML=modeBar()+`<div class=sh>보기</div>${nv(!G.showQ,'glv','lib','갤러리 가족',G.list?L.filter(h=>!h.q).length:'')}${nv(G.showQ,'glv','q','격리한 가족',G.list?L.filter(h=>h.q).length:'')}
      <div class=sh>정렬</div>${nv(G.sort!='name','glsort','new','최근 저장순')}${nv(G.sort=='name','glsort','name','이름순')}`;return}
@@ -1229,6 +1231,7 @@ async function hardDelete(id){const it=byId(id);if(!confirm(`「${fname(it.path)
 
 /* ---------------- 클릭 ---------------- */
 document.addEventListener('change',async e=>{if(e.target.id=='eyadd'){const v=e.target.value;if(v)await eyeAdd(v);return}
+  if(e.target.id=='icodir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await ICO.scan(fl);ICO.list=null;await ICO.load();render()}catch(err){alert(err.message);say('')}return}
   if(e.target.id=='eyedir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eyeTexScan(fl);eyePaint()}catch(err){alert(err.message);say('')}return}
 if(e.target.id=='so'){S.sort=e.target.value;renderCards()}if(e.target.id=='eashow'){EA.show=e.target.value;S.top=1;renderCards()}
   if(e.target.id=='eadir'&&e.target.files.length){const fl=[...e.target.files];e.target.value='';try{await eaScan(fl);EATH.clear();S.top=1;render()}catch(err){alert(err.message);say('')}return}
@@ -1258,6 +1261,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   case'view':S.view=k;S.sel.clear();S.top=1;EA.lim=300;break;
   case'mode':{if(modeOf()==k)break;if(S.view!='ea'&&S.view!='gal')S.lastMod=S.view;S.view=k=='basic'?'ea':k=='tray'?'gal':(S.lastMod||'all');S.sel.clear();S.top=1;EA.lim=300;S.swOpen=null;break}
   case'eashow':EA.show=k;S.top=1;EA.lim=300;break;
+  case'icosel':ICO.sel=k;document.querySelectorAll('.icoc').forEach(x=>x.classList.toggle('on',x.dataset.k==k));renderDet();return;
   case'eypick':EYE.pick=k&&EYE.pick!==k?k:null;return eyePaint();
   case'eyset':if(EYE.pick){const R=eyeRef(EYE.pick),g=eyeGroups().find(x=>x.k===k);if(R&&g&&R.w.b!=(g.b||35))return alert(g.b==63?'오드아이(한쪽 눈) 줄에는 CC의 오드아이 색만 넣을 수 있어요.\n(두 눈 그림을 넣으면 반대쪽 눈까지 덮여요)':'이 색은 오드아이(한쪽 눈)용이라 두 눈 줄에는 넣을 수 없어요.');EYE.map[k]=EYE.pick}return eyePaint();
   case'eyx':delete EYE.map[k];return eyePaint();
