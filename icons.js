@@ -1,4 +1,4 @@
-/* 게임 아이콘 뽑기 (추억 모드·smsm 추억 칸에 쓸 그림)
+/* 추억모드 만들기 ① 게임 아이콘 뽑기 (추억 모드·smsm 추억 칸에 쓸 그림) — 편집기는 memedit.js
    게임 설치 폴더(webkitdirectory)를 이 PC에서만 읽어:
    ① Simulation 튜닝에서 인생·성장 이정표 / 관계 표시 / 무드렛 / 특성 / 야망 트랙 / 기술 / 직업의 icon(PNG 2f7d0004) 번호·이름 글번호
    ② Strings_KOR_KR에서 한국어 이름
@@ -80,8 +80,8 @@ const iconOf=k=>{const K=KINDS.find(x=>x[0]==k),I=IDEAS.find(x=>x[0]==k);return(
 ICO.load=async function(){if(ICO.list)return ICO.list;try{const dir=await folder(false);const j=JSON.parse(await(await(await dir.getFileHandle('아이콘.json')).getFile()).text());ICO.list=j.list||[];ICO.dir=dir}catch(e){ICO.list=null}return ICO.list};
 async function src(i){if(ICO.url.has(i))return ICO.url.get(i);try{const dir=ICO.dir||(ICO.dir=await folder(false));const f=await(await dir.getFileHandle(i+'.png')).getFile();const u=URL.createObjectURL(f);ICO.url.set(i,u);return u}catch(e){return''}}
 ICO.q=ICO.q||'';
-ICO.render=async function(){const L=await ICO.load();if(L&&ICO.tab=='map')return mapRender();$('#cnt').textContent=L?new Set(L.map(r=>r.i)).size+'개':'';
- if(!L){$('#cards').innerHTML=`<div class=eaempty><b>게임 아이콘 뽑기 (추억용)</b><p>인생·성장 이정표, 관계 표시, 무드렛, 특성, 야망, 기술, 직업 아이콘을 게임 파일에서 꺼내 <b>smsm_공용/아이콘</b> 폴더에 저장해요. smsm 추억 칸과 추억 모드가 이 그림을 써요.</p>
+ICO.render=async function(){const L=await ICO.load();if(L&&ICO.tab=='map')return MEM.render();$('#cnt').textContent=L?new Set(L.map(r=>r.i)).size+'개':'';
+ if(!L){$('#cards').innerHTML=`<div class=eaempty><b>추억모드 만들기</b><p>먼저 게임 파일에서 이정표·관계 표시·무드렛·특성·야망·기술·직업의 이름과 아이콘을 꺼내 <b>smsm_공용/아이콘</b> 폴더에 저장해요. 편집기가 이 목록으로 추억을 고르고, 추억 모드와 smsm 추억 칸이 이 그림을 써요.</p>
   <p class=mut>「게임 폴더 읽기」를 누르고 <b>C:\\Program Files\\EA Games\\The Sims 4</b> 폴더를 골라 주세요. 브라우저가 "업로드할까요?"라고 묻지만 이 PC 안에서만 읽어요.</p>
   <label class="btn pri">게임 폴더 읽기<input type=file id=icodir webkitdirectory hidden></label></div>`;return}
  const q=ICO.q.trim().toLowerCase(),by={},seen=new Set();
@@ -89,29 +89,25 @@ ICO.render=async function(){const L=await ICO.load();if(L&&ICO.tab=='map')return
  if(!L.some(r=>r.g==='buff'))setTimeout(()=>say('무드렛·관계·특성 아이콘도 보려면 「다시 뽑기」를 한 번 더 해 주세요'),50);
  $('#cards').innerHTML=`<div class=icotop>${tabs()} <input id=icoq placeholder="찾기 (한국어·영어 이름)" value="${esc(ICO.q)}" style="width:240px"> <label class=btn>다시 뽑기<input type=file id=icodir webkitdirectory hidden></label></div>`+Object.keys(GR).filter(g=>by[g]).map(g=>`<div class=icosh>${GR[g]} <span class=mut>${by[g].length}</span></div><div class=icog>${by[g].slice(0,500).map(r=>`<div class="icoc${ICO.sel==r.i?' on':''}" data-a=icosel data-k="${r.i}" title="${esc(r.n)}"><img data-ico="${r.i}" alt=""><span>${esc(r.ko||r.n)}</span></div>`).join('')}</div>${by[g].length>500?`<p class=mut>${by[g].length-500}개 더 있어요 — 찾기로 좁혀 주세요</p>`:''}`).join('');
  for(const im of document.querySelectorAll('img[data-ico]'))src(im.dataset.ico).then(u=>{if(u)im.src=u})};
-function tabs(){return`<span class=icotab><button class="${ICO.tab=='map'?'on':''}" data-a=icotab data-k=map>추억 연결</button><button class="${ICO.tab=='all'?'on':''}" data-a=icotab data-k=all>전체 아이콘</button></span>`}
+function tabs(){return`<span class=icotab><button class="${ICO.tab=='map'?'on':''}" data-a=icotab data-k=map>추억 만들기</button><button class="${ICO.tab=='all'?'on':''}" data-a=icotab data-k=all>전체 아이콘</button></span>`}
+ICO.tabs=tabs;ICO.KINDS=KINDS;ICO.IDEAS=IDEAS;ICO.iconOf=k=>iconOf(k);ICO.src=i=>src(i);
+ICO.mapLoad=()=>mapLoad();ICO.mapped=k=>!!(ICO.map&&ICO.map.map[k]);
+ICO.mapSet=async(k,i)=>{await mapLoad();const K=KINDS.find(x=>x[0]==k);if(K&&i==K[2][0])delete ICO.map.map[k];else ICO.map.map[k]=i;await mapSave()};
+ICO.unmap=async k=>{await mapLoad();if(ICO.map.map[k]){delete ICO.map.map[k];await mapSave()}};
+ICO.candidates=(k,def)=>{const K=k&&KINDS.find(x=>x[0]==k);const c=K?[...K[2]]:[];if(def&&!c.includes(def))c.unshift(def);return c};
+/* 아이콘 고르기 판 (추천 + 전체에서 찾기) — act: 누르면 부를 data-a */
+ICO.pickInto=function(d,cur,cand,act){if(!d)return;const q=(ICO.pq||'').trim().toLowerCase(),seen=new Set(),all=[];(ICO.list||[]).forEach(r=>{if(seen.has(r.i))return;seen.add(r.i);if(q&&!((r.ko||'')+' '+r.n).toLowerCase().includes(q))return;all.push(r)});
+ const card=(i,t)=>`<div class="icoc${cur==i?' on':''}" data-a=${act} data-k="${i}" title="${esc(t)}"><img data-ico="${i}" data-m=1 alt=""><span>${esc(t)}</span></div>`;
+ d.innerHTML=`${cand.length?`<div class=icog style="margin:6px 0 10px">${cand.map(i=>card(i,nameOf(i))).join('')}</div>`:''}
+  <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><input id=icopq placeholder="이름으로 찾기 (예: 키스, 친구, 아기)" value="${esc(ICO.pq||'')}" style="flex:1"><label class=icochk><input type=checkbox id=icomono${ICO.hideMono?' checked':''}> 단색톤 빼기</label></div>
+  <div class="icog icoall${ICO.hideMono?' hm':''}">${all.slice(0,600).map(r=>card(r.i,r.ko||r.n)).join('')}</div>${all.length>600?`<p class=mut>${all.length-600}개 더 있어요 — 찾기로 좁혀 주세요</p>`:''}`;
+ for(const im of d.querySelectorAll('img[data-ico]'))src(im.dataset.ico).then(u=>{if(!u)return;im.onload=()=>{if(im.dataset.m&&monoOf(im,im.dataset.ico))im.closest('.icoc').classList.add('mono')};im.src=u})};
 function nameOf(i){const r=ICO.list&&ICO.list.find(x=>x.i==i);return r?(r.ko||r.n):''}
-async function mapRender(){await mapLoad();const row=(k,ko,extra)=>{const i=iconOf(k);return`<div class="icorow${ICO.pick==k?' on':''}" data-a=icopick data-k="${k}"><img data-ico="${i}" alt=""><div><b>${esc(ko)}</b>${extra||''}<span class=mut>${esc(nameOf(i))}${ICO.map.map[k]?' · 직접 고름':''}</span></div></div>`};
- $('#cards').innerHTML=`<div class=icotop>${tabs()} <span class=mut>줄을 누르면 오른쪽에서 아이콘을 골라요. 고르면 바로 저장(smsm_공용/아이콘/연결.json)</span></div>
- <div class=icosh>지금 있는 추억 <span class=mut>${KINDS.length}</span></div><p class="mut icon1">이정표·기술·야망·직업·나이·죽음 원인 추억은 게임이 정한 아이콘을 자동으로 써요(아래 표보다 먼저).</p><div class=icorows>${KINDS.map(([k,ko])=>row(k,ko)).join('')}</div>
- <div class=icosh>새로 넣을 수 있는 추억 <span class=mut>체크하면 다음 모드에 넣어요</span></div><div class=icorows>${IDEAS.map(([id,ko,pw,sig,i])=>row(id,ko,` <label class=icochk onclick="event.stopPropagation()"><input type=checkbox data-idea="${id}"${ICO.map.ideas[id]?' checked':''}> 넣기</label><span class=mut style="font-size:11px">세기 ${pw} · ${esc(sig)}</span>`)).join('')}</div>`;
- for(const im of document.querySelectorAll('img[data-ico]'))src(im.dataset.ico).then(u=>{if(u)im.src=u})}
-ICO.ideaToggle=async(id,on)=>{await mapLoad();if(on)ICO.map.ideas[id]=true;else delete ICO.map.ideas[id];await mapSave();say(on?'넣을 추억에 더했어요':'뺐어요')};
-ICO.choose=async i=>{const k=ICO.pick;if(!k)return;await mapLoad();const K=KINDS.find(x=>x[0]==k),I=IDEAS.find(x=>x[0]==k),def=K?K[2][0]:I?I[4]:'';if(i==def)delete ICO.map.map[k];else ICO.map.map[k]=i;await mapSave();
- const r=document.querySelector(`.icorow[data-k="${k}"]`);if(r){const im=r.querySelector('img');src(i).then(u=>{if(u)im.src=u});im.dataset.ico=i;r.querySelector('.mut').textContent=nameOf(i)+(ICO.map.map[k]?' · 직접 고름':'')}renderDet()};
-function pickDet(d){const k=ICO.pick,K=KINDS.find(x=>x[0]==k),I=IDEAS.find(x=>x[0]==k),cand=K?K[2]:I?[I[4]]:[],cur=iconOf(k);
- const q=(ICO.pq||'').trim().toLowerCase(),seen=new Set(),all=[];(ICO.list||[]).forEach(r=>{if(seen.has(r.i))return;seen.add(r.i);if(q&&!((r.ko||'')+' '+r.n).toLowerCase().includes(q))return;all.push(r)});
- const card=(i,t)=>`<div class="icoc${cur==i?' on':''}" data-a=icochoose data-k="${i}" title="${esc(t)}"><img data-ico="${i}" data-m=1 alt=""><span>${esc(t)}</span></div>`;
- d.innerHTML=`<div style="padding:12px"><b style="font-size:14px">${esc((K||I)[1])}</b> <span class=mut>아이콘 고르기</span>
-  <div class=icosh style="margin-top:10px">추천</div><div class=icog>${cand.map(i=>card(i,nameOf(i))).join('')}</div>
-  <div class=icosh>전체에서 찾기</div><div style="display:flex;gap:8px;align-items:center;margin:6px 0"><input id=icopq placeholder="이름으로 찾기 (예: 키스, 친구, 아기)" value="${esc(ICO.pq||'')}" style="flex:1"><label class=icochk><input type=checkbox id=icomono${ICO.hideMono?' checked':''}> 단색톤 빼기</label></div>
-  <div class="icog icoall${ICO.hideMono?' hm':''}">${all.slice(0,600).map(r=>card(r.i,r.ko||r.n)).join('')}</div>${all.length>600?`<p class=mut>${all.length-600}개 더 있어요 — 찾기로 좁혀 주세요</p>`:''}</div>`;
- for(const im of d.querySelectorAll('img[data-ico]'))src(im.dataset.ico).then(u=>{if(!u)return;im.onload=()=>{if(im.dataset.m&&monoOf(im,im.dataset.ico))im.closest('.icoc').classList.add('mono')};im.src=u})}
-ICO.det=function(d){if(ICO.tab=='map')return ICO.pick?pickDet(d):(d.innerHTML='<p class=mut style="padding:14px">왼쪽 줄을 누르면 여기서 아이콘을 골라요.</p>');const r=ICO.list&&ICO.list.find(x=>x.i==ICO.sel);if(!r){d.innerHTML='<p class=mut style="padding:14px">아이콘을 누르면 자세히 보여요.</p>';return}
+ICO.det=function(d){if(ICO.tab=='map'&&ICO.list)return MEM.det(d);const r=ICO.list&&ICO.list.find(x=>x.i==ICO.sel);if(!r){d.innerHTML='<p class=mut style="padding:14px">아이콘을 누르면 자세히 보여요.</p>';return}
  d.innerHTML=`<div style="padding:14px"><img id=icobig style="width:128px;height:128px;image-rendering:auto;background:#eee"><h3 style="margin:10px 0 4px">${esc(r.ko||r.n)}</h3><p class=mut style="font-size:12px;word-break:break-all">${esc(GR[r.g])} · ${esc(r.n)}<br>그림 번호 ${r.i}<br>${esc(r.p)}</p></div>`;
  src(r.i).then(u=>{const e=$('#icobig');if(e&&u)e.src=u})};
 document.addEventListener('input',e=>{if(e.target.id==='icopq'){ICO.pq=e.target.value;clearTimeout(ICO._p);ICO._p=setTimeout(()=>{const st=e.target.selectionStart;renderDet();const i=document.getElementById('icopq');if(i){i.focus();i.setSelectionRange(st,st)}},250);return}
  if(e.target.id!=='icoq')return;ICO.q=e.target.value;clearTimeout(ICO._t);ICO._t=setTimeout(async()=>{const st=e.target.selectionStart;await ICO.render();const i=document.getElementById('icoq');if(i){i.focus();i.setSelectionRange(st,st)}},250)});
 document.addEventListener('change',e=>{if(e.target.id==='icomono'){ICO.hideMono=e.target.checked;const g=document.querySelector('.icoall');if(g)g.classList.toggle('hm',ICO.hideMono);return}
- if(e.target.dataset&&e.target.dataset.idea)ICO.ideaToggle(e.target.dataset.idea,e.target.checked)});
+});
 })();
