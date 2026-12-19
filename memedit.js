@@ -59,7 +59,9 @@ function migrate(rules){const L=seed(),byS={};L.forEach(m=>m.src.forEach(s=>byS[
   if(r.text)m.text=r.text;if(r.p)m.p=r.p;if(r.once)m.once=r.once;if(r.ic)m.ic=r.ic});return L}
 async function load(){if(MEM.cfg)return MEM.cfg;let c=null;try{c=JSON.parse(await(await(await S.mr.getFileHandle('추억설정.json')).getFile()).text())}catch(e){}
  c=c||{};if(!Array.isArray(c.mems)){const mig=c.rules&&Object.keys(c.rules).length;c.mems=mig?migrate(c.rules):seed();delete c.rules;MEM.cfg=c;if(mig)save();else MEM.seeded=true}
- c.v=2;MEM.cfg=c;return c}
+ /* 모드에서 없어진 사건(예: 0.25부터 「과학의 힘으로 아기를 가짐」은 「아이가 태어남」으로 합쳐짐)은 목록에서 정리 */
+ const GONE=new Set(['pregnant_science']);let n=0;c.mems=c.mems.filter(m=>{const b=m.src.length;m.src=m.src.filter(k=>!(k.startsWith('kind:')&&GONE.has(k.slice(5))));n+=b-m.src.length;return m.src.length>0});
+ c.v=2;MEM.cfg=c;if(n&&!MEM.seeded){save();setTimeout(()=>say('모드에서 없어진 사건 '+n+'개를 목록에서 정리했어요'),0)}return c}
 let svT=0;function save(now){clearTimeout(svT);const go=async()=>{try{const c=MEM.cfg;c.v=2;c.at=new Date().toISOString();delete c.rules;
   const w=await(await S.mr.getFileHandle('추억설정.json',{create:true})).createWritable();await w.write(JSON.stringify(c,null,1));await w.close();MEM.seeded=false;say('저장했어요 · 다음에 게임을 불러올 때 반영돼요')}catch(e){alert('저장하지 못했어요: '+e.message)}};if(now)return go();svT=setTimeout(go,300)}
 const mems=()=>MEM.cfg.mems;
