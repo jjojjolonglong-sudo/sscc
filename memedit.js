@@ -13,6 +13,13 @@ const TOK=[['{상대}','상대 이름'],['{상대종류}','사람·강아지·�
 const MEM=window.MEM={cfg:null,draft:null,cat:'ms',q:'',lq:'',unused:false,seeded:false,move:true};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KIND=Object.fromEntries(D.kinds.map(x=>[x[0],x]));
+/* 이정표로 만들 수 있는 모드 사건·관계 표시는 목록에서 숨기고, 그 이정표 뒤에 '보완'으로 붙여 둠
+   (모드가 부모 이름·두 번째부터의 일·직업 단계 같은 걸 더 알아서 — 추억은 하나로 남음) */
+const PART={},HIDE=new Set(),PNOTE={};
+Object.entries(D.same).forEach(([n,t])=>{let g=[t];if(t.startsWith('bit:')){const b=t.slice(4),G=D.bitgroups.find(x=>x.includes(b));if(G)g=G.map(x=>'bit:'+x)}PART['ms:'+n]=g;g.forEach(h=>HIDE.add(h))});
+const why=t=>t=='kind:job'?'직업 이름·단계, 두 번째 직장부터도':/^kind:born|kind:adopted/.test(t)?'부모 이름까지':t=='kind:died'?'죽은 원인까지':t=='kind:child_born'||t=='kind:adopt'?'아이 이름, 둘째부터도':t.startsWith('bit:')?'상대 이름, 두 번째 상대부터도':'더 자세히';
+Object.entries(PART).forEach(([k,g])=>PNOTE[k]='모드가 보완해요 — '+why(g[0]));
+const vis=srcs=>{const v=srcs.filter(k=>!HIDE.has(k));return v.length?v:srcs};
 /* ---------- 게임 목록 ---------- */
 let G=null;function gl(){if(G&&G.n===(ICO.list||[]).length)return G;G={n:(ICO.list||[]).length,by:{}};(ICO.list||[]).forEach(r=>{const k=r.g+'|'+r.n;if(!G.by[k])G.by[k]=r});return G}
 const gr=k=>{const[a,n]=split(k);return K2G[a]?gl().by[K2G[a]+'|'+n]:null};
@@ -53,7 +60,7 @@ function look(m){const s0=m.src[0]?src(m.src[0]):null,base=s0?s0.base:'';let t=m
  return t.replace(/\{기본\}/g,base).replace(/\{상대종류\}/g,pet?'강아지':'사람').replace(/\{상대\}/g,'○○').replace(/\{나\}/g,'나').replace(/\s+/g,' ').trim()}
 function micon(m){if(m.ic)return m.ic;for(const k of m.src){const s=src(k);if(s.ic)return s.ic}return''}
 function face(m,big){const p=m.pic;if(p=='other'||p=='me')return`<span class="memface${big?' big':''}">${p=='other'?'상대':'나'}</span>`;return`<img data-ico="${esc(micon(m))}" alt="">`}
-function srcSum(m){if(m.src.length==1){const s=src(m.src[0]);return CATS.find(c=>c[0]==s.a)[1]+' · '+s.name}return m.src.length+'개 묶음 · '+m.src.slice(0,3).map(k=>src(k).name).join(', ')+(m.src.length>3?' …':'')}
+function srcSum(m){const v=vis(m.src);if(v.length==1){const s=src(v[0]);return CATS.find(c=>c[0]==s.a)[1]+' · '+s.name}return v.length+'개 묶음 · '+v.slice(0,3).map(k=>src(k).name).join(', ')+(v.length>3?' …':'')}
 /* ---------- 그리기 ---------- */
 function keepScroll(f){const ids=['memA','memB','det'],t={};ids.forEach(i=>{const e=document.getElementById(i);if(e)t[i]=e.scrollTop});f();ids.forEach(i=>{const e=document.getElementById(i);if(e&&t[i]!=null)e.scrollTop=t[i]})}
 function paintIcons(root){for(const im of (root||document).querySelectorAll('img[data-ico]'))if(!im.src)ICO.src(im.dataset.ico).then(u=>{if(u)im.src=u})}
@@ -69,10 +76,10 @@ function catKeys(){const a=MEM.cat,q=MEM.q.trim().toLowerCase(),out=[];
  else{const s=new Set();if(a=='bit')Object.keys(D.bit).forEach(n=>s.add(n));if(a=='trait')Object.keys(D.trait).forEach(n=>s.add(n));
   mems().forEach(m=>m.src.forEach(k=>{const[x,n]=split(k);if(x==a)s.add(n)}));(MEM.draft?MEM.draft.src:[]).forEach(k=>{const[x,n]=split(k);if(x==a)s.add(n)});
   if(q)(ICO.list||[]).forEach(r=>{if(r.g==K2G[a]&&((r.ko||'')+' '+r.n).toLowerCase().includes(q))s.add(r.n)});s.forEach(n=>out.push(a+':'+n))}
- return out.filter(k=>{const s=src(k);if(q&&!((s.name+' '+(s.sub||'')+' '+s.n).toLowerCase().includes(q)))return false;if(MEM.unused&&usedBy(k).length)return false;return true})}
+ return out.filter(k=>{if(HIDE.has(k))return false;const s=src(k);if(q&&!((s.name+' '+(s.sub||'')+' '+s.n).toLowerCase().includes(q)))return false;if(MEM.unused&&usedBy(k).length)return false;return true})}
 function catRow(k){const s=src(k),u=usedBy(k),inD=MEM.draft&&MEM.draft.src.includes(k);
  const tag=u.length?u.map(m=>`<i class="${m.on===false?'off':''}">${esc(look(m))}</i>`).join(''):`<i class=no>안 씀</i>`;
- const note=s.skip?'이 이정표는 기본으로 안 넣었어요 — '+s.skip:s.same&&!u.length?'':s.note||'';
+ const note=s.skip?'이 이정표는 기본으로 안 넣었어요 — '+s.skip:PNOTE[k]||s.note||'';
  return`<div class="memsrc${inD?' on':''}" data-a=memsrc data-k="${esc(k)}"><span class=memck>${inD?'✓':''}</span><img data-ico="${esc(s.ic)}" alt=""><div><b>${esc(s.name)}</b><span class=mut>${esc(s.sub?s.sub+' · ':'')}${esc(s.n)}</span>${note?`<span class="mut memwhy">${esc(note)}</span>`:''}</div><span class=memuse>${tag}</span></div>`}
 function paintA(){const A=$('#memA'),q=MEM.q.trim(),L=catKeys();let body='';
  if(MEM.cat=='buff'&&!q)body=`<p class="mut memempty">무드렛은 만 칠천 개가 넘어서 찾기로 찾아요.<br>위 찾기 칸에 이름을 넣어 주세요 (예: 재회, 문신, 베이비 샤워).</p>`+ideas();
@@ -81,7 +88,7 @@ function paintA(){const A=$('#memA'),q=MEM.q.trim(),L=catKeys();let body='';
   body=order.filter(g=>by[g]).map(g=>{const ks=MEM.cat=='kind'?by[g]:by[g].sort((x,y)=>src(x).name.localeCompare(src(y).name,'ko'));return`<div class=memsh>${esc(g)} <span class=mut>${ks.length}</span></div>${ks.slice(0,400).map(catRow).join('')}`}).join('')||`<p class="mut memempty">${q?'찾는 사건이 없어요.':'없어요.'}</p>`;
   if(!q&&(MEM.cat=='bit'||MEM.cat=='trait'))body+=`<p class="mut memempty">게임의 다른 ${MEM.cat=='bit'?'관계 표시':'특성'}는 위 찾기 칸으로 찾아요.</p>`+(MEM.cat=='bit'?ideas():'')}
  A.innerHTML=`<div class=mhead><div class=mtitle>① 게임 사건</div><p class="mut msub">눌러서 담으면 ②에서 추억으로 만들어요 · 여러 개를 담으면 하나로 묶여요</p>
- <div class=mrow><span class=memseg>${CATS.map(([c,t])=>`<button data-a=memcat data-k=${c} class="${MEM.cat==c?'on':''}">${t}</button>`).join('')}</span></div>
+ ${MEM.cat=='kind'?'<p class="mut msub">게임 이정표에 없어서 모드가 직접 알아보는 사건이에요</p>':''}<div class=mrow><span class=memseg>${CATS.map(([c,t])=>`<button data-a=memcat data-k=${c} class="${MEM.cat==c?'on':''}">${t}</button>`).join('')}</span></div>
  <div class=mrow><input id=memq placeholder="찾기 (한국어·영어 이름)" value="${esc(MEM.q)}"><label class=icochk><input type=checkbox id=memun${MEM.unused?' checked':''}> 안 쓴 것만</label></div></div>${body}`;paintIcons(A)}
 function ideas(){return`<div class=memsh>예전에 골라 둔 후보</div><div class=memideas>${ICO.IDEAS.map(([id,ko,pw,sig])=>{const w=(sig.split(' ').pop()||'').replace(/\*$/,'').replace(/_LT.*|_ST.*/,'');const c=/무드렛/.test(sig)?'buff':'bit';return`<button data-a=memidea data-k="${esc(c+'|'+w)}">${esc(ko)}</button>`}).join('')}</div>`}
 /* ② 만들기 */
@@ -92,7 +99,7 @@ function paintB(){const B=$('#memB'),d=MEM.draft;
  const onceAll=['','each','pair','day','ever'];
  B.innerHTML=`<div class=mhead><div class=mtitle>② ${ed?'추억 고치기':'새 추억 만들기'}</div></div>
  <div class=memprev>${face(d,1)}<div><b>${esc(look(d))||'<span class=mut>문구</span>'}</b><span class=mut>${d.src.length?esc(srcSum(d)):'사건을 담아 주세요'}${d.p?' · 세기 '+PW[d.p]:''}</span></div></div>
- <div class=memf><span>사건</span><div class=memchips>${d.src.map(k=>`<span class=memchip><img data-ico="${esc(src(k).ic)}" alt="">${esc(src(k).name)}<button data-a=memunsrc data-k="${esc(k)}" title="빼기">×</button></span>`).join('')||'<span class=mut>왼쪽에서 골라 담아요</span>'}</div></div>
+ <div class=memf><span>사건</span><div class=memchips>${vis(d.src).map(k=>`<span class=memchip><img data-ico="${esc(src(k).ic)}" alt="">${esc(src(k).name)}<button data-a=memunsrc data-k="${esc(k)}" title="빼기">×</button></span>`).join('')||'<span class=mut>왼쪽에서 골라 담아요</span>'}</div></div>
  <div class=memf><span>문구</span><div><input id=memtx value="${esc(d.text)}" placeholder="${esc(s0?'비우면 모드 기본 문구 — 예: '+s0.base.replace(/\{상대\}/g,'○○'):'예: 강아지 {상대}를 들임')}">
   <div class=memtok>${TOK.map(([t,h])=>`<button data-a=memtok data-k="${t}" title="${h}">${t}</button>`).join('')}<span class=mut>누르면 글자 사이에 들어가요</span></div></div></div>
  <div class=memf><span>그림</span><span class=memseg>${Object.entries(PIC).map(([k,t])=>`<button data-a=mempic data-k=${k} class="${pic==k?'on':''}">${t}</button>`).join('')}</span></div>
@@ -113,7 +120,9 @@ MEM.det=function(d){const q=MEM.lq.trim().toLowerCase(),L=mems().filter(m=>!q||(
  if(st!=null)d.scrollTop=st;if(MEM.flash){const n=d.querySelector('.memrow.new');if(n)n.scrollIntoView({block:'nearest'});MEM.flash=null}paintIcons(d)};
 /* ---------- 동작 ---------- */
 function upd(){keepScroll(()=>{paintA();paintB()});renderDet();count()}
-MEM.toggleSrc=k=>{if(!MEM.draft)MEM.draft=blank();const d=MEM.draft,i=d.src.indexOf(k);if(i>=0)d.src.splice(i,1);else d.src.push(k);upd()};
+function unpart(d){const v=d.src.filter(x=>!HIDE.has(x));if(!v.length){d.src=[];return}const need=new Set();v.forEach(x=>(PART[x]||[]).forEach(p=>need.add(p)));d.src=d.src.filter(x=>!HIDE.has(x)||need.has(x))}
+MEM.toggleSrc=k=>{if(!MEM.draft)MEM.draft=blank();const d=MEM.draft,i=d.src.indexOf(k);
+ if(i>=0){d.src.splice(i,1);unpart(d)}else{d.src.push(k);(PART[k]||[]).forEach(p=>{if(!d.src.includes(p))d.src.push(p)})}upd()};
 MEM.open=id=>{const m=mems().find(x=>x.id==id);if(!m)return;MEM.draft=JSON.parse(JSON.stringify(Object.assign(blank(),m)));if(!MEM.draft.pic)MEM.draft.pic='icon';upd()};
 function clean(d){const m={id:d.id,on:d.on!==false,src:d.src.slice()};const t=(d.text||'').trim();if(t&&t!='{기본}')m.text=t;if(d.p)m.p=+d.p;if(d.once)m.once=d.once;if(d.pic=='other'||d.pic=='me')m.pic=d.pic;if(d.ic)m.ic=d.ic;return m}
 function takeOut(d){if(!MEM.move)return 0;let n=0;
@@ -138,7 +147,7 @@ document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.
  switch(el.dataset.a){
   case'memcat':MEM.cat=k;MEM.q='';paintA();$('#memA').scrollTop=0;return;
   case'memsrc':return MEM.toggleSrc(k);
-  case'memunsrc':d.src=d.src.filter(x=>x!==k);return upd();
+  case'memunsrc':d.src=d.src.filter(x=>x!==k);unpart(d);return upd();
   case'memnew':MEM.draft=blank();return upd();
   case'memopen':return MEM.open(k);
   case'memtok':return insTok(k);
