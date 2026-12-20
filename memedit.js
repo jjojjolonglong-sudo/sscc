@@ -33,7 +33,9 @@ const INC={born_home:'집에서 태어난 모든 아기 (쌍둥이 포함)',born
  job:'취직 · 첫 아르바이트 · 첫 승진 · 승진 · 그만둠 · 해고 · 정리 해고 · 은퇴 · 정상 · 강등 ({직업변화})',school:'학교 성적 A+ · 성적 F (졸업은 「특성」 탭)',univ:'대학 입학',
  skill:'모든 기술 최고 레벨 — 유아·어린이 기술 포함',asp_set:'평생 야망을 처음 정함',asp_change:'평생 야망을 바꿈',asp_stage:'모든 야망의 단계',asp_done:'평생 야망 완성',
  money:'한 번에 §50,000 이상 벎',masterwork:'분야마다 처음 만든 걸작',dynasty:'가문을 세움 · 수장이 됨 · 후계자 등'};
-function incOf(k){const[a,n]=split(k);if(a=='kind')return INC[n]||'';if(PART[k])return PART[k].map(p=>{const[x,y]=split(p);return x=='kind'?INC[y]||'':''}).filter(Boolean).join(' · ');return''}
+/* 직업 이정표마다 실제로 오는 경우 (모드 MS_JOB과 같게) */
+const JOBMS={lifeMilestone_GotJob:['start','parttime'],lifeMilestone_QuitJob:['quit'],lifeMilestone_GotFired:['fired'],lifeMilestone_GotLaidOff:['laidoff'],lifeMilestone_Retired:['retire'],lifeMilestone_ReachedTopOfCareer:['top'],lifeMilestone_FirstPromotion:['promote1']};
+function incOf(k){const[a,n]=split(k);if(a=='kind')return INC[n]||'';if(a=='ms'&&JOBMS[n])return CASES.직업변화.filter(c=>JOBMS[n].includes(c[0])).map(c=>c[1]).join(' · ')+' ({직업변화})';if(PART[k])return PART[k].map(p=>{const[x,y]=split(p);return x=='kind'?INC[y]||'':''}).filter(Boolean).join(' · ');return''}
 function partsOf(k){const[a,n]=split(k);if(a=='kind')return KP[n]||[];if(a=='ms'&&D.same[n]=='kind:job')return KP.job;return[]}
 function draftParts(d){const u=[];d.src.forEach(k=>partsOf(k).forEach(x=>{if(!u.includes(x))u.push(x)}));return u}
 const MEM=window.MEM={cfg:null,draft:null,cat:'ms',q:'',lq:'',unused:false,seeded:false,move:true};
@@ -107,7 +109,19 @@ function look(m,k0){const v=vis(m.src),k=k0||v[0]||m.src[0],s0=k?src(k):null;let
  t=t.replace(/\{나\}/g,'나\u0001').replace(/(.)\u0001(으로|로|이|가|을|를|은|는|와|과)(?=[\s·,)\]—]|$)/g,(_,c,j)=>c+jfix(c,j)).replace(/\u0001/g,'');
  return t.replace(/\{상대종류\}/g,pet?'강아지':'사람').replace(/\{상대\}/g,'○○').replace(/\{나\}/g,'나').replace(/\{[^{}]*\}/g,'').replace(/\(\s*\)/g,'').replace(/\s+/g,' ').trim()}
 function micon(m){if(m.ic)return m.ic;for(const k of m.src){const s=src(k);if(s.ic)return s.ic}return''}
-function face(m,big){const p=m.pic;if(p=='other'||p=='me')return`<span class="memface${big?' big':''}">${p=='other'?'상대':'나'}</span>`;return`<img data-ico="${esc(micon(m))}" alt="">`}
+/* 작은 배지 — 모드가 경우에 따라 아이콘 오른쪽 아래에 붙이는 것 */
+const BD={생일:{party:'d7b3b0c4d9448a91',forgot:'6599b0618fd1d184'},
+ 직업변화:{start:'bfe893508b16b25c',parttime:'bfe893508b16b25c',promote1:'408082bf11618a7b',promote:'408082bf11618a7b',quit:'12d27b94a9217d62',fired:'9c8cd9a0bda73e26',laidoff:'d618cc00feca6db5',retire:'8ef3b288550d4e19',top:'d3e78002eef2e296',demote:'84ec56e7549d1739'}};
+/* 사건 → 배지 [[아이콘, 언제]] */
+function badgesOf(k){const[a,n]=split(k);const kk=a=='kind'?n:(a=='ms'&&D.same[n]=='kind:job'?'job':'');
+ if(/^age_/.test(kk)&&kk!='age_infant')return CASES.생일.map(([c,lb,def])=>[BD.생일[c],lb+' — '+def]);
+ if(kk=='job')return CASES.직업변화.filter(([c])=>a!='ms'||!JOBMS[n]||JOBMS[n].includes(c)).map(([c,lb])=>[BD.직업변화[c],lb]);
+ if(k=='ms:lifeMilestone_SelfDiscovery')return[['','얻은 특성의 아이콘']];
+ return[]}
+function mBadges(m){const u=[],seen=new Set();m.src.forEach(k=>badgesOf(k).forEach(b=>{const key=b[0]+b[1];if(!seen.has(key)){seen.add(key);u.push(b)}}));return u}
+function face(m,big){const p=m.pic,b=mBadges(m)[0];const bd=b?(b[0]?`<img class=membd data-ico="${b[0]}" alt="">`:'<i class="membd membd0"></i>'):'';
+ if(p=='other'||p=='me')return`<span class="memfw${big?' big':''}"><span class="memface${big?' big':''}">${p=='other'?'상대':'나'}</span>${micon(m)?`<img class=membd data-ico="${esc(micon(m))}" alt="">`:''}</span>`;
+ return`<span class="memfw${big?' big':''}"><img data-ico="${esc(micon(m))}" alt="">${bd}</span>`}
 function srcSum(m){const v=vis(m.src);if(v.length==1){const s=src(v[0]);return CATS.find(c=>c[0]==s.a)[1]+' · '+s.name}return v.length+'개 묶음 · '+v.slice(0,3).map(k=>src(k).name).join(', ')+(v.length>3?' …':'')}
 /* ---------- 그리기 ---------- */
 function keepScroll(f){const ids=['memA','memB','det'],t={};ids.forEach(i=>{const e=document.getElementById(i);if(e)t[i]=e.scrollTop});f();ids.forEach(i=>{const e=document.getElementById(i);if(e&&t[i]!=null)e.scrollTop=t[i]})}
@@ -128,7 +142,7 @@ function catKeys(){const a=MEM.cat,q=MEM.q.trim().toLowerCase(),out=[];
 function catRow(k){const s=src(k),u=usedBy(k),inD=MEM.draft&&MEM.draft.src.includes(k);
  const tag=u.length?u.map(m=>`<i class="${m.on===false?'off':''}">${esc(look(m))}</i>`).join(''):`<i class=no>안 씀</i>`;
  const inc=incOf(k),note=s.skip?'이 이정표는 기본으로 안 넣었어요 — '+s.skip:PNOTE[k]||(inc?'':s.note)||'';
- return`<div class="memsrc${inD?' on':''}" data-a=memsrc data-k="${esc(k)}"><span class=memck>${inD?'✓':''}</span><img data-ico="${esc(s.ic)}" alt=""><div><b>${esc(s.name)}</b><span class=mut>${esc(s.sub?s.sub+' · ':'')}${esc(s.n)}</span>${inc?`<span class="mut meminc">들어가는 경우: ${esc(inc)}</span>`:''}${note?`<span class="mut memwhy">${esc(note)}</span>`:''}</div><span class=memuse>${tag}</span></div>`}
+ return`<div class="memsrc${inD?' on':''}" data-a=memsrc data-k="${esc(k)}"><span class=memck>${inD?'✓':''}</span><span class=memfw><img data-ico="${esc(s.ic)}" alt="">${(()=>{const b=badgesOf(k)[0];return b?(b[0]?`<img class=membd data-ico="${b[0]}" alt="">`:'<i class="membd membd0"></i>'):''})()}</span><div><b>${esc(s.name)}</b><span class=mut>${esc(s.sub?s.sub+' · ':'')}${esc(s.n)}</span>${inc?`<span class="mut meminc">들어가는 경우: ${esc(inc)}</span>`:''}${note?`<span class="mut memwhy">${esc(note)}</span>`:''}</div><span class=memuse>${tag}</span></div>`}
 function paintA(){const A=$('#memA'),q=MEM.q.trim(),L=catKeys();let body='';
  if(MEM.cat=='buff'&&!q)body=`<p class="mut memempty">무드렛은 만 칠천 개가 넘어서 찾기로 찾아요.<br>위 찾기 칸에 이름을 넣어 주세요 (예: 재회, 문신, 베이비 샤워).</p>`+ideas();
  else{const by={};L.forEach(k=>{const s=src(k);const g=MEM.cat=='ms'?s.grp:MEM.cat=='kind'?s.grp:(s.def?'모드 기본':'찾은 것');(by[g]=by[g]||[]).push(k)});
@@ -149,10 +163,11 @@ function paintB(){const B=$('#memB'),d=MEM.draft;
  <div class=memprev>${face(d,1)}<div><b>${esc(look(d))||'<span class=mut>문구</span>'}</b><span class=mut>${d.src.length?esc(typeOf(d))+' · '+esc(srcSum(d)):'사건을 담아 주세요'}${d.p?' · 세기 '+PW[d.p]:''}</span></div></div>
  <div class=memf><span>사건</span><div class=memchips>${vis(d.src).map(k=>`<span class=memchip><img data-ico="${esc(src(k).ic)}" alt="">${esc(src(k).name)}<button data-a=memunsrc data-k="${esc(k)}" title="빼기">×</button></span>`).join('')||'<span class=mut>왼쪽에서 골라 담아요</span>'}</div></div>
  ${(()=>{const L=vis(d.src).map(k=>[k,incOf(k)]).filter(x=>x[1]);return L.length?`<div class=memf><span></span><div class=meminc2><b>이 추억에 들어가는 경우</b>${L.map(([k,t])=>`<div><span>${esc(src(k).name)}</span>${esc(t)}</div>`).join('')}</div></div>`:''})()}
+ ${(()=>{const B=mBadges(d);return B.length?`<div class=memf><span>배지</span><div class=membds><span class=mut>경우에 따라 아이콘 오른쪽 아래에 붙어요</span>${B.map(([i,t])=>`<span class=membdi>${i?`<img data-ico="${i}" alt="">`:'<i class=membd0></i>'}${esc(t)}</span>`).join('')}</div></div>`:''})()}
  <div class=memf><span>문구</span><div><input id=memtx value="${esc(d.text)}" placeholder="${esc(s0?'비우면 모드 기본 문구 — 예: '+s0.base.replace(/\{상대\}/g,'○○'):'예: 강아지 {상대}를 들임')}">
   <div class=memtok>${TOK.map(([t,h])=>`<button data-a=memtok data-k="${t}" title="${h}">${t}</button>`).join('')}${draftParts(d).map(p=>`<button data-a=memtok data-k="{${p}}" class=pt title="${esc(PT[p][0])} — 예: ${esc(PT[p][1])}">{${p}}</button>`).join('')}<span class=mut>누르면 글자 사이에 들어가요 · 조사는 받침에 맞춰져요</span></div></div></div>
  ${vis(d.src).length>1?`<div class=memf><span></span><div class=memsub><div class=memsubh>사건마다 다른 문구 <span class=mut>비우면 위 문구</span></div>${vis(d.src).map(k=>`<label class=memper><span title="${esc(src(k).n)}">${esc(src(k).name)}</span><input data-per="${esc(k)}" value="${esc((d.per||{})[k]||'')}" placeholder="${esc(look(Object.assign({},d,{per:{}}),k))}"></label>`).join('')}</div></div>`:''}
- ${draftParts(d).filter(p=>CASES[p]).map(p=>`<div class=memf><span></span><div class=memsub><div class=memsubh>경우별 말 · {${p}} <span class=mut>${esc(PT[p][0])} — 바꾸면 {기본} 안의 말도 같이 바뀌어요</span></div>${CASES[p].map(([ck,lb,def])=>`<label class=memper><span>${esc(lb)}</span><input data-case="${p}|${ck}" value="${esc(((d.cases||{})[p]||{})[ck]||'')}" placeholder="${esc(def)}"></label>`).join('')}</div></div>`).join('')}
+ ${draftParts(d).filter(p=>CASES[p]).map(p=>`<div class=memf><span></span><div class=memsub><div class=memsubh>경우별 말 · {${p}} <span class=mut>${esc(PT[p][0])} — 바꾸면 {기본} 안의 말도 같이 바뀌어요</span></div>${CASES[p].map(([ck,lb,def])=>`<label class=memper><span>${BD[p]&&BD[p][ck]?`<img class=memcbd data-ico="${BD[p][ck]}" alt="">`:''}${esc(lb)}</span><input data-case="${p}|${ck}" value="${esc(((d.cases||{})[p]||{})[ck]||'')}" placeholder="${esc(def)}"></label>`).join('')}</div></div>`).join('')}
  <div class=memf><span>유형</span><div><div class=memtys><button data-a=memty data-k="" class="${d.cat?'':'on'}">자동${d.src.length?' · '+esc(autoType(d)):''}</button>${allTypes().filter(t=>!MEM.tq||t.includes(MEM.tq)).map(t=>`<button data-a=memty data-k="${esc(t)}" class="${d.cat==t?'on':''}">${esc(t)}</button>`).join('')}</div>
   <input id=memtyq placeholder="유형 찾기 · 없으면 엔터로 새로 만들기" value="${esc(MEM.tq||'')}"></div></div>
  <div class=memf><span>그림</span><span class=memseg>${Object.entries(PIC).map(([k,t])=>`<button data-a=mempic data-k=${k} class="${pic==k?'on':''}">${t}</button>`).join('')}</span></div>
