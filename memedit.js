@@ -127,8 +127,8 @@ function badgesOf(k){const[a,n]=split(k);const kk=a=='kind'?n:(a=='ms'&&D.same[n
 function mBadges(m){const u=[],seen=new Set();m.src.forEach(k=>badgesOf(k).forEach(b=>{const key=b[0]+b[1];if(!seen.has(key)){seen.add(key);u.push(b)}}));return u}
 function who(m){const w=m.who||(m.pic=='me'?'me':'');return w=='me'?'me':w=='none'?'none':(m.src.some(hasO)?'other':'none')}
 function face(m,big){const b=mBadges(m)[0],w=who(m);const bd=b?(b[0]?`<img class=membd data-ico="${b[0]}" alt="">`:'<i class="membd membd0"></i>'):'';
- const pp=w=='none'?'':`<span class=memwho title="${w=='me'?'나':'상대'}">${w=='me'?'나':'상대'}</span>`;
- return`<span class="memfw${big?' big':''}"><img data-ico="${esc(micon(m))}" alt="">${pp}${bd}</span>`}
+ if(w!='none'){const t=w=='me'?'나':'상대';return`<span class="memfw per${big?' big':''}"><span class="memface${big?' big':''}" title="${t}">${t}</span><img class="membd ibd" data-ico="${esc(micon(m))}" alt="">${b&&b[0]?`<img class="membd lbd" data-ico="${b[0]}" alt="">`:''}</span>`}
+ return`<span class="memfw${big?' big':''}"><img data-ico="${esc(micon(m))}" alt="">${bd}</span>`}
 function srcSum(m){const v=vis(m.src);if(v.length==1){const s=src(v[0]);return CATS.find(c=>c[0]==s.a)[1]+' · '+s.name}return v.length+'개 묶음 · '+v.slice(0,3).map(k=>src(k).name).join(', ')+(v.length>3?' …':'')}
 /* ---------- 그리기 ---------- */
 function keepScroll(f){const ids=['memA','memB','det'],t={};ids.forEach(i=>{const e=document.getElementById(i);if(e)t[i]=e.scrollTop});f();ids.forEach(i=>{const e=document.getElementById(i);if(e&&t[i]!=null)e.scrollTop=t[i]})}
@@ -179,7 +179,7 @@ function paintB(){const B=$('#memB'),d=MEM.draft;
   <input id=memtyq placeholder="유형 찾기 · 없으면 엔터로 새로 만들기" value="${esc(MEM.tq||'')}"></div></div>
  <div class=memf><span>그림</span><span class=memseg>${Object.entries(PIC).map(([k,t])=>`<button data-a=mempic data-k=${k} class="${pic==k?'on':''}">${t}</button>`).join('')}</span></div>
  <div class=memf><span>인물</span><span class=memseg>${Object.entries(WHO).map(([k,t])=>`<button data-a=memwho data-k="${k}" class="${(d.who||'')==k?'on':''}">${t}</button>`).join('')}</span></div>
- <p class="mut memnote">큰 그림은 늘 아이콘이고, 인물 프로필 사진은 왼쪽 아래에 작게 붙어요 (사건 배지는 오른쪽 아래) · '상대'는 상대가 있는 사건일 때만 붙어요</p>
+ <p class="mut memnote">인물이 있으면 얼굴이 크게 나오고 아이콘은 오른쪽 아래에 배지로 붙어요 · 상대가 없는 사건이거나 '없음'이면 아이콘이 크게 나와요</p>
  <div class=memf><span>세기</span><span class=memseg>${[0,1,2,3].map(p=>`<button data-a=memp data-k=${p} class="${(d.p||0)==p?'on':''}">${PW[p]}</button>`).join('')}</span></div>
  <div class=memf><span>횟수</span><span class=memseg>${onceAll.map(o=>`<button data-a=memonce data-k="${o}" class="${(d.once||'')==o?'on':''}">${ONCE[o]}</button>`).join('')}</span></div>
  <p class="mut memnote">세기 중·강은 게임에서 알림이 떠요 · 묶은 사건이 같은 날 함께 오면 하나만 남아요</p>
